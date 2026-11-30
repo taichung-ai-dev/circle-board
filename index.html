@@ -247,7 +247,7 @@ async function submitPost(){
         image_url: document.getElementById('postImage').value.trim() || null,
         external_url: document.getElementById('postExternal').value.trim() || null,
         tool_name: document.getElementById('postTool').value.trim() || null,
-        upvotes: 0, reports: 0, hidden: false
+        upvotes: 0, reports: 0, is_hidden: false
     };
     const { error } = await sbClient.from('forum_posts').insert(payload);
     if(error) return alert('發文失敗（資料表可能尚未建立）：' + error.message);
@@ -257,7 +257,7 @@ async function submitPost(){
 
 async function loadPosts(){
     const box = document.getElementById('postList');
-    let q = sbClient.from('forum_posts').select('*').eq('hidden', false).order('created_at', { ascending:false }).limit(50);
+    let q = sbClient.from('forum_posts').select('*').eq('is_hidden', false).order('created_at', { ascending:false }).limit(50);
     if(countryCode) q = q.eq('country_code', countryCode);
     const region = document.getElementById('regionSelect').value;
     if(region && region !== '全台灣' && region !== '全部地區') q = q.eq('region', region);
@@ -318,7 +318,7 @@ async function reportPost(id){
     const el = document.getElementById('rp-' + id);
     const cur = parseInt(el.textContent, 10) || 0;
     const next = cur + 1;
-    const patch = next >= 3 ? { reports: next, hidden: true } : { reports: next };
+    const patch = next >= 3 ? { reports: next, is_hidden: true } : { reports: next };
     const { error } = await sbClient.from('forum_posts').update(patch).eq('id', id);
     if(error) return alert('檢舉失敗：' + error.message);
     if(next >= 3){
