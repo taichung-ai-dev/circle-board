@@ -257,7 +257,7 @@ async function submitPost(){
 
 async function loadPosts(){
     const box = document.getElementById('postList');
-    let q = sbClient.from('forum_posts').select('*').eq('is_hidden', false).order('created_at', { ascending:false }).limit(50);
+    let q = sbClient.from('forum_posts').select('*').eq('is_hidden', false).order('is_pinned_official', { ascending: false }).order('created_at', { ascending:false }).limit(50);
     if(countryCode) q = q.eq('country_code', countryCode);
     const region = document.getElementById('regionSelect').value;
     if(region && region !== '全台灣' && region !== '全部地區') q = q.eq('region', region);
@@ -282,6 +282,7 @@ function typeChip(ty){
 }
 function renderPost(p){
     const extra = [];
+    if(p.is_pinned_official) extra.push('<span class="chip" style="background:#fef3c7;color:#b45309;font-weight:bold;">📌 官方精選指南</span>');
     if(p.post_type === 'MARKET' && p.price) extra.push(`<span class="chip chip-market">💰 ${esc(p.price)}</span>`);
     if(p.image_url) extra.push(`<img src="${esc(p.image_url)}" class="max-h-52 rounded-lg my-2" alt="貼文圖片">`);
     if(p.post_type === 'AI_SHOWCASE'){
