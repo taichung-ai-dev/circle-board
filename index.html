@@ -30,6 +30,21 @@
     .dm-mine{background:#0ea5e9;color:#fff;align-self:flex-end;}
     .dm-other{background:#f1f5f9;align-self:flex-start;}
     .warn{background:#fef2f2;border:1px solid #fecaca;color:#b91c1c;border-radius:8px;padding:8px 12px;font-size:.8rem;margin-top:8px;}
+/* 橫向多圖畫廊 */
+.gal-scroll{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 2px 10px;margin:8px 0;-webkit-overflow-scrolling:touch;}
+.gal-scroll::-webkit-scrollbar{height:6px;}
+.gal-scroll::-webkit-scrollbar-thumb{background:#cbd5e1;border-radius:99px;}
+.gal-slide{position:relative;flex:0 0 auto;height:180px;border-radius:12px;overflow:hidden;cursor:zoom-in;scroll-snap-align:start;background:#f1f5f9;}
+.gal-slide img{height:100%;width:auto;max-width:none;object-fit:cover;display:block;border-radius:12px;}
+.gal-num{position:absolute;right:8px;bottom:8px;background:rgba(15,23,42,.75);color:#fff;font-size:11px;font-weight:bold;padding:2px 8px;border-radius:99px;letter-spacing:.5px;}
+/* 全螢幕燈箱 */
+.lb-overlay{position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.9);display:flex;align-items:center;justify-content:center;flex-direction:column;padding:20px;}
+.lb-overlay img{max-width:95vw;max-height:82vh;object-fit:contain;border-radius:8px;box-shadow:0 10px 40px rgba(0,0,0,.6);}
+.lb-bar{display:flex;align-items:center;gap:16px;margin-top:14px;color:#fff;}
+.lb-bar button{background:rgba(255,255,255,.15);color:#fff;border:none;border-radius:8px;padding:8px 16px;font-size:15px;cursor:pointer;}
+.lb-bar button:hover{background:rgba(255,255,255,.3);}
+.lb-counter{font-size:14px;min-width:60px;text-align:center;}
+.lb-close{position:absolute;top:18px;right:24px;font-size:36px;color:#fff;background:none;border:none;cursor:pointer;line-height:1;}
 </style>
 </head>
 <body class="min-h-screen">
@@ -117,6 +132,49 @@
 </div>
 
 <script>
+
+/* ---- 全螢幕燈箱 ---- */
+let _lbImages = [], _lbIndex = 0;
+function openLightbox(images, idx){
+    try {
+        _lbImages = Array.isArray(images) ? images : [images];
+        _lbIndex = Math.max(0, Math.min(idx | 0, _lbImages.length - 1));
+        renderLightbox();
+    } catch(e){ console.error('lightbox', e); }
+}
+function renderLightbox(){
+    closeLightbox(true);
+    const ov = document.createElement('div');
+    ov.className = 'lb-overlay'; ov.id = 'lbOverlay';
+    ov.innerHTML = `
+        <button class="lb-close" title="關閉" onclick="closeLightbox()">×</button>
+        <img src="${_lbImages[_lbIndex]}" alt="放大圖 ${_lbIndex+1}">
+        <div class="lb-bar">
+            <button onclick="lbStep(-1)">◀ 上一張</button>
+            <span class="lb-counter">${_lbIndex+1} / ${_lbImages.length}</span>
+            <button onclick="lbStep(1)">下一張 ▶</button>
+        </div>`;
+    ov.addEventListener('click', (e) => { if(e.target === ov) closeLightbox(); });
+    document.body.appendChild(ov);
+    document.body.style.overflow = 'hidden';
+}
+function lbStep(d){
+    _lbIndex = (_lbIndex + d + _lbImages.length) % _lbImages.length;
+    renderLightbox();
+}
+function closeLightbox(silent){
+    const ov = document.getElementById('lbOverlay');
+    if(ov) ov.remove();
+    if(!silent) document.body.style.overflow = '';
+}
+document.addEventListener('keydown', (e) => {
+    if(!document.getElementById('lbOverlay')) return;
+    if(e.key === 'Escape') closeLightbox();
+    if(e.key === 'ArrowLeft') lbStep(-1);
+    if(e.key === 'ArrowRight') lbStep(1);
+});
+/* ---- 燈箱結束 ---- */
+
 const SUPABASE_URL = 'https://kvicwvqjrfygnvqrzhah.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_f0zl8u-g5aUnvODo_UoQlg_Io7dRsA3';
 const sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
@@ -284,10 +342,22 @@ function renderPost(p){
     const extra = [];
     if(p.is_pinned_official) extra.push('<span class="chip" style="background:#fef3c7;color:#b45309;font-weight:bold;">📌 官方精選指南</span>');
     if(p.post_type === 'MARKET' && p.price) extra.push(`<span class="chip chip-market">💰 ${esc(p.price)}</span>`);
-    if(p.image_url) extra.push(`<img src="${esc(p.image_url)}" class="max-h-52 rounded-lg my-2" alt="貼文圖片">`);
     if(p.post_type === 'AI_SHOWCASE'){
         if(p.tool_name) extra.push(`<span class="chip chip-ai">🧰 ${esc(p.tool_name)}</span>`);
         if(p.external_url) extra.push(`<a href="${esc(p.external_url)}" target="_blank" rel="noopener" class="chip chip-ai">🔗 作品連結</a>`);
+    }
+    // 橫向多圖畫廊：優先 image_urls，向下相容 image_url
+    const gallery = Array.isArray(p.image_urls) && p.image_urls.length
+        ? p.image_urls.filter(Boolean)
+        : (p.image_url ? [p.image_url] : []);
+    let galleryHtml = '';
+    if(gallery.length){
+        const slides = gallery.map((u, i) =>
+            `<div class="gal-slide" onclick="openLightbox(${JSON.stringify(gallery).replace(/"/g,'&quot;')}, ${i})" title="點擊放大檢視">
+                <img src="${esc(u)}" alt="貼文圖片 ${i+1}" loading="lazy">
+                <span class="gal-num">${i+1}/${gallery.length}</span>
+             </div>`).join('');
+        galleryHtml = `<div class="gal-scroll" onclick="event.stopPropagation()">${slides}</div>`;
     }
     return `<div class="card" id="post-${esc(p.id)}">
         <div class="flex flex-wrap items-center gap-2 mb-2">
@@ -297,6 +367,7 @@ function renderPost(p){
         </div>
         <h3 class="font-bold text-lg text-slate-800 mb-1">${esc(p.title)}</h3>
         <p class="text-slate-600 whitespace-pre-line mb-2">${esc(p.content)}</p>
+        ${galleryHtml}
         ${extra.join(' ')}
         <div class="flex flex-wrap items-center gap-2 mt-3 border-t pt-3">
             <button class="vote-btn" onclick="votePost('${esc(p.id)}',1)">▲ 推文 <span id="up-${esc(p.id)}">${p.upvotes || 0}</span></button>
