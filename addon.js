@@ -100,7 +100,7 @@
     const copyBtn = document.getElementById('addonCopyLinkBtn');
     if(copyBtn){
       copyBtn.onclick = () => {
-        const shareUrl = window.location.href.split('?')[0] + '?creator=' + uid;
+        const shareUrl = window.location.origin + window.location.pathname + '?creator=' + uid;
         navigator.clipboard.writeText(shareUrl).then(() => {
           showToast('✅ 已成功複製作品集網址');
         });
