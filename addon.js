@@ -1,17 +1,31 @@
 
 document.addEventListener('DOMContentLoaded', () => {
-  console.log('Circle Board Addon loaded successfully.');
+  console.log('Circle Board Addon v2 loaded.');
 
-  // 1. Find and enhance "發表我的 AI 作品" button
+  // 1. Clean up any redundant "使用規則" textarea boxes if they exist
+  const allCards = document.querySelectorAll('.card');
+  allCards.forEach(card => {
+    if (card.textContent.includes('工具名稱：') && card.textContent.includes('提示詞') && card.querySelector('textarea') && !card.id.includes('composeBox')) {
+      card.style.display = 'none';
+    }
+  });
+
+  // Also hide #postGuideBox if present in index.html
+  const oldGuideBox = document.getElementById('postGuideBox');
+  if (oldGuideBox) {
+    oldGuideBox.style.display = 'none';
+  }
+
+  // 2. Enhance "發表我的 AI 作品" button
   const buttons = document.querySelectorAll('button');
   buttons.forEach(btn => {
-    if (btn.textContent.includes('發表我的 AI 作品')) {
+    if (btn.textContent.includes('發表我的 AI 作品') && !btn.dataset.enhanced) {
+      btn.dataset.enhanced = 'true';
       btn.onclick = (e) => {
         e.preventDefault();
         const typeSelect = document.getElementById('typeSelect');
         if (typeSelect) {
           typeSelect.value = 'AI_SHOWCASE';
-          // trigger change event if listener exists
           typeSelect.dispatchEvent(new Event('change'));
         }
         showPostHint('AI_SHOWCASE');
@@ -25,21 +39,20 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
 
-  // 2. Insert 3 helper capsules under the AI hero banner (if hero exists)
+  // 3. Insert 3 helper capsules under the AI hero banner
   const heroBanners = document.querySelectorAll('.ai-hero, div[style*="gradient"]');
   if (heroBanners.length > 0 && !document.getElementById('addonCapsules')) {
     const capsulesDiv = document.createElement('div');
     capsulesDiv.id = 'addonCapsules';
     capsulesDiv.className = 'flex gap-2 mb-4 mt-3 flex-wrap';
     capsulesDiv.innerHTML = `
-      <button class="btn btn-ghost flex-1 py-2 text-xs sm:text-sm" onclick="window.activateMode('QA')">❓ 同圈專業問答</button>
-      <button class="btn btn-ghost flex-1 py-2 text-xs sm:text-sm" onclick="window.activateMode('MARKET')">🤝 同城純面交市集</button>
-      <button class="btn btn-ghost flex-1 py-2 text-xs sm:text-sm" onclick="window.activateMode('MEETUP')">🎉 同城拼單揪團</button>
+      <button class="btn btn-ghost flex-1 py-2 text-xs sm:text-sm font-medium" onclick="window.activateMode('QA')">❓ 同圈專業問答</button>
+      <button class="btn btn-ghost flex-1 py-2 text-xs sm:text-sm font-medium" onclick="window.activateMode('MARKET')">🤝 同城純面交市集</button>
+      <button class="btn btn-ghost flex-1 py-2 text-xs sm:text-sm font-medium" onclick="window.activateMode('MEETUP')">🎉 同城拼單揪團</button>
     `;
     heroBanners[0].parentNode.insertBefore(capsulesDiv, heroBanners[0].nextSibling);
   }
 
-  // Global helper for capsules
   window.activateMode = function(mode) {
     const typeSelect = document.getElementById('typeSelect');
     if (typeSelect) {
@@ -51,13 +64,13 @@ document.addEventListener('DOMContentLoaded', () => {
     if (compose) compose.scrollIntoView({ behavior: 'smooth' });
   };
 
-  // 3. Post hint box dynamic creation if missing
+  // 4. Post hint box dynamic creation
   let hintBox = document.getElementById('addonPostHint');
   const composeBox = document.getElementById('composeBox');
   if (composeBox && !hintBox) {
     hintBox = document.createElement('div');
     hintBox.id = 'addonPostHint';
-    hintBox.className = 'card bg-slate-100 border border-purple-400 rounded-lg p-3 mb-3 hidden';
+    hintBox.className = 'card bg-purple-50 border border-purple-300 rounded-xl p-4 mb-4 hidden';
     composeBox.parentNode.insertBefore(hintBox, composeBox);
   }
 
@@ -65,55 +78,61 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!hintBox) return;
     hintBox.classList.remove('hidden');
     if (mode === 'AI_SHOWCASE') {
-      hintBox.innerHTML = '<p class="font-medium text-purple-700">🎨 AI 創作展示模式</p><p class="text-purple-600 text-sm">歡迎填寫使用的 AI 工具（如 Midjourney / Suno / Claude）、作品網址與提示詞（Prompt）！</p>';
+      hintBox.innerHTML = '<div class="flex items-start gap-2"><span class="text-xl">🎨</span><div><p class="font-bold text-purple-800">AI 創作展示模式</p><p class="text-purple-700 text-sm mt-1">歡迎發表 AI 畫作、Suno 歌曲與網站作品。請在貼文內容中附上工具名稱與作品網址/提示詞！</p></div></div>';
     } else if (mode === 'MARKET') {
-      hintBox.innerHTML = '<p class="font-medium text-green-700">🤝 同城純面交市集模式</p><p class="text-green-600 text-sm">請填寫正確價格，嚴禁外部釣魚連結與「先匯款/賣貨便」詐騙關鍵字。</p>';
+      hintBox.innerHTML = '<div class="flex items-start gap-2"><span class="text-xl">🤝</span><div><p class="font-bold text-green-800">同城純面交市集模式</p><p class="text-green-700 text-sm mt-1">請填寫價格（新台幣）。嚴禁外部釣魚連結與詐騙關鍵字（先匯款、賣貨便假連結）。</p></div></div>';
     } else if (mode === 'QA') {
-      hintBox.innerHTML = '<p class="font-medium text-blue-700">❓ 同圈專業問答模式</p><p class="text-blue-600 text-sm">請發布內行經驗請教或真實專業指南。</p>';
+      hintBox.innerHTML = '<div class="flex items-start gap-2"><span class="text-xl">❓</span><div><p class="font-bold text-blue-800">同圈專業問答模式</p><p class="text-blue-700 text-sm mt-1">請提出內行專業疑問或分享實務經驗，促進圈層深度交流。</p></div></div>';
     } else if (mode === 'MEETUP') {
-      hintBox.innerHTML = '<p class="font-medium text-orange-700">🎉 同城拼單揪團模式</p><p class="text-orange-600 text-sm">請註明活動時間、地點與費用分攤方式。</p>';
+      hintBox.innerHTML = '<div class="flex items-start gap-2"><span class="text-xl">🎉</span><div><p class="font-bold text-orange-800">同城拼單揪團模式</p><p class="text-orange-700 text-sm mt-1">請清楚說明活動時間、地點與費用分攤方式，維護同城互助氛圍。</p></div></div>';
     } else {
       hintBox.classList.add('hidden');
     }
   };
 
-  // 4. Add "🎨 我的作品集名片" button next to logout or header
-  const navContainer = document.querySelector('nav .flex, nav') || document.body;
+  // 5. Add "🎨 我的作品集名片" button in header next to logout (or find logout / user info area)
   if (!document.getElementById('addonPortfolioBtn')) {
+    // Try to find logout button or userBadge
+    const logoutBtn = Array.from(document.querySelectorAll('button')).find(b => b.textContent.includes('登出') || b.textContent.includes('Logout'));
     const portBtn = document.createElement('button');
     portBtn.id = 'addonPortfolioBtn';
-    portBtn.className = 'btn btn-ghost text-sm ml-2';
+    portBtn.className = 'btn btn-ghost text-xs sm:text-sm ml-2 bg-purple-50 text-purple-700 border border-purple-200 hover:bg-purple-100';
     portBtn.innerHTML = '🎨 我的作品集名片';
     portBtn.onclick = () => {
-      // open with current user id or default placeholder
       const uid = window.currentUser?.id || 'my_portfolio';
       window.openCreatorPortfolio(uid);
     };
-    navContainer.appendChild(portBtn);
+
+    if (logoutBtn && logoutBtn.parentNode) {
+      logoutBtn.parentNode.insertBefore(portBtn, logoutBtn);
+    } else {
+      const nav = document.querySelector('nav') || document.body;
+      nav.appendChild(portBtn);
+    }
   }
 
-  // 5. Creator Portfolio Modal & Logic
+  // 6. Creator Portfolio Modal
   if (!document.getElementById('addonPortfolioModal')) {
     const modal = document.createElement('div');
     modal.id = 'addonPortfolioModal';
-    modal.className = 'fixed inset-0 z-50 hidden items-center justify-center bg-black/50 backdrop-blur-sm p-4';
+    modal.className = 'fixed inset-0 z-50 hidden items-center justify-center bg-black/60 backdrop-blur-sm p-4';
     modal.innerHTML = `
       <div class="bg-white rounded-2xl p-6 max-w-lg w-full shadow-2xl relative">
         <button class="absolute top-4 right-4 text-gray-400 hover:text-gray-700 text-xl font-bold" onclick="window.closeCreatorPortfolio()">✕</button>
         <div class="flex items-center gap-4 mb-4">
-          <img id="addonAuthorAvatar" src="https://api.dicebear.com/7.x/avataaars/svg?seed=creator" class="w-16 h-16 rounded-full object-cover border-2 border-purple-500" />
+          <img id="addonAuthorAvatar" src="https://api.dicebear.com/7.x/avataaars/svg?seed=creator" class="w-16 h-16 rounded-full object-cover border-2 border-purple-500 shadow-md" />
           <div>
             <h3 id="addonAuthorName" class="text-xl font-bold text-slate-800">創作者個人展示廳</h3>
-            <p id="addonAuthorCircle" class="text-sm text-slate-500">生活圈層：載入中...</p>
+            <p id="addonAuthorCircle" class="text-sm text-slate-500">生活圈層：專屬創作基地</p>
           </div>
         </div>
-        <div class="mb-4">
-          <p class="text-xs text-slate-400 uppercase tracking-wider mb-2">作品與推文網格</p>
-          <div id="addonPortfolioGrid" class="grid grid-cols-2 gap-2 max-h-60 overflow-y-auto p-1 bg-slate-50 rounded-xl">
-            <div class="p-4 text-center text-slate-400 col-span-2">尚無作品縮圖，顯示精美音樂與代碼專案預覽卡</div>
+        <div class="mb-5">
+          <p class="text-xs text-slate-400 uppercase tracking-wider mb-2">作品與推文精選網格</p>
+          <div id="addonPortfolioGrid" class="grid grid-cols-2 gap-2 max-h-60 overflow-y-auto p-2 bg-slate-50 rounded-xl border border-slate-100">
+            <div class="p-4 text-center text-slate-400 col-span-2">🎨 載入中：AI 畫作、Suno 歌曲與網頁工具展示</div>
           </div>
         </div>
-        <button id="addonCopyLinkBtn" class="btn btn-primary w-full py-3 font-medium">🔗 複製我的作品集網址分享</button>
+        <button id="addonCopyLinkBtn" class="btn btn-primary w-full py-3 font-medium shadow-lg">🔗 複製我的作品集網址分享</button>
       </div>
     `;
     document.body.appendChild(modal);
@@ -144,12 +163,36 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   };
 
-  // Check URL parameter ?creator=UID on load
+  // 7. Supabase insert fix: intercept createPost or ensure no author_name is sent if not in schema
+  // We can monkeypatch sbClient.from('forum_posts').insert if available
+  setTimeout(() => {
+    if (window.sbClient && window.sbClient.from) {
+      const originalFrom = window.sbClient.from.bind(window.sbClient);
+      window.sbClient.from = function(table) {
+        const query = originalFrom(table);
+        if (table === 'forum_posts' && query.insert) {
+          const originalInsert = query.insert.bind(query);
+          query.insert = function(data) {
+            // Remove author_name if present to prevent PGRST204 column error
+            if (Array.isArray(data)) {
+              data.forEach(item => delete item.author_name);
+            } else if (data && typeof data === 'object') {
+              delete data.author_name;
+            }
+            return originalInsert(data);
+          };
+        }
+        return query;
+      };
+    }
+  }, 1000);
+
+  // Check URL parameter ?creator=UID
   const urlParams = new URLSearchParams(window.location.search);
   const creatorUid = urlParams.get('creator');
   if (creatorUid) {
     setTimeout(() => {
       window.openCreatorPortfolio(creatorUid);
-    }, 500);
+    }, 600);
   }
 });
