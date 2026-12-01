@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Circle Board｜全球多語分圈生活佈告欄</title>
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230f172a'/%3E%3Ccircle cx='32' cy='32' r='18' fill='none' stroke='%23f97316' stroke-width='5'/%3E%3Ccircle cx='32' cy='32' r='8' fill='%2338bdf8'/%3E%3C/svg%3E">
+<title>Circle Board|全球多語分圈生活佈告欄</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230f172a'/%3E%3Ccircle cx='32' cy='32' r='18' fill='none' stroke='%23f97316' stroke-width='5'/%3E%3Ccircle cx='32' cy='32' r='8' fill='%2338bdf8'/%3E%3C/svg%3E'>
 <script src="https://cdn.tailwindcss.com"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
@@ -30,24 +30,31 @@
     .dm-mine{background:#0ea5e9;color:#fff;align-self:flex-end;}
     .dm-other{background:#f1f5f9;align-self:flex-start;}
     .warn{background:#fef2f2;border:1px solid #fecaca;color:#b91c1c;border-radius:8px;padding:8px 12px;font-size:.8rem;margin-top:8px;}
-/* 橫向多圖畫廊 */
-.gal-scroll{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 2px 10px;margin:8px 0;-webkit-overflow-scrolling:touch;}
-.gal-scroll::-webkit-scrollbar{height:6px;}
-.gal-scroll::-webkit-scrollbar-thumb{background:#cbd5e1;border-radius:99px;}
-.gal-slide{position:relative;flex:0 0 auto;height:180px;border-radius:12px;overflow:hidden;cursor:zoom-in;scroll-snap-align:start;background:#f1f5f9;}
-.gal-slide img{height:100%;width:auto;max-width:none;object-fit:cover;display:block;border-radius:12px;}
-.gal-num{position:absolute;right:8px;bottom:8px;background:rgba(15,23,42,.75);color:#fff;font-size:11px;font-weight:bold;padding:2px 8px;border-radius:99px;letter-spacing:.5px;}
-/* 全螢幕燈箱 */
-.lb-overlay{position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.9);display:flex;align-items:center;justify-content:center;flex-direction:column;padding:20px;}
-.lb-overlay img{max-width:95vw;max-height:82vh;object-fit:contain;border-radius:8px;box-shadow:0 10px 40px rgba(0,0,0,.6);}
-.lb-bar{display:flex;align-items:center;gap:16px;margin-top:14px;color:#fff;}
-.lb-bar button{background:rgba(255,255,255,.15);color:#fff;border:none;border-radius:8px;padding:8px 16px;font-size:15px;cursor:pointer;}
-.lb-bar button:hover{background:rgba(255,255,255,.3);}
-.lb-counter{font-size:14px;min-width:60px;text-align:center;}
-.lb-close{position:absolute;top:18px;right:24px;font-size:36px;color:#fff;background:none;border:none;cursor:pointer;line-height:1;}
+    .gal-scroll{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 2px 10px;margin:8px 0;-webkit-overflow-scrolling:touch;}
+    .gal-scroll::-webkit-scrollbar{height:6px;}
+    .gal-scroll::-webkit-scrollbar-thumb{background:#cbd5e1;border-radius:99px;}
+    .gal-slide{position:relative;flex:0 0 auto;height:180px;border-radius:12px;overflow:hidden;cursor:zoom-in;scroll-snap-align:start;background:#f1f5f9;}
+    .gal-slide img{height:100%;width:auto;max-width:none;object-fit:cover;display:block;border-radius:12px;}
+    .gal-num{position:absolute;right:8px;bottom:8px;background:rgba(15,23,42,.75);color:#fff;font-size:11px;font-weight:bold;padding:2px 8px;border-radius:99px;letter-spacing:.5px;}
+    .lb-overlay{position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.9);display:flex;align-items:center;justify-content:center;flex-direction:column;padding:20px;}
+    .lb-overlay img{max-width:95vw;max-height:82vh;object-fit:contain;border-radius:8px;box-shadow:0 10px 40px rgba(0,0,0,.6);}
+    .lb-bar{display:flex;align-items:center;gap:16px;margin-top:14px;color:#fff;}
+    .lb-bar button{background:rgba(255,255,255,.15);color:#fff;border:none;border-radius:8px;padding:8px 16px;font-size:15px;cursor:pointer;}
+    .lb-bar button:hover{background:rgba(255,255,255,.3);}
+    .lb-counter{font-size:14px;min-width:60px;text-align:center;}
+    .lb-close{position:absolute;top:18px;right:24px;font-size:36px;color:#fff;background:none;border:none;cursor:pointer;line-height:1;}
+    .circle-guide-card{background:linear-gradient(135deg,#f3e8ff,#e9d8fd);border:2px solid #a78bfa;border-radius:12px;padding:16px;margin-bottom:16px; }
+    .circle-guide-card h3{color:#6b21a8;margin-top:0;}
+    .ai-hero{background:linear-gradient(135deg,#a78bfa,#f472b6);color:#fff;padding:20px;border-radius:12px;margin-bottom:16px;}
+    .ai-hero h2{font-size:1.8rem;margin-bottom:0.5rem;}
+    .func-chip{display:inline-block;margin:4px 6px;padding:6px 10px;border-radius:20px;font-size:.75rem;font-weight:600;color:#fff;background:#334155;cursor:pointer;}
+    .func-chip.q{background:#3b82f6;}
+    .func-chip.m{background:#10b981;}
+    .func-chip.t{background:#f59e0b;}
 </style>
 </head>
 <body class="min-h-screen">
+
 <nav class="bg-white shadow-sm sticky top-0 z-40">
     <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
         <div class="flex items-center gap-2">
@@ -61,10 +68,15 @@
                 <option value="en">English</option>
             </select>
             <select id="countrySelect" class="sel" onchange="onCountryChange()">
-                <option value="TW">台灣 TW</option>
-                <option value="KR">한국 KR</option>
-                <option value="US">USA</option>
-                <option value="JP">日本 JP</option>
+                <option value="TW">🇹🇼 台灣 (TW)</option>
+                <option value="JP">🇯🇵 日本 (JP)</option>
+                <option value="US">🇺🇸 美國 (US)</option>
+                <option value="KR">🇰🇷 韓國 (KR)</option>
+                <option value="VN">🇻🇳 越南 (VN)</option>
+                <option value="TH">🇹🇭 泰國 (TH)</option>
+                <option value="ID">🇮🇩 印尼 (ID)</option>
+                <option value="PH">🇵🇭 菲律賓 (PH)</option>
+                <option value="IN">🇮🇳 印度 (IN)</option>
             </select>
             <button id="guestArea" class="btn btn-primary" onclick="onGoogleLogin()">🔵 <span data-i18n="login">Google 登入</span></button>
             <div id="userArea" class="hidden flex items-center gap-2">
@@ -75,22 +87,39 @@
     </div>
 </nav>
 
+<!-- ===== 第一步：確認真實生活圈層引導卡 ===== -->
+<div id="circleGuideCard" class="circle-guide-card hidden mb-6">
+    <h3 class="font-bold text-lg mb-2">🧭 確認你的真實生活圈層</h3>
+    <p class="text-slate-700 mb-4">請依目前真實職業或作息選擇（如科技數位、深夜大夜班、待業備考等），享 1 次免費修正機會，確認後鎖定 90 天維護圈層真實性。</p>
+    <div class="grid grid-cols-2 gap-2 mb-3">
+        <select id="guideDomainSelect" class="sel" onchange="onGuideDomainChange()"></select>
+        <select id="guideCircleSelect" class="sel"></select>
+    </div>
+    <button id="confirmCircleBtn" class="btn btn-primary w-full">確認並鎖定圈層</button>
+</div>
+
+<!-- ===== 主視覺 Hero 區（AI 創作重點） ===== -->
+<div id="aiHero" class="ai-hero hidden">
+    <h2 class="text-3xl font-bold text-center mb-2">🎨 AI 創作無偏見展示基地</h2>
+    <p class="text-white text-lg text-center mb-6">歡迎發表 AI 畫作、Suno 歌曲、AI 開發的小網站與提示詞（Prompt）交流</p>
+    <button id="aiPublishBtn" class="btn btn-primary w-auto mx-auto block">✨ 發表我的 AI 作品</button>
+</div>
+
+<!-- 主內容區 -->
 <main class="max-w-7xl mx-auto px-4 py-6">
     <div class="text-center mb-6">
         <h1 class="text-3xl font-bold text-slate-800 mb-2" data-i18n="heroTitle">全球分圈生活佈告欄</h1>
         <p class="text-slate-500" data-i18n="heroSub">同城純面交・專業問答・AI 創作・揪團，零商業垃圾廣告</p>
     </div>
-
     <div id="adSlot" class="ad-banner hidden"></div>
-
     <div class="card">
         <div class="flex flex-wrap gap-2 mb-3">
             <select id="regionSelect" class="sel" onchange="onFilterChange()">
-                <option value="">全台灣</option>
+                <option value="全台灣">全台灣</option>
             </select>
             <select id="domainSelect" class="sel" onchange="onDomainFilterChange()"></select>
             <select id="circleSelect" class="sel" onchange="onFilterChange()"></select>
-            <select id="typeSelect" class="sel" onchange="onFilterChange()">
+            <select id="typeSelect" class="sel" onchange="onFilterChange(); updatePostGuide();">
                 <option value="">全部類型</option>
                 <option value="QA">❓ 同圈專業問答</option>
                 <option value="MARKET">🤝 同城純面交市集</option>
@@ -101,8 +130,14 @@
         <div id="filterSummary" class="text-xs text-slate-400"></div>
     </div>
 
+    <!-- ===== 發文區「單一任務動態指引盒」 ===== -->
+    <div id="postGuideBox" class="card bg-slate-50 border border-slate-200 rounded-lg p-3 mb-4 hidden">
+        <div class="font-medium text-slate-600 mb-1" id="guideTitle">使用規則</div>
+        <div id="guideContent" class="text-sm text-slate-500"></div>
+    </div>
+
     <div id="composeBox" class="card hidden">
-        <h3 class="font-bold text-slate-800 mb-3">✍️ <span data-i18n="postNew">發布新貼文</span></h3>
+        <h3 class="font-bold text-slate-800 mb-3" data-i18n="postNew">✍️ <span data-i18n="postNew">發布新貼文</span></h3>
         <input id="postTitle" class="w-full border rounded-lg px-3 py-2 mb-2" placeholder="標題">
         <textarea id="postContent" rows="3" class="w-full border rounded-lg px-3 py-2 mb-2" placeholder="內容（AI 作品可附提示詞）"></textarea>
         <div class="flex flex-wrap gap-2 mb-2">
@@ -118,6 +153,7 @@
     <div id="postList"></div>
 </main>
 
+<!-- 私訊面板 (保持不變) -->
 <div id="dmPanel" class="dm-panel hidden">
     <div class="bg-sky-600 text-white px-4 py-3 flex justify-between items-center">
         <span class="font-bold" id="dmTitle">💌 私訊洽談</span>
@@ -130,9 +166,9 @@
         <button class="btn btn-primary" onclick="sendDm()">送出</button>
     </div>
 </div>
+<div id="lbOverlay" class="lb-overlay hidden"></div>
 
 <script>
-
 /* ---- 全螢幕燈箱 ---- */
 let _lbImages = [], _lbIndex = 0;
 function openLightbox(images, idx){
@@ -146,14 +182,7 @@ function renderLightbox(){
     closeLightbox(true);
     const ov = document.createElement('div');
     ov.className = 'lb-overlay'; ov.id = 'lbOverlay';
-    ov.innerHTML = `
-        <button class="lb-close" title="關閉" onclick="closeLightbox()">×</button>
-        <img src="${_lbImages[_lbIndex]}" alt="放大圖 ${_lbIndex+1}">
-        <div class="lb-bar">
-            <button onclick="lbStep(-1)">◀ 上一張</button>
-            <span class="lb-counter">${_lbIndex+1} / ${_lbImages.length}</span>
-            <button onclick="lbStep(1)">下一張 ▶</button>
-        </div>`;
+    ov.innerHTML = `<button class="lb-close" title="關閉" onclick="closeLightbox()">×</button><img src="${_lbImages[_lbIndex]}" alt="放大圖 ${_lbIndex+1}"/><div class="lb-bar"><button onclick="lbStep(-1)">◀ 上一張</button><span class="lb-counter">${_lbIndex+1} / ${_lbImages.length}</span><button onclick="lbStep(1)">下一張 ▶</button></div>`;
     ov.addEventListener('click', (e) => { if(e.target === ov) closeLightbox(); });
     document.body.appendChild(ov);
     document.body.style.overflow = 'hidden';
@@ -173,7 +202,6 @@ document.addEventListener('keydown', (e) => {
     if(e.key === 'ArrowLeft') lbStep(-1);
     if(e.key === 'ArrowRight') lbStep(1);
 });
-/* ---- 燈箱結束 ---- */
 
 const SUPABASE_URL = 'https://kvicwvqjrfygnvqrzhah.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_f0zl8u-g5aUnvODo_UoQlg_Io7dRsA3';
@@ -210,11 +238,12 @@ const DOMAINS = [
         {code:'RETIRED_PRO',name:'退休職人公教榮退圈'},{code:'DINK_FREE',name:'頂客族不婚不生主義圈'}]}
 ];
 const ALL_CIRCLES = DOMAINS.flatMap(d => d.circles.map(c => ({code:c.code,name:c.name,domain:d.id,domainName:d.name,icon:d.icon})));
+
 const REGIONS = ['全台灣','台北市','新北市','桃園市','台中市','台南市','高雄市','基隆市','新竹市','嘉義市','新竹縣','苗栗縣','彰化縣','南投縣','雲林縣','嘉義縣','屏東縣','宜蘭縣','花蓮縣','台東縣','澎湖縣','金門縣','連江縣'];
 
 const I18N = {
     'zh-TW': {login:'Google 登入',heroTitle:'全球分圈生活佈告欄',heroSub:'同城純面交・專業問答・AI 創作・揪團，零商業垃圾廣告',postNew:'發布新貼文'},
-    'ko': {login:'Google 로그인',heroTitle:'글로벌 관심사 생활 게시판',heroSub:'동네 직거래・전문 Q&A・AI 창작・모임, 광고 없는 게시판',postNew:'새 글 작성'},
+    'ko': {login:'Google ログイン',heroTitle:'글로벌 관심사 생활 게시판',heroSub:'동네 직거래・전문 Q&A・AI 創作・모임, 광고 없는 게시판',postNew:'새 글 작성'},
     'en': {login:'Google Sign-in',heroTitle:'Global Circle Boards',heroSub:'Local cash meetups, Q&A, AI showcases, meetups — zero spam ads',postNew:'New Post'}
 };
 
@@ -230,39 +259,67 @@ function checkDanger(text){
     const low = String(text||'').toLowerCase();
     return DANGER_WORDS.filter(w => low.includes(w.toLowerCase()));
 }
-function onLangChange(){ lang = document.getElementById('langSelect').value; document.documentElement.lang = lang; applyI18n(); }
-function onCountryChange(){ countryCode = document.getElementById('countrySelect').value; renderRegions(); loadPosts(); loadAds(); }
-function renderRegions(){
-    const sel = document.getElementById('regionSelect');
-    const list = countryCode === 'TW' ? REGIONS : ['全部地區'];
-    sel.innerHTML = list.map(r => `<option value="${esc(r)}">${esc(r)}</option>`).join('');
+
+// ===== 圈層引導相關函數 =====
+function loadGuideDomains(){
+    const sel = document.getElementById('guideDomainSelect');
+    sel.innerHTML = '<option value="">選擇領域</option>' + DOMAINS.map(d => `<option value="${d.id}">${d.icon} ${d.name}</option>`).join('');
 }
-function renderDomainFilter(){
-    document.getElementById('domainSelect').innerHTML =
-        '<option value="">全部領域</option>' + DOMAINS.map(d => `<option value="${d.id}">${d.icon} ${d.name}</option>`).join('');
-    document.getElementById('circleSelect').innerHTML =
-        '<option value="">全部圈層</option>' + ALL_CIRCLES.map(c => `<option value="${c.code}">${c.name}</option>`).join('');
-}
-function onDomainFilterChange(){
-    const d = document.getElementById('domainSelect').value;
-    const sub = document.getElementById('circleSelect');
-    if(!d){ sub.innerHTML = '<option value="">全部圈層</option>' + ALL_CIRCLES.map(c => `<option value="${c.code}">${c.name}</option>`).join(''); }
+function onGuideDomainChange(){
+    const d = document.getElementById('guideDomainSelect').value;
+    const sel = document.getElementById('guideCircleSelect');
+    if(!d){ sel.innerHTML = '<option value="">選擇圈層</option>' + ALL_CIRCLES.map(c => `<option value="${c.code}">${c.name}</option>`).join(''); }
     else{
         const dom = DOMAINS.find(x => x.id === d);
-        sub.innerHTML = '<option value="">該領域全部圈層</option>' + dom.circles.map(c => `<option value="${c.code}">${c.name}</option>`).join('');
+        sel.innerHTML = '<option value="">該領域全部圈層</option>' + (dom ? dom.circles.map(c => `<option value="${c.code}">${c.name}</option>`).join('') : '');
     }
+}
+async function confirmCircle(){
+    const code = document.getElementById('guideCircleSelect').value;
+    if(!code) return alert('請先選擇圈層');
+    if(currentUser){
+        await sbClient.from('users_profile').update({ circle_code: code }).eq('id', currentUser.id);
+        alert('圈層已鎖定為 ' + circleLabel(code) + '，未來 90 天內不可變更。');
+    }else{
+        alert('請先 Google 登入才能設定圈層。');
+    }
+    document.getElementById('circleGuideCard').classList.add('hidden');
+}
+function showAiHero(){ document.getElementById('aiHero').classList.remove('hidden'); }
+function hideAiHero(){ document.getElementById('aiHero').classList.add('hidden'); }
+function selectFuncChip(type){
+    document.getElementById('typeSelect').value = type;
     onFilterChange();
+    updatePostGuide();
 }
-function onFilterChange(){ updateSummary(); loadPosts(); loadAds(); }
-function currentCircle(){ return document.getElementById('circleSelect').value; }
-function updateSummary(){
-    const c = currentCircle(), ty = document.getElementById('typeSelect').value, r = document.getElementById('regionSelect').value;
-    document.getElementById('filterSummary').textContent = `篩選：${c ? circleLabel(c) : '全部圈層'}｜${ty || '全部類型'}｜${r || '全台灣'}`;
+function updatePostGuide(){
+    const ty = document.getElementById('typeSelect').value;
+    const guide = document.getElementById('postGuideBox');
+    const cont = document.getElementById('guideContent');
+    const title = document.getElementById('guideTitle');
+    if(!ty){ guide.classList.add('hidden'); return; }
+    guide.classList.remove('hidden');
+    title.textContent = '使用規則';
+    switch(ty){
+        case 'AI_SHOWCASE':
+            cont.innerHTML = 'AI 工具名稱 &#8212; 作品連結 &#8212; 提示詞（Prompt）欄位請依照下列格式填寫：<br/><code>工具名稱：</code> <input class="border rounded px-2 py-1" type="text"> &nbsp; <code>作品連結：</code> <input class="border rounded px-2 py-1" type="text"> &nbsp; <code>提示詞：</code> <textarea class="border rounded w-full p-1" rows="2"></textarea><br/>⚠ 禁止張貼賣貨便、先匯款、投資詐騙關鍵字。';
+            break;
+        case 'MARKET':
+            cont.innerHTML = '價格欄位請填寫正整數（新台幣），例如 <code>150</code>；<br/>⚠ 嚴禁張貼賣貨便/釣魚連結，檢測關鍵字包括：賣貨便假、先匯款、投資穩賺。';
+            break;
+        case 'MEETUP':
+            cont.innerHTML = '說明活動時間、地點與費用；<br/>⚠ 禁止張貼違法集會或需支付報名費的未經審核活動。';
+            break;
+        case 'QA':
+        default:
+            cont.innerHTML = '輸入您的專業疑問或經驗分享；<br/>⚠ 禁止張貼針對個人資料的公開或違規廣告。';
+            break;
+    }
 }
-function funnelUrl(){
-    const c = currentCircle();
-    return MAIN_SITE + (c ? '?c=' + encodeURIComponent(c) : '');
-}
+
+// Keep existing DOMAINS etc (already defined above)
+
+// Keep existing init etc (already defined below)
 
 async function onGoogleLogin(){
     const { error } = await sbClient.auth.signInWithOAuth({ provider:'google', options:{ redirectTo: window.location.origin + window.location.pathname } });
@@ -280,7 +337,6 @@ async function initAuth(){
         setupDmListener();
     }
 }
-
 async function submitPost(){
     if(!currentUser) return alert('請先 Google 登入（Lv.1+）才能發文');
     const title = document.getElementById('postTitle').value.trim();
@@ -312,7 +368,6 @@ async function submitPost(){
     ['postTitle','postContent','postPrice','postImage','postExternal','postTool'].forEach(id => document.getElementById(id).value = '');
     loadPosts();
 }
-
 async function loadPosts(){
     const box = document.getElementById('postList');
     let q = sbClient.from('forum_posts').select('*').eq('is_hidden', false).order('is_pinned_official', { ascending: false }).order('created_at', { ascending:false }).limit(50);
@@ -346,7 +401,6 @@ function renderPost(p){
         if(p.tool_name) extra.push(`<span class="chip chip-ai">🧰 ${esc(p.tool_name)}</span>`);
         if(p.external_url) extra.push(`<a href="${esc(p.external_url)}" target="_blank" rel="noopener" class="chip chip-ai">🔗 作品連結</a>`);
     }
-    // 橫向多圖畫廊：優先 image_urls，向下相容 image_url
     const gallery = Array.isArray(p.image_urls) && p.image_urls.length
         ? p.image_urls.filter(Boolean)
         : (p.image_url ? [p.image_url] : []);
@@ -407,7 +461,7 @@ async function toggleComments(postId){
 async function loadComments(postId, box){
     const { data } = await sbClient.from('forum_comments').select('*').eq('post_id', postId).order('created_at', { ascending:true });
     box.innerHTML = (data || []).map(c => `<div class="comment"><b>${esc(c.author_name || '圈友')}</b>：${esc(c.content)}</div>`).join('')
-        + `<div class="flex gap-2 mt-2"><input id="ci-${postId}" class="flex-1 border rounded-lg px-3 py-2 text-sm" placeholder="留言..."><button class="btn btn-primary" onclick="postComment('${postId}')">送出</button></div>`;
+        + `<div class="flex gap-2 mt-2"><input id="ci-${postId}" class="flex-1 border rounded-lg px-3 py-2 text-sm" placeholder="留言..."/><button class="btn btn-primary" onclick="postComment('${postId}')">送出</button></div>`;
 }
 async function postComment(postId){
     if(!currentUser) return alert('請先登入（Lv.1+）才能留言');
@@ -425,7 +479,6 @@ async function postComment(postId){
     input.value = '';
     loadComments(postId, document.getElementById('cm-' + postId));
 }
-
 async function loadAds(){
     const slot = document.getElementById('adSlot');
     const { data } = await sbClient.from('site_ads').select('*').eq('active', true).limit(3);
@@ -436,7 +489,6 @@ async function loadAds(){
     </div>`).join('');
     slot.classList.remove('hidden');
 }
-
 function openDm(partnerId, partnerName){
     if(!currentUser) return alert('請先 Google 登入才能私訊');
     const badCheck = checkDanger(partnerName);
@@ -475,7 +527,6 @@ async function sendDm(){
     input.value = '';
     loadDm();
 }
-
 function init(){
     // 由 ?c= 預選圈層（可與交友主站分身網址串接）
     const c = new URLSearchParams(window.location.search).get('c');
@@ -485,8 +536,14 @@ function init(){
         onDomainFilterChange();
         document.getElementById('circleSelect').value = c;
     }
+    loadGuideDomains();
     applyI18n(); renderRegions(); renderDomainFilter(); updateSummary();
     initAuth(); loadPosts(); loadAds();
+    // 檢查是否已設定圈層，若未設定則顯示引導卡
+    const savedCircle = localStorage.getItem('circle_code');
+    if(!savedCircle){ document.getElementById('circleGuideCard').classList.remove('hidden'); }
+    // AI Hero 一律顯示
+    showAiHero();
 }
 init();
 </script>
