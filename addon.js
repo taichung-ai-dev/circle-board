@@ -253,6 +253,29 @@
     }
   }
 
+
+  // 4. Render Google Maps links as stylish buttons
+  window.renderMapsButtons = function(text) {
+    if (!text) return '';
+    const urlRegex = /(https:\/\/www\.google\.com\/maps\/search\/\?[^\s\<\>]+)/g;
+    return text.replace(urlRegex, (match) => {
+      const isEn = /[a-zA-Z]/.test(match) && !match.includes('台中市') && !match.includes('台中');
+      const label = isEn ? '📍 Open Google Maps for Real Photos ↗' : '📍 開啟 Google 地圖看更多真實照片 ↗';
+      return `<br><a href="${match}" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;gap:6px;background:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe;padding:6px 14px;border-radius:999px;font-size:12px;font-weight:600;text-decoration:none;margin:6px 0;box-shadow:0 1px 2px rgba(0,0,0,0.05);">${label}</a><br>`;
+    });
+  };
+
+  // 自動增強內文中的 Google Maps 連結
+  function enhanceMapsInPosts() {
+    document.querySelectorAll('.card p, .card .whitespace-pre-line').forEach(el => {
+      if(el.dataset.mapsDone === '1') return;
+      if(el.innerHTML.includes('google.com/maps') && !el.innerHTML.includes('style=')) {
+        el.innerHTML = window.renderMapsButtons(el.innerHTML);
+        el.dataset.mapsDone = '1';
+      }
+    });
+  }
+
   document.addEventListener('DOMContentLoaded', () => {
     console.log('Circle Board Addon v5 loaded safely.');
     ensurePortfolioModal();
