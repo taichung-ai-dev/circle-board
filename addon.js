@@ -1,4 +1,4 @@
-// ===== addon.js v6 - Avatar Privacy Isolation ----
+// ===== addon.js v7 - Pure Creative Portfolio & Exhibition ----
 (function(){
   'use strict';
 
@@ -71,23 +71,26 @@
       modal.id = 'addonPortfolioModal';
       modal.className = 'fixed inset-0 z-[99999] hidden items-center justify-center bg-black/60 backdrop-blur-sm p-4';
       modal.innerHTML = `
-        <div class="bg-white rounded-2xl p-6 max-w-xl w-full shadow-2xl relative max-h-[90vh] overflow-y-auto">
+        <div class="bg-white rounded-2xl p-6 max-w-2xl w-full shadow-2xl relative max-h-[90vh] overflow-y-auto">
           <button id="addonCloseModalBtn" class="absolute top-4 right-4 text-gray-400 hover:text-gray-700 text-2xl font-bold p-2" aria-label="關閉">✕</button>
           <div class="flex items-center gap-4 mb-4">
             <div id="addonAuthorAvatarContainer"></div>
             <div>
-              <h3 id="addonAuthorName" class="text-xl font-bold text-slate-800">創作者名片</h3>
+              <h3 id="addonAuthorName" class="text-xl font-bold text-slate-800">創作者藝術展覽館</h3>
               <p id="addonAuthorCircle" class="text-sm text-slate-500">生活圈層：載入中</p>
             </div>
           </div>
           <div id="addonAvatarConfigArea" class="mb-4 hidden"></div>
           <div class="mb-5">
-            <p class="text-xs text-slate-400 uppercase tracking-wider mb-2">作品與推文精選</p>
-            <div id="addonPortfolioGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3 p-2 bg-slate-50 rounded-xl border border-slate-100 min-h-[150px]">
-              <div class="p-6 text-center text-slate-400 col-span-full">⏳ 載入中...</div>
+            <div class="flex justify-between items-center mb-2">
+              <p class="text-xs text-slate-400 uppercase tracking-wider font-bold">✨ AI 藝術、音樂影音與網站作品展</p>
+              <span class="text-xs bg-purple-100 text-purple-700 px-2 py-0.5 rounded-full font-medium">嚴選創作展覽館</span>
+            </div>
+            <div id="addonPortfolioGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3 p-2 bg-slate-50 rounded-xl border border-slate-100 min-h-[180px]">
+              <div class="p-6 text-center text-slate-400 col-span-full">⏳ 正在策展中...</div>
             </div>
           </div>
-          <button id="addonCopyLinkBtn" class="btn btn-primary w-full py-3 font-medium shadow-lg">🔗 複製我的作品集網址分享</button>
+          <button id="addonCopyLinkBtn" class="btn btn-primary w-full py-3 font-medium shadow-lg">🔗 複製我的創作者展覽館網址分享</button>
         </div>
       `;
       document.body.appendChild(modal);
@@ -111,7 +114,7 @@
       copyBtn.onclick = () => {
         const shareUrl = window.location.origin + window.location.pathname + '?creator=' + uid;
         navigator.clipboard.writeText(shareUrl).then(() => {
-          showToast('✅ 已成功複製作品集網址');
+          showToast('✅ 已成功複製創作者展覽館網址');
         });
       };
     }
@@ -126,7 +129,7 @@
     circleEl.innerText = '生活圈層：讀取中';
     avatarContainer.innerHTML = renderAvatarHtml('創作者', null);
     avatarConfigArea.classList.add('hidden');
-    grid.innerHTML = '<div class="p-6 text-center text-slate-400 col-span-full">⏳ 正在載入作品列表...</div>';
+    grid.innerHTML = '<div class="p-6 text-center text-slate-400 col-span-full">⏳ 正在策展中...</div>';
 
     try {
       let nick = '創作者', circle = '未設定圈層', boardAvatarUrl = null;
@@ -137,7 +140,7 @@
         circle = profData[0].circle_code || circle;
         boardAvatarUrl = profData[0].board_avatar_url || null;
       }
-      nameEl.innerText = nick;
+      nameEl.innerText = nick + ' 的 AI 藝術與應用展覽館';
       circleEl.innerText = '生活圈層代碼：' + circle;
       avatarContainer.innerHTML = renderAvatarHtml(nick, boardAvatarUrl);
 
@@ -169,9 +172,21 @@
       }
 
       const resp = await supabaseFetch(`forum_posts?author_id=eq.${uid}&order=created_at.desc`, {method:'GET'});
-      const posts = await resp.json();
-      if(!posts || posts.length === 0){
-        grid.innerHTML = '<div class="p-6 text-center text-slate-400 col-span-full">目前尚無發表作品</div>';
+      const allPosts = await resp.json();
+      
+      const posts = (allPosts || []).filter(p => {
+        const title = (p.title || '').toLowerCase();
+        const content = (p.content || '').toLowerCase();
+        if(title.includes('taichung') || title.includes('台中') || content.includes('taichung') || content.includes('台中')) {
+          return false;
+        }
+        const isShowcase = (p.type === 'AI_SHOWCASE' || p.post_type === 'AI_SHOWCASE');
+        const hasMedia = !!p.image_url || !!p.external_url;
+        return isShowcase || hasMedia;
+      });
+
+      if(posts.length === 0){
+        grid.innerHTML = '<div class="p-6 text-center text-slate-400 col-span-full">尚未發佈藝術、影音或 AI 網站作品，點擊「✨ 發表我的 AI 作品」即可自動收錄至此。</div>';
         return;
       }
 
@@ -180,21 +195,30 @@
         const card = document.createElement('div');
         card.className = 'bg-white rounded-xl p-3 border border-slate-200 shadow-sm flex flex-col justify-between';
         
-        const typeLabel = p.type || p.post_type || p.circle_code || 'AI 創作';
-        let badge = '<span class="chip bg-purple-100 text-purple-700 text-xs px-2 py-0.5 rounded">' + typeLabel + '</span>';
+        const extUrl = (p.external_url || '').toLowerCase();
+        let badge = '<span class="chip bg-purple-100 text-purple-700 text-xs px-2 py-0.5 rounded">🎨 AI 創作展品</span>';
+        let mediaHtml = '';
+        let actionBtn = '';
 
-        let media = '';
-        if(p.image_url){
-          media = '<img src="' + p.image_url + '" class="w-full h-32 object-cover rounded-lg mb-2" />';
-        } else if(p.external_url && p.external_url.toLowerCase().includes('suno')){
-          media = '<div class="bg-gradient-to-r from-purple-600 to-indigo-600 text-white p-3 rounded-lg mb-2 text-center text-xs font-bold shadow-inner">🎵 AI 原創音樂黑膠預覽卡</div>';
-        }
-
-        let link = '';
-        if(p.external_url){
-          const sku = p.external_url.toLowerCase().includes('suno');
-          const txt = sku ? '🎵 點此開啟 Suno 聆聽 AI 歌曲 ↗' : '🔗 開啟體驗 AI 作品 / 專案 ↗';
-          link = '<a href="' + p.external_url + '" target="_blank" class="text-xs text-purple-600 font-bold hover:underline mt-2 inline-block">' + txt + '</a>';
+        if(extUrl.includes('suno') || extUrl.includes('udio')){
+          badge = '<span class="chip bg-indigo-100 text-indigo-700 text-xs px-2 py-0.5 rounded">🎵 AI 音樂黑膠</span>';
+          mediaHtml = '<div class="bg-gradient-to-r from-purple-600 to-indigo-600 text-white p-4 rounded-xl mb-2 text-center text-xs font-bold shadow-inner">🎵 AI 原創音樂黑膠展品</div>';
+          actionBtn = '<a href="' + p.external_url + '" target="_blank" class="btn btn-sm bg-purple-600 hover:bg-purple-700 text-white w-full text-xs font-bold mt-2 shadow">🎵 聆聽 AI 原創歌曲 ↗</a>';
+        } else if(extUrl.includes('youtube') || extUrl.includes('youtu.be') || extUrl.includes('tiktok') || extUrl.includes('runway') || extUrl.includes('kling') || extUrl.includes('sora')){
+          badge = '<span class="chip bg-red-100 text-red-700 text-xs px-2 py-0.5 rounded">🎬 AI 影音短片</span>';
+          mediaHtml = '<div class="bg-gradient-to-r from-slate-800 to-zinc-900 text-white p-4 rounded-xl mb-2 text-center text-xs font-bold shadow-inner">🎬 電影級 AI 影音展品</div>';
+          actionBtn = '<a href="' + p.external_url + '" target="_blank" class="btn btn-sm bg-slate-800 hover:bg-slate-900 text-white w-full text-xs font-bold mt-2 shadow">🎬 觀看 AI 短影音作品 ↗</a>';
+        } else if(extUrl.includes('github') || extUrl.includes('vercel') || extUrl.includes('netlify') || extUrl.includes('pages.dev') || extUrl.includes('replit') || p.type === 'AI_SHOWCASE'){
+          badge = '<span class="chip bg-blue-100 text-blue-700 text-xs px-2 py-0.5 rounded">🚀 AI 網站與程式</span>';
+          mediaHtml = '<div class="bg-gradient-to-r from-blue-600 to-cyan-600 text-white p-4 rounded-xl mb-2 text-center text-xs font-bold shadow-inner">🚀 互動式 AI 網站與程式</div>';
+          const linkUrl = p.external_url || '#';
+          actionBtn = '<a href="' + linkUrl + '" target="_blank" class="btn btn-sm bg-blue-600 hover:bg-blue-700 text-white w-full text-xs font-bold mt-2 shadow">🚀 線上體驗 AI 網站 / 程式 ↗</a>';
+        } else if(p.image_url){
+          badge = '<span class="chip bg-amber-100 text-amber-700 text-xs px-2 py-0.5 rounded">🖼️ 高清 AI 畫作</span>';
+          mediaHtml = '<img src="' + p.image_url + '" class="w-full h-36 object-cover rounded-xl mb-2 shadow-sm" />';
+          if(p.external_url){
+            actionBtn = '<a href="' + p.external_url + '" target="_blank" class="btn btn-sm bg-amber-600 hover:bg-amber-700 text-white w-full text-xs font-bold mt-2 shadow">🔗 開啟作品連結 ↗</a>';
+          }
         }
 
         card.innerHTML = `
@@ -202,14 +226,14 @@
             <div class="flex justify-between items-center mb-1">${badge}<span class="text-xs text-slate-400">▲ ${p.upvotes || 0}</span></div>
             <h4 class="font-bold text-sm text-slate-800 line-clamp-1 mb-1">${p.title || '無題'}</h4>
             <p class="text-xs text-slate-600 line-clamp-2 mb-2">${p.content || ''}</p>
-            ${media}
+            ${mediaHtml}
           </div>
-          <div>${link}</div>
+          <div>${actionBtn}</div>
         `;
         grid.appendChild(card);
       }
     } catch(e){
-      grid.innerHTML = '<div class="p-6 text-center text-red-400 col-span-full">載入失敗</div>';
+      grid.innerHTML = '<div class="p-6 text-center text-red-400 col-span-full">策展載入失敗</div>';
     }
   };
 
@@ -279,8 +303,8 @@
         if(p.external_url && !el.querySelector('.addon-suno-box')){
           const footer = document.createElement('div');
           footer.className = 'addon-suno-box mt-3 pt-2 border-t border-slate-100';
-          const sku = p.external_url.toLowerCase().includes('suno');
-          const txt = sku ? '🎵 點此開啟 Suno 聆聽 AI 原創歌曲 ↗' : '🔗 開啟體驗 AI 作品 / 專案 ↗';
+          const sku = p.external_url.toLowerCase().includes('suno') || p.external_url.toLowerCase().includes('udio');
+          const txt = sku ? '🎵 點此開啟 Suno / Udio 聆聽 AI 原創音樂 ↗' : '🔗 開啟體驗 AI 作品 / 專案 ↗';
           const btnClass = sku ? 'bg-purple-600 hover:bg-purple-700 text-white' : 'bg-blue-600 hover:bg-blue-700 text-white';
           footer.innerHTML = '<a href="' + p.external_url + '" target="_blank" class="inline-block px-4 py-2 rounded-xl text-xs font-bold shadow-md transition-all ' + btnClass + '">' + txt + '</a>';
           el.appendChild(footer);
@@ -311,7 +335,7 @@
   }
 
   document.addEventListener('DOMContentLoaded', () => {
-    console.log('Circle Board Addon v6 (Avatar Privacy Isolation) loaded.');
+    console.log('Circle Board Addon v7 (Art Exhibition Gallery) loaded.');
     ensurePortfolioModal();
     ensurePortfolioButton();
 
