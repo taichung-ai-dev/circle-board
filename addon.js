@@ -349,3 +349,51 @@
     }
   });
 })();
+
+// ===== Google Maps Button Enhancer Module =====
+(function(){
+  'use strict';
+  function enhanceGoogleMapsLinks(){
+    try {
+      const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null, false);
+      let node;
+      const textNodes = [];
+      while(node = walker.nextNode()){
+        if(node.nodeValue && node.nodeValue.includes('google.com/maps')){
+          textNodes.push(node);
+        }
+      }
+
+      textNodes.forEach(node => {
+        const parent = node.parentNode;
+        if(!parent) return;
+        // Check ancestor for dataset flag
+        let card = parent.closest('.card, [id^="post-"], article, div');
+        if(card && card.dataset.mapsBtnDone === '1') return;
+        if(card) card.dataset.mapsBtnDone = '1';
+
+        let text = node.nodeValue;
+        // Regex for google maps url
+        const urlRegex = /(https?:\/\/(?:www\.)?google\.com\/maps[^\s<"]+)/g;
+        if(urlRegex.test(text)){
+          const span = document.createElement('span');
+          // Replace URL with button HTML
+          const replacedHtml = text.replace(urlRegex, (match) => {
+            return '<a href="' + match + '" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;gap:6px;margin:6px 0;padding:7px 14px;background:linear-gradient(135deg,#2563eb,#3b82f6);color:#fff;border-radius:999px;font-size:13px;font-weight:600;text-decoration:none;box-shadow:0 2px 6px rgba(37,99,235,0.25);">📍 開啟 Google 地圖看更多真實照片 ↗</a>';
+          });
+          span.innerHTML = replacedHtml;
+          parent.replaceChild(span, node);
+        }
+      });
+    } catch(e){
+      console.log('maps enhancer err:', e);
+    }
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    setTimeout(enhanceGoogleMapsLinks, 800);
+    setTimeout(enhanceGoogleMapsLinks, 2000);
+    setTimeout(enhanceGoogleMapsLinks, 4500);
+    setInterval(enhanceGoogleMapsLinks, 5000);
+  });
+})();
