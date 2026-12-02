@@ -305,7 +305,10 @@
     ensurePortfolioModal();
     ensurePortfolioButton();
 
-    setTimeout(enhancePostsOnce, 1000);
+    setTimeout(() => { enhancePostsOnce(); enhancePlainMapsLinks(); }, 1000);
+    setTimeout(enhancePlainMapsLinks, 2500);
+    setTimeout(enhancePlainMapsLinks, 5000);
+    setInterval(enhancePlainMapsLinks, 4000);
     setInterval(enhancePostsOnce, 4000);
 
     const urlParams = new URLSearchParams(window.location.search);
