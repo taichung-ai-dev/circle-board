@@ -1,4 +1,4 @@
-// ===== addon.js v5 - Stable Clean & Safe ----
+// ===== addon.js v6 - Avatar Privacy Isolation ----
 (function(){
   'use strict';
 
@@ -55,7 +55,15 @@
     return auth ? auth.userId : null;
   }
 
-  // 1. Portfolio Modal setup
+  function renderAvatarHtml(name, boardAvatarUrl, sizeClass = 'w-16 h-16') {
+    const displayName = (name || '創作者').trim();
+    const firstChar = displayName.charAt(0).toUpperCase();
+    if (boardAvatarUrl && boardAvatarUrl.startsWith('http')) {
+      return '<img src="' + boardAvatarUrl + '" class="' + sizeClass + ' rounded-full object-cover border-2 border-purple-500 shadow-md" />';
+    }
+    return '<div class="' + sizeClass + ' rounded-full bg-gradient-to-tr from-purple-600 to-indigo-600 text-white font-bold flex items-center justify-center shadow-md text-2xl border-2 border-purple-300">' + firstChar + '</div>';
+  }
+
   function ensurePortfolioModal(){
     let modal = document.getElementById('addonPortfolioModal');
     if(!modal){
@@ -66,12 +74,13 @@
         <div class="bg-white rounded-2xl p-6 max-w-xl w-full shadow-2xl relative max-h-[90vh] overflow-y-auto">
           <button id="addonCloseModalBtn" class="absolute top-4 right-4 text-gray-400 hover:text-gray-700 text-2xl font-bold p-2" aria-label="關閉">✕</button>
           <div class="flex items-center gap-4 mb-4">
-            <img id="addonAuthorAvatar" class="w-16 h-16 rounded-full object-cover border-2 border-purple-500 shadow-md" />
+            <div id="addonAuthorAvatarContainer"></div>
             <div>
               <h3 id="addonAuthorName" class="text-xl font-bold text-slate-800">創作者名片</h3>
               <p id="addonAuthorCircle" class="text-sm text-slate-500">生活圈層：載入中</p>
             </div>
           </div>
+          <div id="addonAvatarConfigArea" class="mb-4 hidden"></div>
           <div class="mb-5">
             <p class="text-xs text-slate-400 uppercase tracking-wider mb-2">作品與推文精選</p>
             <div id="addonPortfolioGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3 p-2 bg-slate-50 rounded-xl border border-slate-100 min-h-[150px]">
@@ -109,25 +118,55 @@
 
     const nameEl = document.getElementById('addonAuthorName');
     const circleEl = document.getElementById('addonAuthorCircle');
-    const avatarEl = document.getElementById('addonAuthorAvatar');
+    const avatarContainer = document.getElementById('addonAuthorAvatarContainer');
+    const avatarConfigArea = document.getElementById('addonAvatarConfigArea');
     const grid = document.getElementById('addonPortfolioGrid');
 
     nameEl.innerText = '載入中...';
     circleEl.innerText = '生活圈層：讀取中';
+    avatarContainer.innerHTML = renderAvatarHtml('創作者', null);
+    avatarConfigArea.classList.add('hidden');
     grid.innerHTML = '<div class="p-6 text-center text-slate-400 col-span-full">⏳ 正在載入作品列表...</div>';
 
     try {
-      let nick = '創作者', circle = '未設定圈層', avatar = 'https://api.dicebear.com/7.x/avataaars/svg?seed=' + uid;
+      let nick = '創作者', circle = '未設定圈層', boardAvatarUrl = null;
       const profResp = await supabaseFetch(`users_profile?id=eq.${uid}&select=*`, {method:'GET'});
       const profData = await profResp.json();
       if(profData && profData.length > 0){
         nick = profData[0].nickname || nick;
         circle = profData[0].circle_code || circle;
-        if(profData[0].avatar_url) avatar = profData[0].avatar_url;
+        boardAvatarUrl = profData[0].board_avatar_url || null;
       }
       nameEl.innerText = nick;
       circleEl.innerText = '生活圈層代碼：' + circle;
-      avatarEl.src = avatar;
+      avatarContainer.innerHTML = renderAvatarHtml(nick, boardAvatarUrl);
+
+      const myId = currentUserId();
+      if(myId && myId === uid){
+        avatarConfigArea.classList.remove('hidden');
+        avatarConfigArea.innerHTML = `
+          <div class="p-3 bg-purple-50 rounded-xl border border-purple-200">
+            <p class="text-xs font-bold text-purple-800 mb-1">🖼️ 佈告欄專用公開頭像隱私設定</p>
+            <div class="flex gap-2">
+              <input type="text" id="addonAvatarInput" placeholder="輸入圖片網址 (留空則使用漸層首字母)" value="${boardAvatarUrl || ''}" class="input input-bordered input-sm flex-1 text-xs" />
+              <button id="addonSaveAvatarBtn" class="btn btn-sm btn-primary text-xs">儲存頭像</button>
+            </div>
+          </div>
+        `;
+        document.getElementById('addonSaveAvatarBtn').onclick = async () => {
+          const newUrl = document.getElementById('addonAvatarInput').value.trim();
+          try {
+            await supabaseFetch(`users_profile?id=eq.${uid}`, {
+              method: 'PATCH',
+              body: JSON.stringify({ board_avatar_url: newUrl || null })
+            });
+            showToast('✅ 佈告欄公開頭像更新成功！');
+            openCreatorPortfolio(uid);
+          } catch(err){
+            alert('更新失敗：' + err.message);
+          }
+        };
+      }
 
       const resp = await supabaseFetch(`forum_posts?author_id=eq.${uid}&order=created_at.desc`, {method:'GET'});
       const posts = await resp.json();
@@ -142,20 +181,20 @@
         card.className = 'bg-white rounded-xl p-3 border border-slate-200 shadow-sm flex flex-col justify-between';
         
         const typeLabel = p.type || p.post_type || p.circle_code || 'AI 創作';
-        let badge = `<span class="chip bg-purple-100 text-purple-700 text-xs px-2 py-0.5 rounded">${typeLabel}</span>`;
+        let badge = '<span class="chip bg-purple-100 text-purple-700 text-xs px-2 py-0.5 rounded">' + typeLabel + '</span>';
 
         let media = '';
         if(p.image_url){
-          media = `<img src="${p.image_url}" class="w-full h-32 object-cover rounded-lg mb-2" />`;
+          media = '<img src="' + p.image_url + '" class="w-full h-32 object-cover rounded-lg mb-2" />';
         } else if(p.external_url && p.external_url.toLowerCase().includes('suno')){
-          media = `<div class="bg-gradient-to-r from-purple-600 to-indigo-600 text-white p-3 rounded-lg mb-2 text-center text-xs font-bold shadow-inner">🎵 AI 原創音樂黑膠預覽卡</div>`;
+          media = '<div class="bg-gradient-to-r from-purple-600 to-indigo-600 text-white p-3 rounded-lg mb-2 text-center text-xs font-bold shadow-inner">🎵 AI 原創音樂黑膠預覽卡</div>';
         }
 
         let link = '';
         if(p.external_url){
           const sku = p.external_url.toLowerCase().includes('suno');
           const txt = sku ? '🎵 點此開啟 Suno 聆聽 AI 歌曲 ↗' : '🔗 開啟體驗 AI 作品 / 專案 ↗';
-          link = `<a href="${p.external_url}" target="_blank" class="text-xs text-purple-600 font-bold hover:underline mt-2 inline-block">${txt}</a>`;
+          link = '<a href="' + p.external_url + '" target="_blank" class="text-xs text-purple-600 font-bold hover:underline mt-2 inline-block">' + txt + '</a>';
         }
 
         card.innerHTML = `
@@ -179,7 +218,6 @@
     if(modal){ modal.classList.add('hidden'); modal.classList.remove('flex'); }
   };
 
-  // 2. Portfolio button in header
   function ensurePortfolioButton(){
     if(document.getElementById('addonPortfolioBtn')) return;
     const logoutBtn = Array.from(document.querySelectorAll('button')).find(b => b.textContent.includes('登出') || b.textContent.includes('Logout'));
@@ -196,7 +234,6 @@
     }
   }
 
-  // 3. Enhance existing posts on page WITHOUT infinite loop
   async function enhancePostsOnce(){
     try{
       const resp = await supabaseFetch(`forum_posts?order=created_at.desc&limit=50`, {method:'GET'});
@@ -204,12 +241,32 @@
       if(!posts) return;
 
       const myId = currentUserId();
+      const authorIds = [...new Set(posts.map(p => p.author_id).filter(Boolean))];
+      let profilesMap = {};
+      if(authorIds.length > 0){
+        const profResp = await supabaseFetch(`users_profile?id=in.(${authorIds.join(',')})&select=id,nickname,board_avatar_url`, {method:'GET'});
+        const profs = await profResp.json();
+        if(profs && Array.isArray(profs)){
+          profs.forEach(pr => { profilesMap[pr.id] = pr; });
+        }
+      }
 
       posts.forEach(p => {
         const el = document.getElementById('post-' + p.id);
         if(!el) return;
-        if(el.dataset.addonDone === '1') return;
-        el.dataset.addonDone = '1';
+        if(el.dataset.privacyAvatarDone === '1') return;
+        el.dataset.privacyAvatarDone = '1';
+
+        const prof = profilesMap[p.author_id] || {};
+        const authorName = prof.nickname || p.author_name || '創作者';
+        const boardAvatar = prof.board_avatar_url;
+
+        const avatarEls = el.querySelectorAll('img[alt*="avatar"], .avatar img, img[src*="dicebear"], img[src*="avatar"]');
+        avatarEls.forEach(img => {
+          const wrapper = document.createElement('div');
+          wrapper.innerHTML = renderAvatarHtml(authorName, boardAvatar, 'w-10 h-10');
+          img.parentNode.replaceChild(wrapper.firstChild, img);
+        });
 
         if(p.tool_name && !el.querySelector('.addon-tool-badge')){
           const badge = document.createElement('span');
@@ -225,7 +282,7 @@
           const sku = p.external_url.toLowerCase().includes('suno');
           const txt = sku ? '🎵 點此開啟 Suno 聆聽 AI 原創歌曲 ↗' : '🔗 開啟體驗 AI 作品 / 專案 ↗';
           const btnClass = sku ? 'bg-purple-600 hover:bg-purple-700 text-white' : 'bg-blue-600 hover:bg-blue-700 text-white';
-          footer.innerHTML = `<a href="${p.external_url}" target="_blank" class="inline-block px-4 py-2 rounded-xl text-xs font-bold shadow-md transition-all ${btnClass}">${txt}</a>`;
+          footer.innerHTML = '<a href="' + p.external_url + '" target="_blank" class="inline-block px-4 py-2 rounded-xl text-xs font-bold shadow-md transition-all ' + btnClass + '">' + txt + '</a>';
           el.appendChild(footer);
         }
 
@@ -249,66 +306,16 @@
         }
       });
     } catch(e){
-      console.log('enhance err:', e);
+      console.log('enhance avatar err:', e);
     }
   }
 
-
-  // 4. Render Google Maps links as stylish buttons
-  window.renderMapsButtons = function(text) {
-    if (!text) return '';
-    const urlRegex = /(https:\/\/www\.google\.com\/maps\/search\/\?[^\s\<\>]+)/g;
-    return text.replace(urlRegex, (match) => {
-      const isEn = /[a-zA-Z]/.test(match) && !match.includes('台中市') && !match.includes('台中');
-      const label = isEn ? '📍 Open Google Maps for Real Photos ↗' : '📍 開啟 Google 地圖看更多真實照片 ↗';
-      return `<br><a href="${match}" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;gap:6px;background:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe;padding:6px 14px;border-radius:999px;font-size:12px;font-weight:600;text-decoration:none;margin:6px 0;box-shadow:0 1px 2px rgba(0,0,0,0.05);">${label}</a><br>`;
-    });
-  };
-
-  // 自動增強內文中的 Google Maps 連結
-  function enhanceMapsInPosts() {
-    document.querySelectorAll('.card p, .card .whitespace-pre-line').forEach(el => {
-      if(el.dataset.mapsDone === '1') return;
-      if(el.innerHTML.includes('google.com/maps') && !el.innerHTML.includes('style=')) {
-        el.innerHTML = window.renderMapsButtons(el.innerHTML);
-        el.dataset.mapsDone = '1';
-      }
-    });
-  }
-
-  
-  // 6. 防重入掃描：自動將內文純文字 Google Maps 網址轉為高質感圓角按鈕，並清理重複引導句
-  function enhancePlainMapsLinks() {
-    document.querySelectorAll('.card p, .card .whitespace-pre-line, .card div').forEach(el => {
-      if (el.dataset.mapsBtnDone === '1') return;
-      let html = el.innerHTML;
-      if (html.includes('google.com/maps')) {
-        // 清理重複的純文字提示句
-        html = html.replace(/📍 (Google 地圖查看最新營業與更多真實照片|View real photos & live hours on Google Maps)：?/g, '');
-        
-        // 將純文字或帶有網址的文字轉為圓角按鈕
-        const urlRegex = /(https:\/\/www\.google\.com\/maps\/search\/\?[^\s\<\>"]+)/g;
-        html = html.replace(urlRegex, (match) => {
-          const isEn = /[a-zA-Z]/.test(match) && !match.includes('台中市') && !match.includes('台中');
-          const label = isEn ? '📍 Open Google Maps for Real Photos ↗' : '📍 開啟 Google 地圖看更多真實照片 ↗';
-          return `<br><a href="${match}" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;gap:6px;background:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe;padding:6px 14px;border-radius:999px;font-size:12px;font-weight:600;text-decoration:none;margin:6px 0;box-shadow:0 1px 2px rgba(0,0,0,0.05);">${label}</a><br>`;
-        });
-        
-        el.innerHTML = html;
-        el.dataset.mapsBtnDone = '1';
-      }
-    });
-  }
-
   document.addEventListener('DOMContentLoaded', () => {
-    console.log('Circle Board Addon v5 loaded safely.');
+    console.log('Circle Board Addon v6 (Avatar Privacy Isolation) loaded.');
     ensurePortfolioModal();
     ensurePortfolioButton();
 
-    setTimeout(() => { enhancePostsOnce(); enhancePlainMapsLinks(); }, 1000);
-    setTimeout(enhancePlainMapsLinks, 2500);
-    setTimeout(enhancePlainMapsLinks, 5000);
-    setInterval(enhancePlainMapsLinks, 4000);
+    setTimeout(enhancePostsOnce, 1000);
     setInterval(enhancePostsOnce, 4000);
 
     const urlParams = new URLSearchParams(window.location.search);
