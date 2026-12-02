@@ -276,6 +276,30 @@
     });
   }
 
+  
+  // 6. 防重入掃描：自動將內文純文字 Google Maps 網址轉為高質感圓角按鈕，並清理重複引導句
+  function enhancePlainMapsLinks() {
+    document.querySelectorAll('.card p, .card .whitespace-pre-line, .card div').forEach(el => {
+      if (el.dataset.mapsBtnDone === '1') return;
+      let html = el.innerHTML;
+      if (html.includes('google.com/maps')) {
+        // 清理重複的純文字提示句
+        html = html.replace(/📍 (Google 地圖查看最新營業與更多真實照片|View real photos & live hours on Google Maps)：?/g, '');
+        
+        // 將純文字或帶有網址的文字轉為圓角按鈕
+        const urlRegex = /(https:\/\/www\.google\.com\/maps\/search\/\?[^\s\<\>"]+)/g;
+        html = html.replace(urlRegex, (match) => {
+          const isEn = /[a-zA-Z]/.test(match) && !match.includes('台中市') && !match.includes('台中');
+          const label = isEn ? '📍 Open Google Maps for Real Photos ↗' : '📍 開啟 Google 地圖看更多真實照片 ↗';
+          return `<br><a href="${match}" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;gap:6px;background:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe;padding:6px 14px;border-radius:999px;font-size:12px;font-weight:600;text-decoration:none;margin:6px 0;box-shadow:0 1px 2px rgba(0,0,0,0.05);">${label}</a><br>`;
+        });
+        
+        el.innerHTML = html;
+        el.dataset.mapsBtnDone = '1';
+      }
+    });
+  }
+
   document.addEventListener('DOMContentLoaded', () => {
     console.log('Circle Board Addon v5 loaded safely.');
     ensurePortfolioModal();
