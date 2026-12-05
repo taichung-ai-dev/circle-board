@@ -41,8 +41,8 @@
       + 'input::placeholder,textarea::placeholder{color:#6b7280 !important;}'
       + '.btn-ghost{background:rgba(255,255,255,.06) !important;color:#cbd5e1 !important;border:1px solid rgba(255,255,255,.14) !important;}'
       + '.btn-primary{background:linear-gradient(135deg,#f97316,#ec4899) !important;border:none !important;}'
-      + '.vote-btn{background:#16181f !important;color:#cbd5e1 !important;border:1px solid rgba(255,255,255,.15) !important;}'
-      + '.vote-btn:hover{background:#20232e !important;}'
+      + '.vote-btn,button[onclick^="openDm"]{background:rgba(255,255,255,.06) !important;color:#e5e7eb !important;border:1px solid rgba(255,255,255,.18) !important;}'
+      + '.vote-btn:hover,button[onclick^="openDm"]:hover{background:rgba(255,255,255,.13) !important;}'
       /* 標籤 chips：深色半透明版 */
       + '.chip{background:rgba(255,255,255,.08) !important;color:#cbd5e1 !important;}'
       + '.chip-qa{background:rgba(59,130,246,.18) !important;color:#93c5fd !important;}'
@@ -58,6 +58,8 @@
       + '.gal-slide{background:#20232e !important;}'
       + '.ad-banner{background:linear-gradient(135deg,#111423,#232838) !important;border:1px solid rgba(255,255,255,.10) !important;}'
       /* 大招牌 Banner */
+      + '.text-center.mb-6 p,[data-i18n="heroSub"]{margin-bottom:16px !important;line-height:1.5 !important;display:block !important;}'
+      + '.ai-hero{margin-top:0 !important;}'
       + '.cb-v2-banner{background:linear-gradient(135deg,#f97316 0%,#ec4899 100%);border-radius:18px;padding:24px 20px;margin-bottom:18px;'
       + 'color:#fff;box-shadow:0 16px 40px rgba(236,72,153,.30);text-align:center;}'
       + '.cb-v2-banner h2{margin:0 0 8px;font-size:1.5rem;font-weight:800;line-height:1.3;}'
