@@ -677,14 +677,14 @@
     }, function () { slot.classList.add('hidden'); });
   }
 
+  /* 立即安裝（parse 期執行，早於 addon.js 的 DOMContentLoaded 查詢，才能即時攔到 400/401） */
+  injectGalleryCss();
+  patchFetch();
+  window.loadAds = fixedLoadAds;
+
   function boot() {
-    injectGalleryCss();
-    patchFetch();
-    window.loadAds = fixedLoadAds;      /* 之後任何呼叫皆走正確欄位 */
-    setTimeout(function () {             /* 首載 inline 版已發過一次 → 用正確版補載一次 */
-      try { fixedLoadAds(); } catch (e) {}
-    }, 1200);
-    setInterval(function () {            /* 持續維持：相簿樣式存在、loadAds 為修正版 */
+    try { fixedLoadAds(); } catch (e) {}   /* 用正確欄位補載一次廣告 */
+    setInterval(function () {               /* 持續維持：相簿樣式存在、loadAds 為修正版 */
       injectGalleryCss();
       if (window.loadAds !== fixedLoadAds) { window.loadAds = fixedLoadAds; }
     }, 2000);
