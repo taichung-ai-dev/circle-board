@@ -95,6 +95,7 @@
 
   /* ---------------- 3) 修復未登入「只看我的圈層」空白 ---------------- */
   function isLoggedIn() {
+    try { if (typeof currentUser !== 'undefined' && currentUser && currentUser.id) { return true; } } catch (e) {}
     try { return !!(window.currentUser && window.currentUser.id); } catch (e) { return false; }
   }
   function showMyCircleGuide() {
@@ -325,7 +326,11 @@
     });
   }
   function getSb() { return window.sbClient || (typeof sbClient !== 'undefined' ? sbClient : null); }
-  function isLoggedIn() { try { return !!(window.currentUser && window.currentUser.id); } catch (e) { return false; } }
+  function getU() {
+    try { if (typeof currentUser !== 'undefined' && currentUser && currentUser.id) { return currentUser; } } catch (e) {}
+    return window.currentUser || null;
+  }
+  function isLoggedIn() { var u = getU(); return !!(u && u.id); }
 
   function injectStyles() {
     if (document.getElementById('cbAiStyle')) { return; }
@@ -405,7 +410,8 @@
     var desc = (q('cbAiDesc') ? q('cbAiDesc').value : '').trim();
     if (!title) { alert('請填寫作品標題'); return; }
     if (!desc) { alert('請填寫提示詞或創作心得'); return; }
-    var u = window.currentUser;
+    var u = getU();
+    if (!u || !u.id) { alert('請先使用 Google 登入再發布作品'); return; }
     var content = '作品類型：' + type + '\n' + desc;
     var payload = {
       author_id: u.id,
