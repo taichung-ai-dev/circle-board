@@ -494,53 +494,106 @@
     } catch (e) { console.warn('[bridge sbClient]', e && e.message); }
   }
 
-  /* ---- 2) 精選生活圈專欄導覽卡片 ---- */
-  var ARTICLE = 'posts/taichung-night-owl-guide.html';
+  /* ---- 2) 精選生活圈專欄導覽區塊（彈性網格 + 9 語系標題）---- */
+  var COL_DICT = {
+    'zh-TW': { head:'📚 精選生活圈專欄', sub:'一進首頁就能讀的高質感長文，深入每個生活圈的真實痛點。', read:'閱讀 →',
+      t1:'深夜微光大夜班族｜台中夜班族的作息、健康與社交實用指南', d1:'睡眠分段、深夜飲食、身心照顧，到在作息時差裡找到同頻的人。' },
+    'ja': { head:'📚 特集・生活サークルコラム', sub:'トップからすぐ読める読み応えのある長文。各サークルのリアルな悩みに迫ります。', read:'読む →',
+      t1:'深夜微光大夜勤族｜台中の夜勤者の生活リズム・健康・交流ガイド', d1:'分割睡眠・深夜の食事・心身のケア、そして時差の中での出会いまで。' },
+    'en': { head:'📚 Featured Circle Columns', sub:'In-depth reads you can open right from the homepage — the real pain points of each circle.', read:'Read →',
+      t1:'Night Owl Circle | A Taichung night-shift guide to rhythm, health & social life', d1:'Segment sleep, late-night eating, self-care, and finding like-minded people.' },
+    'ko': { head:'📚 추천 생활 서클 칼럼', sub:'홈에서 바로 읽는 깊이 있는 글. 각 서클의 진짜 고민을 다룹니다.', read:'읽기 →',
+      t1:'심야 미광 대야근족｜타이중 야간 근무자의 생활·건강·교류 가이드', d1:'분할수면, 심야 식사, 몸과 마음 돌봄, 그리고 시차 속 동행 찾기까지.' },
+    'vi': { head:'📚 Chuyên mục cộng đồng nổi bật', sub:'Bài đọc sâu mở ngay từ trang chủ — nỗi lòng thật của từng cộng đồng.', read:'Đọc →',
+      t1:'Cú đêm ánh sáng đêm｜Cẩm nang nhịp sống, sức khỏe & giao tiếp cho người làm ca đêm ở Đài Trung', d1:'Ngủ phân đoạn, ăn đêm, chăm sóc thân tâm, và tìm người đồng điệu.' },
+    'th': { head:'📚 คอลัมน์กลุ่มไลฟ์สไตล์คัดสรร', sub:'บทความเจาะลึกที่เปิดอ่านได้จากหน้าแรก — ปัญหาจริงของแต่ละกลุ่ม', read:'อ่าน →',
+      t1:'ชาวกะดึกแสงไฟยามค่ำ｜คู่มือจังหวะชีวิต สุขภาพ และสังคมของคนทำงานกะดึกในไทจง', d1:'การนอนเป็นช่วง กินดึก ดูแลกายใจ และหาเพื่อนที่เข้าใจในยามวิกาล' },
+    'id': { head:'📚 Kolom Lingkar Pilihan', sub:'Bacaan mendalam yang bisa dibuka dari beranda — masalah nyata tiap lingkar.', read:'Baca →',
+      t1:'Lingkar Cahaya Malam｜Panduan ritme, kesehatan & sosial pekerja shift malam di Taichung', d1:'Tidur terbagi, makan malam, merawat diri, hingga mencari teman senada.' },
+    'fil': { head:'📚 Mga Tampok na Column ng Circle', sub:'Malalim na babasahin mula sa homepage — tunay na problema ng bawat circle.', read:'Basahin →',
+      t1:'Night Owl Circle｜Gabay sa ritmo, kalusugan at sosyal na buhay ng night-shift sa Taichung', d1:'Hatiang pagtulog, pagkain sa gabi, pangangalaga sa sarili, at paghanap ng ka-tugma.' },
+    'hi': { head:'📚 चुनिंदा सर्कल कॉलम', sub:'होमपेज से सीधे पढ़ने योग्य गहन लेख — हर सर्कल की असली चुनौतियाँ।', read:'पढ़ें →',
+      t1:'नाइट ऑउल सर्कल｜ताइचुंग के नाइट-शिफ्ट के लिए लय, स्वास्थ्य व सामाजिक गाइड', d1:'बँटी नींद, रात का भोजन, आत्म-देखभाल, और समान लय के साथी की तलाश।' }
+  };
+  /* 日後新增文章：於此陣列追加 { emoji, href, key }，並在 COL_DICT 各語系補上 key/keyd 文案即可。 */
+  var COL_ARTICLES = [ { emoji:'🌙', href:'posts/taichung-night-owl-guide.html', key:'t1' } ];
+
+  function esc2(s) {
+    if (typeof window.esc === 'function') { return window.esc(s); }
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (m) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m];
+    });
+  }
+  function colLang() {
+    var ls = document.getElementById('langSelect'); var v = ls && ls.value;
+    return (v && COL_DICT[v]) ? v : 'zh-TW';
+  }
 
   function injectStyles() {
     if (document.getElementById('cbColStyle')) { return; }
     var css = ''
       + '.cb-cols{margin:18px 0;}'
       + '.cb-cols-title{margin:0 0 4px;font-size:1.15rem;color:#f1f5f9;font-weight:800;}'
-      + '.cb-cols-sub{margin:0 0 12px;font-size:.82rem;color:#9ca3af;}'
-      + '.cb-col-card{display:flex;align-items:center;gap:14px;text-decoration:none;'
+      + '.cb-cols-sub{margin:0 0 12px;font-size:.82rem;color:#9ca3af;line-height:1.6;}'
+      + '.cb-col-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px;}'
+      + '.cb-col-card{display:flex;align-items:flex-start;gap:12px;text-decoration:none;'
       + 'background:linear-gradient(160deg,rgba(30,32,42,.94),rgba(18,19,26,.96));border:1px solid rgba(255,255,255,.10);'
       + 'border-radius:16px;padding:16px;box-shadow:0 12px 32px rgba(0,0,0,.45);transition:.18s;}'
       + '.cb-col-card:hover{border-color:rgba(249,115,22,.55);transform:translateY(-1px);}'
-      + '.cb-col-emoji{font-size:1.8rem;flex:0 0 auto;}'
-      + '.cb-col-main{display:flex;flex-direction:column;gap:4px;flex:1;min-width:0;}'
-      + '.cb-col-main b{color:#e5e7eb;font-size:.92rem;line-height:1.4;}'
+      + '.cb-col-emoji{font-size:1.7rem;line-height:1;flex:0 0 auto;}'
+      + '.cb-col-main{display:flex;flex-direction:column;gap:5px;flex:1;min-width:0;}'
+      + '.cb-col-main b{color:#e5e7eb;font-size:.92rem;line-height:1.45;}'
       + '.cb-col-desc{color:#9ca3af;font-size:.78rem;line-height:1.5;}'
-      + '.cb-col-go{flex:0 0 auto;color:#fb923c;font-weight:800;font-size:.82rem;white-space:nowrap;}';
+      + '.cb-col-go{color:#fb923c;font-weight:800;font-size:.78rem;margin-top:2px;}';
     var st = document.createElement('style'); st.id = 'cbColStyle'; st.textContent = css;
     document.head.appendChild(st);
   }
 
-  function buildColumns() {
-    if (document.getElementById('cbColumns')) { return; }
-    var ai = document.querySelector('.ai-hero');
-    if (!ai || !ai.parentNode) { return; }
-    var wrap = document.createElement('div');
-    wrap.id = 'cbColumns';
-    wrap.className = 'cb-cols';
-    wrap.innerHTML =
-      '<h3 class="cb-cols-title">📚 精選生活圈專欄</h3>' +
-      '<p class="cb-cols-sub">一進首頁就能讀的高質感長文，深入每個生活圈的真實痛點。</p>' +
-      '<a class="cb-col-card" href="' + ARTICLE + '">' +
-        '<span class="cb-col-emoji">🌙</span>' +
-        '<span class="cb-col-main"><b>深夜微光大夜班族｜台中夜班族的作息、健康與社交實用指南</b>' +
-        '<span class="cb-col-desc">睡眠分段、深夜飲食、身心照顧，到在作息時差裡找到同頻的人。</span></span>' +
-        '<span class="cb-col-go">閱讀 →</span>' +
+  function renderColumns(force) {
+    var wrap = document.getElementById('cbColumns');
+    if (!wrap) { return; }
+    var lang = colLang();
+    if (!force && wrap.getAttribute('data-lang') === lang) { return; }
+    wrap.setAttribute('data-lang', lang);
+    var d = COL_DICT[lang] || COL_DICT['zh-TW'];
+    var cards = COL_ARTICLES.map(function (a) {
+      return '<a class="cb-col-card" href="' + esc2(a.href) + '">' +
+        '<span class="cb-col-emoji">' + a.emoji + '</span>' +
+        '<span class="cb-col-main"><b>' + esc2(d[a.key]) + '</b>' +
+        '<span class="cb-col-desc">' + esc2(d[a.key + 'd']) + '</span>' +
+        '<span class="cb-col-go">' + esc2(d.read) + '</span></span>' +
       '</a>';
-    if (ai.nextSibling) { ai.parentNode.insertBefore(wrap, ai.nextSibling); }
-    else { ai.parentNode.appendChild(wrap); }
+    }).join('');
+    wrap.innerHTML =
+      '<h3 class="cb-cols-title">' + esc2(d.head) + '</h3>' +
+      '<p class="cb-cols-sub">' + esc2(d.sub) + '</p>' +
+      '<div class="cb-col-grid">' + cards + '</div>';
+  }
+
+  function buildColumns() {
+    var wrap = document.getElementById('cbColumns');
+    if (!wrap) {
+      var ai = document.querySelector('.ai-hero');
+      if (!ai || !ai.parentNode) { return; }
+      wrap = document.createElement('div');
+      wrap.id = 'cbColumns';
+      wrap.className = 'cb-cols';
+      if (ai.nextSibling) { ai.parentNode.insertBefore(wrap, ai.nextSibling); }
+      else { ai.parentNode.appendChild(wrap); }
+    }
+    renderColumns(false);
   }
 
   function boot() {
     bridge();
     injectStyles();
     buildColumns();
-    setInterval(function () { bridge(); buildColumns(); }, 1500);
+    var ls = document.getElementById('langSelect');
+    if (ls && !ls.__cbColLang) {
+      ls.__cbColLang = true;
+      ls.addEventListener('change', function () { renderColumns(true); });
+    }
+    setInterval(function () { bridge(); buildColumns(); renderColumns(false); }, 1500);
   }
   if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', boot); } else { boot(); }
 })();
