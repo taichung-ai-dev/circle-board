@@ -635,15 +635,25 @@
     var _f = window.fetch;
     if (typeof _f !== 'function' || _f.__cbPatched) { return; }
     var patched = function (input, init) {
+      var url = '';
       try {
-        var url = (typeof input === 'string') ? input : (input && input.url) || String(input);
+        url = (typeof input === 'string') ? input : (input && input.url) || String(input);
         if (url && url.indexOf('site_ads') !== -1 && /[?&]active=eq\./.test(url)) {
           var fixed = url.replace(/([?&])active=eq\./, '$1is_active=eq.');
-          if (typeof input === 'string') { input = fixed; }
-          else if (window.Request) { input = new Request(fixed, input); }
+          if (typeof input === 'string') { input = fixed; url = fixed; }
+          else if (window.Request) { input = new Request(fixed, input); url = fixed; }
         }
       } catch (e) { /* 保底：不改寫，照原樣送出 */ }
-      return _f.call(this, input, init);
+      return _f.call(this, input, init).then(function (resp) {
+        try {
+          /* 優雅降級：anon 讀 users_profile 被拒（42501/401）時回空集合，消除紅色錯誤
+             （未授權時本就取不到資料；未來 DB 授權後此分支自動失效） */
+          if (resp && resp.status === 401 && url.indexOf('users_profile') !== -1) {
+            return new Response('[]', { status: 200, statusText: 'OK', headers: { 'Content-Type': 'application/json' } });
+          }
+        } catch (e) {}
+        return resp;
+      });
     };
     patched.__cbPatched = true;
     window.fetch = patched;

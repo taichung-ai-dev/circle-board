@@ -474,7 +474,7 @@ async function postComment(postId){
 
 async function loadAds(){
     const slot = document.getElementById('adSlot');
-    const { data } = await sbClient.from('site_ads').select('*').eq('active', true).limit(3);
+    const { data } = await sbClient.from('site_ads').select('*').eq('is_active', true).limit(3);
     if(!data || !data.length){ slot.classList.add('hidden'); return; }
     slot.innerHTML = data.map(a => `<div class="flex flex-wrap justify-between items-center gap-3">
         <div><b>${esc(a.title || '站長推薦')}</b><div class="text-xs opacity-80">${esc(a.subtitle || '同圈同頻，遇見真正懂你的人')}</div></div>
@@ -555,7 +555,7 @@ function updatePostGuide(){ const ty = document.getElementById('typeSelect').val
 }
 </script>
 <script src="./addon.js"></script>
-<script src="circleboard_v2.js?v=20261205_10"></script>
+<script src="circleboard_v2.js?v=20261205_11"></script>
 <script src="soul_quiz.js?v=20261205_1"></script>
 </body>
 </html>
