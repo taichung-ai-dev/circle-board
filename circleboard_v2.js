@@ -532,7 +532,7 @@
   function injectStyles() {
     if (document.getElementById('cbColStyle')) { return; }
     var css = ''
-      + '.cb-cols{margin:18px 0;}'
+      + '.cb-cols{margin:18px 0;text-align:left;}'
       + '.cb-cols-title{margin:0 0 4px;font-size:1.15rem;color:#f1f5f9;font-weight:800;}'
       + '.cb-cols-sub{margin:0 0 12px;font-size:.82rem;color:#9ca3af;line-height:1.6;}'
       + '.cb-col-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px;}'
@@ -578,7 +578,11 @@
       wrap = document.createElement('div');
       wrap.id = 'cbColumns';
       wrap.className = 'cb-cols';
-      if (ai.nextSibling) { ai.parentNode.insertBefore(wrap, ai.nextSibling); }
+      /* 插在「置中英雄區塊」(外層 .text-center) 之後，避免卡片文字被置中並維持全寬 */
+      var box = null;
+      try { box = (ai.closest && ai.closest('.text-center')) || null; } catch (e) {}
+      if (box && box.parentNode) { box.parentNode.insertBefore(wrap, box.nextSibling); }
+      else if (ai.nextSibling) { ai.parentNode.insertBefore(wrap, ai.nextSibling); }
       else { ai.parentNode.appendChild(wrap); }
     }
     renderColumns(false);
