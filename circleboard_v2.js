@@ -601,3 +601,83 @@
   }
   if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', boot); } else { boot(); }
 })();
+
+/* ==========================================================================
+   v20261205_10（2026-12-06，數發部長）
+   ① 貼文多圖相簿：橫向捲動 → 響應式網格（手機 2 欄、桌機 5 欄，10 張全亮）
+   ② 修復 site_ads 查詢 400（欄位 active → 正確 is_active）
+   ========================================================================== */
+(function () {
+  'use strict';
+
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (m) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]; }); }
+
+  /* ① 相簿網格覆寫（高權重，覆蓋 index.html 內既有 .gal-scroll/.gal-slide） */
+  function injectGalleryCss() {
+    if (document.getElementById('cbGalStyle')) { return; }
+    var css = ''
+      + '.gal-scroll{display:grid !important;grid-template-columns:repeat(2,1fr) !important;gap:8px !important;'
+      + 'overflow:visible !important;scroll-snap-type:none !important;padding:0 !important;margin:10px 0 !important;height:auto !important;}'
+      + '.gal-scroll::-webkit-scrollbar{display:none !important;}'
+      + '.gal-slide{flex:none !important;width:100% !important;height:auto !important;aspect-ratio:1 / 1 !important;'
+      + 'border-radius:10px !important;background:#0b0f19 !important;scroll-snap-align:none !important;}'
+      + '.gal-slide img{width:100% !important;height:100% !important;max-width:none !important;'
+      + 'object-fit:cover !important;border-radius:10px !important;display:block !important;}'
+      + '.gal-slide .gal-num{font-size:10px !important;padding:2px 7px !important;}'
+      + '.gal-scroll > .gal-slide:only-child{grid-column:1 / -1 !important;aspect-ratio:16 / 10 !important;}'
+      + '@media (min-width:768px){.gal-scroll{grid-template-columns:repeat(5,1fr) !important;}}';
+    var st = document.createElement('style'); st.id = 'cbGalStyle'; st.textContent = css;
+    document.head.appendChild(st);
+  }
+
+  /* ②-a 全域 fetch 攔截：任何 site_ads 查詢把 active=eq. 改寫為 is_active=eq. */
+  function patchFetch() {
+    var _f = window.fetch;
+    if (typeof _f !== 'function' || _f.__cbPatched) { return; }
+    var patched = function (input, init) {
+      try {
+        var url = (typeof input === 'string') ? input : (input && input.url) || String(input);
+        if (url && url.indexOf('site_ads') !== -1 && /[?&]active=eq\./.test(url)) {
+          var fixed = url.replace(/([?&])active=eq\./, '$1is_active=eq.');
+          if (typeof input === 'string') { input = fixed; }
+          else if (window.Request) { input = new Request(fixed, input); }
+        }
+      } catch (e) { /* 保底：不改寫，照原樣送出 */ }
+      return _f.call(this, input, init);
+    };
+    patched.__cbPatched = true;
+    window.fetch = patched;
+  }
+
+  /* ②-b 以正確欄位重定義 loadAds（inline 版用錯 active 欄位 → 400） */
+  function fixedLoadAds() {
+    var slot = document.getElementById('adSlot');
+    if (!slot || !window.sbClient) { return; }
+    return window.sbClient.from('site_ads').select('*').eq('is_active', true).limit(3).then(function (r) {
+      var data = r && r.data;
+      if (!data || !data.length) { slot.classList.add('hidden'); return; }
+      var dest = (typeof window.funnelUrl === 'function') ? window.funnelUrl() : 'https://taichung-ai-dev.github.io/taichung-dating-mvp/';
+      slot.innerHTML = data.map(function (a) {
+        return '<div class="flex flex-wrap justify-between items-center gap-3">'
+          + '<div><b>' + esc(a.title || '站長推薦') + '</b>'
+          + '<div class="text-xs opacity-80">' + esc(a.subtitle || '同圈同頻，遇見真正懂你的人') + '</div></div>'
+          + '<a href="' + esc(dest) + '" class="btn btn-primary" style="background:#f97316">前往交友主站 →</a></div>';
+      }).join('');
+      slot.classList.remove('hidden');
+    }, function () { slot.classList.add('hidden'); });
+  }
+
+  function boot() {
+    injectGalleryCss();
+    patchFetch();
+    window.loadAds = fixedLoadAds;      /* 之後任何呼叫皆走正確欄位 */
+    setTimeout(function () {             /* 首載 inline 版已發過一次 → 用正確版補載一次 */
+      try { fixedLoadAds(); } catch (e) {}
+    }, 1200);
+    setInterval(function () {            /* 持續維持：相簿樣式存在、loadAds 為修正版 */
+      injectGalleryCss();
+      if (window.loadAds !== fixedLoadAds) { window.loadAds = fixedLoadAds; }
+    }, 2000);
+  }
+  if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', boot); } else { boot(); }
+})();
