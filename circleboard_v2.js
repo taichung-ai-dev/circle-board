@@ -306,3 +306,147 @@
 
   if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', boot); } else { boot(); }
 })();
+
+/* ==========================================================================
+   circleboard_v2.js — 追加：AI 作品發表彈窗（修復 #aiPublishBtn 點擊無反應）
+   （2026-12-05，數發部長；v20261205_5）
+   根因：原按鈕 inline onclick 呼叫未定義的 switchType('AI_SHOWCASE') → ReferenceError。
+   作法：移除 inline onclick，改綁自建「✨ 發表我的 AI 作品」深色毛玻璃彈窗，
+         寫入 Supabase `forum_posts`（post_type='AI_SHOWCASE'），成功後關閉並刷新列表。
+   ※ 不觸及 OAuth / 網址列 token。
+   ========================================================================== */
+(function () {
+  'use strict';
+  function q(id) { return document.getElementById(id); }
+  function esc(s) {
+    if (typeof window.esc === 'function') { return window.esc(s); }
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (m) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m];
+    });
+  }
+  function getSb() { return window.sbClient || (typeof sbClient !== 'undefined' ? sbClient : null); }
+  function isLoggedIn() { try { return !!(window.currentUser && window.currentUser.id); } catch (e) { return false; } }
+
+  function injectStyles() {
+    if (document.getElementById('cbAiStyle')) { return; }
+    var css = ''
+      + '#cbAiModal{position:fixed;inset:0;z-index:100060;display:none;align-items:center;justify-content:center;padding:18px;'
+      + 'background:rgba(5,6,8,.78);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);}'
+      + '#cbAiModal.show{display:flex;}'
+      + '.cb-ai-card{width:100%;max-width:430px;max-height:90vh;overflow:auto;border-radius:20px;padding:22px 18px;color:#e5e7eb;'
+      + 'background:linear-gradient(160deg,rgba(30,32,42,.97),rgba(16,17,24,.98));border:1px solid rgba(255,255,255,.12);'
+      + 'box-shadow:0 24px 60px rgba(0,0,0,.6);}'
+      + '.cb-ai-card h3{margin:0 0 4px;font-size:1.25rem;}'
+      + '.cb-ai-sub{margin:0 0 16px;font-size:.82rem;color:#9ca3af;}'
+      + '.cb-ai-field{margin-bottom:12px;}'
+      + '.cb-ai-field label{display:block;font-size:.78rem;color:#9ca3af;margin-bottom:6px;font-weight:700;}'
+      + '.cb-ai-card input,.cb-ai-card select,.cb-ai-card textarea{width:100%;box-sizing:border-box;background:#0b0e14;color:#e5e7eb;'
+      + 'border:1px solid rgba(255,255,255,.16);border-radius:11px;padding:11px 12px;font-size:.9rem;outline:none;font-family:inherit;}'
+      + '.cb-ai-card textarea{min-height:92px;resize:vertical;line-height:1.6;}'
+      + '.cb-ai-card input::placeholder,.cb-ai-card textarea::placeholder{color:#6b7280;}'
+      + '.cb-ai-actions{display:flex;gap:10px;margin-top:8px;}'
+      + '.cb-ai-actions button{flex:1;border:none;border-radius:999px;padding:13px;font-size:.92rem;font-weight:800;cursor:pointer;}'
+      + '.cb-ai-cancel{background:rgba(255,255,255,.08);color:#cbd5e1;}'
+      + '.cb-ai-ok{background:linear-gradient(135deg,#f97316,#ec4899);color:#fff;box-shadow:0 10px 26px rgba(236,72,153,.32);}'
+      + '.cb-ai-ok:disabled{opacity:.5;cursor:not-allowed;}';
+    var st = document.createElement('style'); st.id = 'cbAiStyle'; st.textContent = css;
+    document.head.appendChild(st);
+  }
+
+  function ensureModal() {
+    if (document.getElementById('cbAiModal')) { return; }
+    var m = document.createElement('div');
+    m.id = 'cbAiModal';
+    m.innerHTML =
+      '<div class="cb-ai-card">' +
+        '<h3>✨ 發表我的 AI 作品</h3>' +
+        '<p class="cb-ai-sub">分享你的 AI 創作，讓同好一起交流提示詞與靈感。</p>' +
+        '<div class="cb-ai-field"><label>作品標題</label>' +
+          '<input id="cbAiTitle" type="text" placeholder="例：深夜微光的城市繪本"></div>' +
+        '<div class="cb-ai-field"><label>作品類型</label>' +
+          '<select id="cbAiType">' +
+            '<option value="AI 畫作">🎨 AI 畫作</option>' +
+            '<option value="Suno 音樂">🎵 Suno 音樂</option>' +
+            '<option value="AI 開發小工具">🛠️ AI 開發小工具</option>' +
+          '</select></div>' +
+        '<div class="cb-ai-field"><label>作品連結（Suno / GitHub / 圖片網址）</label>' +
+          '<input id="cbAiLink" type="text" placeholder="https://..."></div>' +
+        '<div class="cb-ai-field"><label>提示詞或創作心得</label>' +
+          '<textarea id="cbAiDesc" placeholder="例：使用 Midjourney 生成，Prompt：a rainy night city ..."></textarea></div>' +
+        '<div class="cb-ai-actions">' +
+          '<button type="button" class="cb-ai-cancel" id="cbAiCancel">取消</button>' +
+          '<button type="button" class="cb-ai-ok" id="cbAiPublish">立即發布作品</button>' +
+        '</div>' +
+      '</div>';
+    document.body.appendChild(m);
+    m.addEventListener('click', function (ev) { if (ev.target === m) { closeModal(); } });
+    document.getElementById('cbAiCancel').addEventListener('click', closeModal);
+    document.getElementById('cbAiPublish').addEventListener('click', publish);
+    document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') { closeModal(); } });
+  }
+  function openModal() {
+    ensureModal();
+    var t = q('cbAiTitle'); if (t) { t.value = ''; }
+    var l = q('cbAiLink'); if (l) { l.value = ''; }
+    var d = q('cbAiDesc'); if (d) { d.value = ''; }
+    var ty = q('cbAiType'); if (ty) { ty.value = 'AI 畫作'; }
+    q('cbAiModal').classList.add('show');
+    if (t && t.focus) { setTimeout(function () { try { if (t && t.focus) { t.focus(); } } catch (e) {} }, 60); }
+  }
+  function closeModal() { var m = q('cbAiModal'); if (m) { m.classList.remove('show'); } }
+
+  async function publish() {
+    if (!isLoggedIn()) { alert('請先使用 Google 登入再發布作品'); return; }
+    var sb = getSb();
+    if (!sb) { alert('系統尚未就緒，請稍後再試'); return; }
+    var title = (q('cbAiTitle') ? q('cbAiTitle').value : '').trim();
+    var type = q('cbAiType') ? q('cbAiType').value : 'AI 畫作';
+    var link = (q('cbAiLink') ? q('cbAiLink').value : '').trim();
+    var desc = (q('cbAiDesc') ? q('cbAiDesc').value : '').trim();
+    if (!title) { alert('請填寫作品標題'); return; }
+    if (!desc) { alert('請填寫提示詞或創作心得'); return; }
+    var u = window.currentUser;
+    var content = '作品類型：' + type + '\n' + desc;
+    var payload = {
+      author_id: u.id,
+      author_name: (u.user_metadata && u.user_metadata.full_name) || (u.email ? u.email.split('@')[0] : '圈友'),
+      country_code: q('countrySelect') ? q('countrySelect').value : null,
+      lang_code: q('langSelect') ? q('langSelect').value : null,
+      region: q('regionSelect') ? q('regionSelect').value : null,
+      domain_id: (q('domainSelect') && q('domainSelect').value) || null,
+      circle_code: (q('circleSelect') && q('circleSelect').value) || null,
+      post_type: 'AI_SHOWCASE',
+      title: title,
+      content: content,
+      price: null,
+      image_url: (type === 'AI 畫作' && link) ? link : null,
+      external_url: link || null,
+      tool_name: type,
+      upvotes: 0, reports: 0, is_hidden: false
+    };
+    var btn = q('cbAiPublish'); if (btn) { btn.disabled = true; btn.textContent = '發布中...'; }
+    var r = await sb.from('forum_posts').insert(payload);
+    if (btn) { btn.disabled = false; btn.textContent = '立即發布作品'; }
+    if (r && r.error) { alert('發布失敗：' + r.error.message); return; }
+    closeModal();
+    if (typeof window.loadPosts === 'function') { window.loadPosts(); }
+    alert('✨ 作品已發布到「AI 創作展示」！');
+  }
+
+  function bindBtn() {
+    var btns = document.querySelectorAll('#aiPublishBtn, button');
+    for (var i = 0; i < btns.length; i++) {
+      var b = btns[i];
+      if (b.__cbAi) { continue; }
+      var isAi = (b.id === 'aiPublishBtn') || ((b.textContent || '').indexOf('發表我的 AI 作品') !== -1);
+      if (!isAi) { continue; }
+      b.__cbAi = true;
+      b.onclick = null;
+      b.removeAttribute('onclick');
+      b.addEventListener('click', function (e) { e.preventDefault(); openModal(); });
+    }
+  }
+
+  function boot() { injectStyles(); bindBtn(); setInterval(bindBtn, 1500); }
+  if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', boot); } else { boot(); }
+})();
