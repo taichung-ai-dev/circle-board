@@ -144,3 +144,165 @@
     boot();
   }
 })();
+
+/* ==========================================================================
+   circleboard_v2.js — 追加：9 語系介面即時翻譯引擎（i18n9）
+   （2026-12-05，數發部長；v20261205_4）
+   - 擴充左上「介面語言」選單為 9 國語系（依國家優先序）
+   - 切換即時翻譯：暖橘大招牌、紫色 AI 展示基地、篩選器提示、發文框
+   - 記住選擇於 localStorage('cb_lang')；右側國家選單加 📍 以區分「篩選國家貼文」
+   ※ 不觸及 OAuth / 網址列 token。
+   ========================================================================== */
+(function () {
+  'use strict';
+
+  var LANGS = [
+    ['zh-TW', '繁體中文'],
+    ['ja', '日本語'],
+    ['en', 'English'],
+    ['ko', '한국어'],
+    ['vi', 'Tiếng Việt'],
+    ['th', 'ภาษาไทย'],
+    ['id', 'Bahasa Indonesia'],
+    ['fil', 'Filipino'],
+    ['hi', 'हिन्दी']
+  ];
+
+  var I18N9 = {
+    'zh-TW': { login:'Google 登入', heroTitle:'全球分圈生活佈告欄', heroSub:'同城純面交・專業問答・AI 創作・揪團，零商業垃圾廣告', postNew:'發布新貼文',
+      bannerTitle:'找到懂你生活節奏的人', bannerSub:'36 個生活圈的私房情報與同好交流站', bannerCta:'🔥 加入同圈層認識朋友（前往圈圈 CircleMatch 主站 →）',
+      aiTitle:'🎨 AI 創作無偏見展示基地', aiSub:'歡迎分享 AI 畫作、Suno 歌曲、AI 開發的小網站與提示詞（Prompt）交流', aiBtn:'✨ 發表我的 AI 作品',
+      fRegion:'全台灣', fDomain:'全部領域', fCircle:'全部圈層', fType:'全部類型', summaryPrefix:'篩選：',
+      phTitle:'標題', phContent:'內容（AI 作品可附提示詞）', btnPublish:'發布' },
+    'ja': { login:'Google ログイン', heroTitle:'世界のサークル生活掲示板', heroSub:'同城手渡し・専門Q&A・AI創作・オフ会、迷惑広告ゼロ', postNew:'新規投稿',
+      bannerTitle:'あなたの生活リズムを理解してくれる人を見つけよう', bannerSub:'36の生活サークルの裏情報と仲間の交流ステーション', bannerCta:'🔥 同サークルの友達を作る（CircleMatch 本サイトへ →）',
+      aiTitle:'🎨 AI創作 偏見なし展示基地', aiSub:'AIアート、Suno楽曲、AI製サイト、プロンプトの交流を歓迎', aiBtn:'✨ 私のAI作品を発表',
+      fRegion:'全地域', fDomain:'全分野', fCircle:'全サークル', fType:'全タイプ', summaryPrefix:'絞り込み：',
+      phTitle:'タイトル', phContent:'内容（AI作品はプロンプトも）', btnPublish:'投稿' },
+    'en': { login:'Google Sign-in', heroTitle:'Global Circle Life Boards', heroSub:'Local meetups · Q&A · AI showcases · group-ups, zero spam ads', postNew:'New Post',
+      bannerTitle:'Find someone who gets your rhythm of life', bannerSub:'Insider tips & fellow members across 36 lifestyle circles', bannerCta:'🔥 Meet people in your circle (go to CircleMatch →)',
+      aiTitle:'🎨 AI Creators Showcase (bias-free)', aiSub:'Share AI art, Suno songs, AI-built sites and prompts', aiBtn:'✨ Publish my AI work',
+      fRegion:'All regions', fDomain:'All fields', fCircle:'All circles', fType:'All types', summaryPrefix:'Filter: ',
+      phTitle:'Title', phContent:'Content (add prompt for AI works)', btnPublish:'Publish' },
+    'ko': { login:'Google 로그인', heroTitle:'글로벌 관심사 생활 게시판', heroSub:'동네 직거래・전문 Q&A・AI 창작・모임, 광고 없는 게시판', postNew:'새 글 작성',
+      bannerTitle:'당신의 생활 리듬을 이해하는 사람 찾기', bannerSub:'36개 생활 서클의 정보와 동호인 교류 스테이션', bannerCta:'🔥 같은 서클 친구 만들기 (CircleMatch 본사이트 →)',
+      aiTitle:'🎨 AI 창작 무편견 전시 기지', aiSub:'AI 그림, Suno 음악, AI 웹사이트, 프롬프트 교류 환영', aiBtn:'✨ 내 AI 작품 게시',
+      fRegion:'전체 지역', fDomain:'전체 분야', fCircle:'전체 서클', fType:'전체 유형', summaryPrefix:'필터: ',
+      phTitle:'제목', phContent:'내용 (AI 작품은 프롬프트 포함)', btnPublish:'게시' },
+    'vi': { login:'Đăng nhập Google', heroTitle:'Bảng tin nhóm sống toàn cầu', heroSub:'Giao dịch trực tiếp・Q&A chuyên môn・Sáng tạo AI・Gặp nhóm, không quảng cáo rác', postNew:'Đăng bài mới',
+      bannerTitle:'Tìm người hiểu nhịp sống của bạn', bannerSub:'Thông tin & giao lưu cùng người trong 36 nhóm sở thích', bannerCta:'🔥 Kết bạn cùng nhóm (đến CircleMatch →)',
+      aiTitle:'🎨 Khu trưng bày sáng tạo AI', aiSub:'Chia sẻ tranh AI, nhạc Suno, web do AI tạo và prompt', aiBtn:'✨ Đăng tác phẩm AI của tôi',
+      fRegion:'Tất cả khu vực', fDomain:'Tất cả lĩnh vực', fCircle:'Tất cả nhóm', fType:'Tất cả loại', summaryPrefix:'Lọc: ',
+      phTitle:'Tiêu đề', phContent:'Nội dung (kèm prompt nếu là tác phẩm AI)', btnPublish:'Đăng' },
+    'th': { login:'เข้าสู่ระบบ Google', heroTitle:'กระดานชีวิตกลุ่มทั่วโลก', heroSub:'ซื้อขายเจอกัน・ถามตอบ専門・สร้างสรรค์ AI・รวมกลุ่ม ไม่มีโฆษณาขยะ', postNew:'โพสต์ใหม่',
+      bannerTitle:'พบคนที่เข้าใจจังหวะชีวิตของคุณ', bannerSub:'ข้อมูลและเพื่อนใน 36 กลุ่มไลฟ์สไตล์', bannerCta:'🔥 หาเพื่อนกลุ่มเดียวกัน (ไปที่ CircleMatch →)',
+      aiTitle:'🎨 แหล่งจัดแสดงงานสร้างสรรค์ AI', aiSub:'แชร์ภาพ AI เพลง Suno เว็บที่ AI สร้าง และพรอมต์', aiBtn:'✨ เผยแพร่งาน AI ของฉัน',
+      fRegion:'ทุกพื้นที่', fDomain:'ทุกสาขา', fCircle:'ทุกกลุ่ม', fType:'ทุกประเภท', summaryPrefix:'ตัวกรอง: ',
+      phTitle:'หัวข้อ', phContent:'เนื้อหา (งาน AI ใส่พรอมต์ได้)', btnPublish:'โพสต์' },
+    'id': { login:'Masuk Google', heroTitle:'Papan Kehidupan Lingkar Global', heroSub:'Transaksi COD・Tanya-jawab profesional・Karya AI・Kopdar, tanpa iklan sampah', postNew:'Posting Baru',
+      bannerTitle:'Temukan orang yang paham irama hidupmu', bannerSub:'Info & teman dari 36 lingkar gaya hidup', bannerCta:'🔥 Kenalan di lingkar yang sama (ke CircleMatch →)',
+      aiTitle:'🎨 Galeri Karya AI tanpa bias', aiSub:'Bagikan seni AI, lagu Suno, situs buatan AI, dan prompt', aiBtn:'✨ Publikasikan karya AI saya',
+      fRegion:'Semua wilayah', fDomain:'Semua bidang', fCircle:'Semua lingkar', fType:'Semua jenis', summaryPrefix:'Filter: ',
+      phTitle:'Judul', phContent:'Isi (sertakan prompt untuk karya AI)', btnPublish:'Terbitkan' },
+    'fil': { login:'Mag-sign in sa Google', heroTitle:'Pandaigdigang Board ng Buhay Circle', heroSub:'COD meetup・Propesyonal na Q&A・AI showcase・Group-up, walang spam', postNew:'Bagong Post',
+      bannerTitle:'Maghanap ng taong nakakaintindi sa ritmo ng buhay mo', bannerSub:'Info at kapwa miyembro sa 36 na circle ng lifestyle', bannerCta:'🔥 Makipagkaibigan sa parehong circle (pumunta sa CircleMatch →)',
+      aiTitle:'🎨 Showcase ng AI Creation (walang bias)', aiSub:'Ibahagi ang AI art, Suno kanta, AI-built sites at prompts', aiBtn:'✨ I-publish ang AI work ko',
+      fRegion:'Lahat ng rehiyon', fDomain:'Lahat ng larangan', fCircle:'Lahat ng circle', fType:'Lahat ng uri', summaryPrefix:'Filter: ',
+      phTitle:'Pamagat', phContent:'Nilalaman (ilagay ang prompt para sa AI works)', btnPublish:'I-publish' },
+    'hi': { login:'Google साइन-इन', heroTitle:'वैश्विक सर्कल जीवन बोर्ड', heroSub:'लोकल मीटअप・प्रो Q&A・AI क्रिएशन・ग्रुप, शून्य स्पैम विज्ञापन', postNew:'नई पोस्ट',
+      bannerTitle:'ऐसा व्यक्ति खोजें जो आपकी जीवन-लय समझे', bannerSub:'36 जीवन-शैली सर्कल्स की जानकारी और साथियों का संगम', bannerCta:'🔥 अपने सर्कल में दोस्त बनाएं (CircleMatch पर जाएं →)',
+      aiTitle:'🎨 AI रचना निष्पक्ष प्रदर्शनी', aiSub:'AI कला, Suno गाने, AI-निर्मित साइट और प्रॉम्प्ट साझा करें', aiBtn:'✨ मेरा AI कार्य प्रकाशित करें',
+      fRegion:'सभी क्षेत्र', fDomain:'सभी श्रेणियाँ', fCircle:'सभी सर्कल', fType:'सभी प्रकार', summaryPrefix:'फ़िल्टर: ',
+      phTitle:'शीर्षक', phContent:'सामग्री (AI कार्य हेतु प्रॉम्प्ट जोड़ें)', btnPublish:'प्रकाशित करें' }
+  };
+
+  function setText(sel, txt) { var e = document.querySelector(sel); if (e && txt != null) { e.textContent = txt; } }
+  function curLang() { var ls = document.getElementById('langSelect'); return (ls && ls.value) ? ls.value : 'zh-TW'; }
+  function dict(l) { return I18N9[l] || I18N9['zh-TW']; }
+
+  function relabelFilters(d) {
+    var r = document.getElementById('regionSelect'); if (r && r.options[0]) { r.options[0].textContent = d.fRegion; }
+    var dm = document.getElementById('domainSelect'); if (dm && dm.options[0]) { dm.options[0].textContent = d.fDomain; }
+    var ci = document.getElementById('circleSelect'); if (ci && ci.options[0]) { ci.options[0].textContent = d.fCircle; }
+    var ty = document.getElementById('typeSelect'); if (ty && ty.options[0]) { ty.options[0].textContent = d.fType; }
+    var fs = document.getElementById('filterSummary');
+    if (fs) {
+      fs.textContent = fs.textContent
+        .replace(/篩選：|Filter:|Lọc:|絞り込み：|필터: |ตัวกรอง: |फ़िल्टर: /g, d.summaryPrefix)
+        .replace(/全部圈層|All circles|Tất cả nhóm|全サークル|전체 서클|ทุกกลุ่ม|Semua lingkar|Lahat ng circle|सभी सर्कल/g, d.fCircle)
+        .replace(/全部類型|All types|Tất cả loại|全タイプ|전체 유형|ทุกประเภท|Semua jenis|Lahat ng uri|सभी प्रकार/g, d.fType)
+        .replace(/全台灣|All regions|Tất cả khu vực|全地域|전체 지역|ทุกพื้นที่|Semua wilayah|Lahat ng rehiyon|सभी क्षेत्र/g, d.fRegion);
+    }
+  }
+
+  function applyTranslations(l) {
+    l = I18N9[l] ? l : 'zh-TW';
+    var d = dict(l);
+    try { document.documentElement.lang = l; } catch (e) {}
+    try { localStorage.setItem('cb_lang', l); } catch (e) {}
+    /* (a) 併入站方 I18N，讓 [data-i18n] 元素（標題/副標/登入/發布新貼文）同步 */
+    try {
+      if (typeof I18N !== 'undefined' && I18N) {
+        I18N[l] = Object.assign({}, I18N[l] || {}, { login: d.login, heroTitle: d.heroTitle, heroSub: d.heroSub, postNew: d.postNew });
+        if (typeof applyI18n === 'function') { applyI18n(); }
+      }
+    } catch (e) {}
+    /* (b) 暖橘大招牌 */
+    setText('.cb-v2-banner h2', d.bannerTitle);
+    setText('.cb-v2-banner p', d.bannerSub);
+    var cta = document.querySelector('.cb-v2-cta'); if (cta) { cta.textContent = d.bannerCta; }
+    /* (c) 紫色 AI 展示基地 */
+    var ai = document.querySelector('.ai-hero');
+    if (ai) { var h = ai.querySelector('h2'); if (h) { h.textContent = d.aiTitle; } var p = ai.querySelector('p'); if (p) { p.textContent = d.aiSub; } }
+    var aiBtn = document.getElementById('aiPublishBtn'); if (aiBtn) { aiBtn.textContent = d.aiBtn; }
+    /* (d) 篩選器 */
+    relabelFilters(d);
+    /* (e) 發文框 */
+    var ti = document.getElementById('postTitle'); if (ti) { ti.placeholder = d.phTitle; }
+    var co = document.getElementById('postContent'); if (co) { co.placeholder = d.phContent; }
+    var pb = document.querySelector('#composeBox button[onclick="submitPost()"]'); if (pb) { pb.textContent = d.btnPublish; }
+  }
+
+  function buildLangSelect() {
+    var ls = document.getElementById('langSelect'); if (!ls) { return; }
+    ls.innerHTML = LANGS.map(function (x) { return '<option value="' + x[0] + '">' + x[1] + '</option>'; }).join('');
+  }
+
+  function addCountryPin() {
+    var cs = document.getElementById('countrySelect');
+    if (cs && cs.parentNode && !document.getElementById('cbV2Pin')) {
+      var sp = document.createElement('span'); sp.id = 'cbV2Pin'; sp.textContent = '📍'; sp.style.fontSize = '1rem';
+      cs.parentNode.insertBefore(sp, cs);
+    }
+  }
+
+  function wrapFns() {
+    ['renderRegions', 'renderDomainFilter', 'onDomainFilterChange', 'updateSummary'].forEach(function (fn) {
+      var f = window[fn];
+      if (typeof f === 'function' && !f.__cbI18n) {
+        var w = function () { var r = f.apply(this, arguments); try { relabelFilters(dict(curLang())); } catch (e) {} return r; };
+        w.__cbI18n = true; window[fn] = w;
+      }
+    });
+    if (typeof window.onLangChange === 'function' && !window.onLangChange.__cbI18n) {
+      var _ol = window.onLangChange;
+      var w2 = function () { var r = _ol.apply(this, arguments); try { applyTranslations(curLang()); } catch (e) {} return r; };
+      w2.__cbI18n = true; window.onLangChange = w2;
+    }
+  }
+
+  function boot() {
+    buildLangSelect();
+    addCountryPin();
+    wrapFns();
+    var ls = document.getElementById('langSelect');
+    var saved = null; try { saved = localStorage.getItem('cb_lang'); } catch (e) {}
+    if (ls && saved && LANGS.some(function (x) { return x[0] === saved; })) { ls.value = saved; }
+    if (ls && !ls.__cbListener) { ls.__cbListener = true; ls.addEventListener('change', function () { applyTranslations(ls.value); }); }
+    /* 套用（並讓站方 lexical lang 同步） */
+    try { if (typeof window.onLangChange === 'function' && ls) { ls.value = ls.value || 'zh-TW'; window.onLangChange(); } } catch (e) {}
+    applyTranslations(curLang());
+  }
+
+  if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', boot); } else { boot(); }
+})();
