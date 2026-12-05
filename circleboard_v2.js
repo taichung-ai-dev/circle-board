@@ -456,3 +456,91 @@
   function boot() { injectStyles(); bindBtn(); setInterval(bindBtn, 1500); }
   if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', boot); } else { boot(); }
 })();
+
+/* ==========================================================================
+   circleboard_v2.js — 追加：window 橋接 + 精選生活圈專欄導覽卡片
+   （2026-12-05，數發部長；v20261205_7）
+   1) 站方 const sbClient / let currentUser 為 lexical（非 window 屬性），
+      導致站方 confirmCircle() 與 addon.js 讀 window.currentUser 失效。
+      以 Object.defineProperty 定義 getter 動態橋接，零修改舊檔即修通。
+   2) 首頁紫色 AI 區塊下方新增「📚 精選生活圈專欄」卡片，連到 posts/ 文章，
+      同時增加內部連結權重。
+   ※ 不觸及 OAuth / 網址列 token。
+   ========================================================================== */
+(function () {
+  'use strict';
+
+  /* ---- 1) 橋接 lexical currentUser / sbClient 到 window ---- */
+  function bridge() {
+    try {
+      if (!window.__cbBridgeCU) {
+        Object.defineProperty(window, 'currentUser', {
+          configurable: true,
+          get: function () { try { return (typeof currentUser !== 'undefined') ? currentUser : undefined; } catch (e) { return undefined; } },
+          set: function () { /* 唯讀橋接：站方以 lexical currentUser 為準 */ }
+        });
+        window.__cbBridgeCU = true;
+      }
+    } catch (e) { console.warn('[bridge currentUser]', e && e.message); }
+    try {
+      if (!window.__cbBridgeSB) {
+        Object.defineProperty(window, 'sbClient', {
+          configurable: true,
+          get: function () { try { return (typeof sbClient !== 'undefined') ? sbClient : undefined; } catch (e) { return undefined; } },
+          set: function () {}
+        });
+        window.__cbBridgeSB = true;
+      }
+    } catch (e) { console.warn('[bridge sbClient]', e && e.message); }
+  }
+
+  /* ---- 2) 精選生活圈專欄導覽卡片 ---- */
+  var ARTICLE = 'posts/taichung-night-owl-guide.html';
+
+  function injectStyles() {
+    if (document.getElementById('cbColStyle')) { return; }
+    var css = ''
+      + '.cb-cols{margin:18px 0;}'
+      + '.cb-cols-title{margin:0 0 4px;font-size:1.15rem;color:#f1f5f9;font-weight:800;}'
+      + '.cb-cols-sub{margin:0 0 12px;font-size:.82rem;color:#9ca3af;}'
+      + '.cb-col-card{display:flex;align-items:center;gap:14px;text-decoration:none;'
+      + 'background:linear-gradient(160deg,rgba(30,32,42,.94),rgba(18,19,26,.96));border:1px solid rgba(255,255,255,.10);'
+      + 'border-radius:16px;padding:16px;box-shadow:0 12px 32px rgba(0,0,0,.45);transition:.18s;}'
+      + '.cb-col-card:hover{border-color:rgba(249,115,22,.55);transform:translateY(-1px);}'
+      + '.cb-col-emoji{font-size:1.8rem;flex:0 0 auto;}'
+      + '.cb-col-main{display:flex;flex-direction:column;gap:4px;flex:1;min-width:0;}'
+      + '.cb-col-main b{color:#e5e7eb;font-size:.92rem;line-height:1.4;}'
+      + '.cb-col-desc{color:#9ca3af;font-size:.78rem;line-height:1.5;}'
+      + '.cb-col-go{flex:0 0 auto;color:#fb923c;font-weight:800;font-size:.82rem;white-space:nowrap;}';
+    var st = document.createElement('style'); st.id = 'cbColStyle'; st.textContent = css;
+    document.head.appendChild(st);
+  }
+
+  function buildColumns() {
+    if (document.getElementById('cbColumns')) { return; }
+    var ai = document.querySelector('.ai-hero');
+    if (!ai || !ai.parentNode) { return; }
+    var wrap = document.createElement('div');
+    wrap.id = 'cbColumns';
+    wrap.className = 'cb-cols';
+    wrap.innerHTML =
+      '<h3 class="cb-cols-title">📚 精選生活圈專欄</h3>' +
+      '<p class="cb-cols-sub">一進首頁就能讀的高質感長文，深入每個生活圈的真實痛點。</p>' +
+      '<a class="cb-col-card" href="' + ARTICLE + '">' +
+        '<span class="cb-col-emoji">🌙</span>' +
+        '<span class="cb-col-main"><b>深夜微光大夜班族｜台中夜班族的作息、健康與社交實用指南</b>' +
+        '<span class="cb-col-desc">睡眠分段、深夜飲食、身心照顧，到在作息時差裡找到同頻的人。</span></span>' +
+        '<span class="cb-col-go">閱讀 →</span>' +
+      '</a>';
+    if (ai.nextSibling) { ai.parentNode.insertBefore(wrap, ai.nextSibling); }
+    else { ai.parentNode.appendChild(wrap); }
+  }
+
+  function boot() {
+    bridge();
+    injectStyles();
+    buildColumns();
+    setInterval(function () { bridge(); buildColumns(); }, 1500);
+  }
+  if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', boot); } else { boot(); }
+})();
