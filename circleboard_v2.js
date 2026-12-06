@@ -462,6 +462,7 @@
    （2026-12-05，數發部長；v20261205_7）
    ※ v20261206_1：新增第二篇文章「台中巷弄探店避坑實測表」至精選生活圈專欄（FOODIE_EXPLORE）。
    ※ v20261206_2：新增第三篇文章「台中中科下班放空與約會實測避坑表」至精選生活圈專欄（TECH_DEV）。
+   ※ v20261206_3：新增第四篇文章「台中練後高蛋白餐廳與夜跑補給實測避坑表」至精選生活圈專欄（FITNESS_GYM）。
    1) 站方 const sbClient / let currentUser 為 lexical（非 window 屬性），
       導致站方 confirmCircle() 與 addon.js 讀 window.currentUser 失效。
       以 Object.defineProperty 定義 getter 動態橋接，零修改舊檔即修通。
@@ -501,42 +502,51 @@
     'zh-TW': { head:'📚 精選生活圈專欄', sub:'一進首頁就能讀的高質感長文，深入每個生活圈的真實痛點。', read:'閱讀 →',
       t1:'深夜微光大夜班族｜台中夜班族的作息、健康與社交實用指南', d1:'睡眠分段、深夜飲食、身心照顧，到在作息時差裡找到同頻的人。',
       t2:'台中巷弄探店避坑實測表｜5 家只有懂吃的人才知道的隱藏版小店', d2:'營業時間、停車、人均、必點招牌一次看，避開踩雷的巷弄美食。',
-      t3:'台中中科下班放空與約會實測避坑表｜工程師才懂的充電地圖', d3:'中科下班順路 5 家質感小店：營業時間、停車、插座／安靜度、人均、必點招牌一次看。' },
+      t3:'台中中科下班放空與約會實測避坑表｜工程師才懂的充電地圖', d3:'中科下班順路 5 家質感小店：營業時間、停車、插座／安靜度、人均、必點招牌一次看。',
+      t4:'台中練後高蛋白餐廳與夜跑補給實測避坑表｜自律的人，懂得在哪裡好好吃一頓', d4:'北屯崇德、西屯福康、南屯向心路 5 家高蛋白名店：門牌、營業時間、停車、蛋白質估算與深聊環境一次看。' },
     'ja': { head:'📚 特集・生活サークルコラム', sub:'トップからすぐ読める読み応えのある長文。各サークルのリアルな悩みに迫ります。', read:'読む →',
       t1:'深夜微光大夜勤族｜台中の夜勤者の生活リズム・健康・交流ガイド', d1:'分割睡眠・深夜の食事・心身のケア、そして時差の中での出会いまで。',
       t2:'台中路地裏グルメ探訪ガイド｜本當に美味しい人だけが知る隠れ家5軒', d2:'営業時間・駐車・予算・看板メニューを一覧で。失敗しない路地裏グルメ。',
-      t3:'台中中科の仕事帰りリフレッシュ＆デート実測ガイド｜エンジニアだけが知る充電地図', d3:'中科帰りに寄れる5軒：営業時間・駐車・コンセント／静かさ・予算・看板メニューを一覧で。' },
+      t3:'台中中科の仕事帰りリフレッシュ＆デート実測ガイド｜エンジニアだけが知る充電地図', d3:'中科帰りに寄れる5軒：営業時間・駐車・コンセント／静かさ・予算・看板メニューを一覧で。',
+      t4:'台中トレ後ハイプロテイン＆夜ラン補給 実測ガイド｜自律する人のための一食', d4:'北屯・西屯・南屯の5軒：住所・営業時間・駐車・たんぱく質目安・落ち着ける環境を一覧で。' },
     'en': { head:'📚 Featured Circle Columns', sub:'In-depth reads you can open right from the homepage — the real pain points of each circle.', read:'Read →',
       t1:'Night Owl Circle | A Taichung night-shift guide to rhythm, health & social life', d1:'Segment sleep, late-night eating, self-care, and finding like-minded people.',
       t2:'Taichung Alley Foodie Guide | 5 hidden gems only real foodies know', d2:'Hours, parking, budget and must-order dishes at a glance — skip the duds.',
-      t3:'Taichung CTSP After-Work Guide | The engineer recharge map', d3:'5 spots near the science park: hours, parking, outlets, quietness, budget and must-order dishes.' },
+      t3:'Taichung CTSP After-Work Guide | The engineer recharge map', d3:'5 spots near the science park: hours, parking, outlets, quietness, budget and must-order dishes.',
+      t4:'Taichung Post-Workout Protein & Night-Run Guide | Where disciplined people eat well', d4:'5 high-protein spots in Beitun/Xitun/Nantun: address, hours, parking, protein estimate and a chat-friendly setting.' },
     'ko': { head:'📚 추천 생활 서클 칼럼', sub:'홈에서 바로 읽는 깊이 있는 글. 각 서클의 진짜 고민을 다룹니다.', read:'읽기 →',
       t1:'심야 미광 대야근족｜타이중 야간 근무자의 생활·건강·교류 가이드', d1:'분할수면, 심야 식사, 몸과 마음 돌봄, 그리고 시차 속 동행 찾기까지.',
       t2:'타이중 골목 맛집 탐방 가이드｜진짜 미식가만 아는 숨은 맛집 5곳', d2:'영업시간·주차·1인 예산·대표 메뉴를 한눈에. 실패 없는 골목 맛집.',
-      t3:'타이중 중커 퇴근 후 힐링·데이트 실측 가이드｜엔지니어만 아는 충전 지도', d3:'중커 퇴근길 5곳: 영업시간·주차·콘센트/조용함·예산·대표 메뉴를 한눈에.' },
+      t3:'타이중 중커 퇴근 후 힐링·데이트 실측 가이드｜엔지니어만 아는 충전 지도', d3:'중커 퇴근길 5곳: 영업시간·주차·콘센트/조용함·예산·대표 메뉴를 한눈에.',
+      t4:'타이중 운동 후 고단백·야간 러닝 보급 실측 가이드｜자기관리하는 사람의 한 끼', d4:'베이툰·시툰·난툰 5곳: 주소·영업시간·주차·단백질 추정·대화하기 좋은 환경 한눈에.' },
     'vi': { head:'📚 Chuyên mục cộng đồng nổi bật', sub:'Bài đọc sâu mở ngay từ trang chủ — nỗi lòng thật của từng cộng đồng.', read:'Đọc →',
       t1:'Cú đêm ánh sáng đêm｜Cẩm nang nhịp sống, sức khỏe & giao tiếp cho người làm ca đêm ở Đài Trung', d1:'Ngủ phân đoạn, ăn đêm, chăm sóc thân tâm, và tìm người đồng điệu.',
       t2:'Cẩm nang khám phá quán ăn trong hẻm Đài Trung｜5 quán ẩn chỉ dân sành ăn biết', d2:'Giờ mở cửa, chỗ đỗ xe, chi phí và món tủ — xem một lần, tránh quán dở.',
-      t3:'Cẩm nang tan ca & hẹn hò ở Khu KHCN Trung bộ Đài Trung｜Bản đồ sạc pin của dân kỹ thuật', d3:'5 quán gần khu công nghệ: giờ mở cửa, đỗ xe, ổ cắm/độ yên tĩnh, chi phí và món tủ.' },
+      t3:'Cẩm nang tan ca & hẹn hò ở Khu KHCN Trung bộ Đài Trung｜Bản đồ sạc pin của dân kỹ thuật', d3:'5 quán gần khu công nghệ: giờ mở cửa, đỗ xe, ổ cắm/độ yên tĩnh, chi phí và món tủ.',
+      t4:'Cẩm nang bổ sung protein sau tập & chạy đêm ở Đài Trung｜Bữa ăn của người kỷ luật', d4:'5 quán giàu protein ở Beitun/Xitun/Nantun: địa chỉ, giờ mở cửa, đỗ xe, ước lượng protein và không gian trò chuyện.' },
     'th': { head:'📚 คอลัมน์กลุ่มไลฟ์สไตล์คัดสรร', sub:'บทความเจาะลึกที่เปิดอ่านได้จากหน้าแรก — ปัญหาจริงของแต่ละกลุ่ม', read:'อ่าน →',
       t1:'ชาวกะดึกแสงไฟยามค่ำ｜คู่มือจังหวะชีวิต สุขภาพ และสังคมของคนทำงานกะดึกในไทจง', d1:'การนอนเป็นช่วง กินดึก ดูแลกายใจ และหาเพื่อนที่เข้าใจในยามวิกาล',
       t2:'คู่มือตะลุยร้านอาหารในซอยไทจง｜5 ร้านลับที่นักกินตัวจริงเท่านั้นที่รู้', d2:'เวลาเปิด-ปิด ที่จอดรถ งบต่อคน และเมนูเด็ด ดูจบไม่พลาดร้านแย่',
-      t3:'คู่มือพักผ่อน-เดทหลังเลิกงานย่านวิทยาศาสตร์ไทจง｜แผนที่ชาร์จพลังของวิศวกร', d3:'5 ร้านใกล้เขตวิทยาศาสตร์: เวลาเปิด-ปิด ที่จอดรถ ปลั๊ก/ความเงียบ งบ และเมนูเด็ด' },
+      t3:'คู่มือพักผ่อน-เดทหลังเลิกงานย่านวิทยาศาสตร์ไทจง｜แผนที่ชาร์จพลังของวิศวกร', d3:'5 ร้านใกล้เขตวิทยาศาสตร์: เวลาเปิด-ปิด ที่จอดรถ ปลั๊ก/ความเงียบ งบ และเมนูเด็ด',
+      t4:'คู่มือโปรตีนหลังเวท&วิ่งกลางคืนที่ไทจง｜มื้อดีๆ ของคนมีวินัย', d4:'5 ร้านโปรตีนสูงในเป่ยถุน/ซีถุน/หนานถุน: ที่อยู่ เวลาเปิด-ปิด ที่จอดรถ โปรตีนโดยประมาณ และบรรยากาศนั่งคุย' },
     'id': { head:'📚 Kolom Lingkar Pilihan', sub:'Bacaan mendalam yang bisa dibuka dari beranda — masalah nyata tiap lingkar.', read:'Baca →',
       t1:'Lingkar Cahaya Malam｜Panduan ritme, kesehatan & sosial pekerja shift malam di Taichung', d1:'Tidur terbagi, makan malam, merawat diri, hingga mencari teman senada.',
       t2:'Panduan Kuliner Gang Taichung｜5 tempat tersembunyi yang hanya diketahui pencinta kuliner', d2:'Jam buka, parkir, budget, menu wajib — sekilas, hindari yang mengecewakan.',
-      t3:'Panduan Pulang Kerja & Kencan di Kawasan Sains Taichung｜Peta recharge ala engineer', d3:'5 tempat dekat kawasan sains: jam buka, parkir, colokan/ketenangan, budget, menu wajib.' },
+      t3:'Panduan Pulang Kerja & Kencan di Kawasan Sains Taichung｜Peta recharge ala engineer', d3:'5 tempat dekat kawasan sains: jam buka, parkir, colokan/ketenangan, budget, menu wajib.',
+      t4:'Panduan Protein Pasca-Latihan & Lari Malam di Taichung｜Makan layak bagi yang disiplin', d4:'5 tempat tinggi protein di Beitun/Xitun/Nantun: alamat, jam buka, parkir, perkiraan protein, dan suasana ngobrol.' },
     'fil': { head:'📚 Mga Tampok na Column ng Circle', sub:'Malalim na babasahin mula sa homepage — tunay na problema ng bawat circle.', read:'Basahin →',
       t1:'Night Owl Circle｜Gabay sa ritmo, kalusugan at sosyal na buhay ng night-shift sa Taichung', d1:'Hatiang pagtulog, pagkain sa gabi, pangangalaga sa sarili, at paghanap ng ka-tugma.',
       t2:'Gabay sa Alley Foodie ng Taichung | 5 tagong kainan na alam lang ng tunay na foodie', d2:'Oras, paradahan, budget at must-order — isang tingin, iwas sa palpak.',
-      t3:'Gabay sa After-Work & Date sa Taichung Science Park | Recharge map ng mga engineer', d3:'5 kainan malapit sa science park: oras, paradahan, saksakan/kaingay, budget, must-order.' },
+      t3:'Gabay sa After-Work & Date sa Taichung Science Park | Recharge map ng mga engineer', d3:'5 kainan malapit sa science park: oras, paradahan, saksakan/kaingay, budget, must-order.',
+      t4:'Gabay sa Protein Pagkatapos ng Workout & Night Run sa Taichung | Kain ng disiplinado', d4:'5 high-protein na kainan sa Beitun/Xitun/Nantun: address, oras, paradahan, tantyang protein at maayos na usapan.' },
     'hi': { head:'📚 चुनिंदा सर्कल कॉलम', sub:'होमपेज से सीधे पढ़ने योग्य गहन लेख — हर सर्कल की असली चुनौतियाँ।', read:'पढ़ें →',
       t1:'नाइट ऑउल सर्कल｜ताइचुंग के नाइट-शिफ्ट के लिए लय, स्वास्थ्य व सामाजिक गाइड', d1:'बँटी नींद, रात का भोजन, आत्म-देखभाल, और समान लय के साथी की तलाश।' ,
       t2:'ताइचुंग गली फूडी गाइड｜5 छिपे ठिकाने जो सिर्फ असली फूडी जानते हैं', d2:'समय, पार्किंग, बजट और मस्ट-ऑर्डर — एक नज़र में, बेकार जगहों से बचें।',
-      t3:'ताइचुंग साइंस पार्क के बाद का गाइड｜इंजीनियर का रिचार्ज मैप', d3:'साइंस पार्क के पास 5 जगहें: समय, पार्किंग, सॉकेट/शांति, बजट और मस्ट-ऑर्डर।' }
+      t3:'ताइचुंग साइंस पार्क के बाद का गाइड｜इंजीनियर का रिचार्ज मैप', d3:'साइंस पार्क के पास 5 जगहें: समय, पार्किंग, सॉकेट/शांति, बजट और मस्ट-ऑर्डर।',
+      t4:'ताइचुंग वर्कआउट-बाद प्रोटीन व नाइट-रन गाइड｜अनुशासित लोगों का भोजन', d4:'बेइतुन/शितुन/नानतुन में 5 हाई-प्रोटीन जगहें: पता, समय, पार्किंग, प्रोटीन अनुमान और बातचीत का माहौल।' }
   };
   /* 日後新增文章：於此陣列追加 { emoji, href, key }，並在 COL_DICT 各語系補上 key/keyd 文案即可。 */
-  var COL_ARTICLES = [ { emoji:'🌙', href:'posts/taichung-night-owl-guide.html', key:'t1' }, { emoji:'🍜', href:'posts/taichung-alley-foodie-guide.html', key:'t2' }, { emoji:'💻', href:'posts/taichung-ctsp-tech-guide.html', key:'t3' } ];
+  var COL_ARTICLES = [ { emoji:'🌙', href:'posts/taichung-night-owl-guide.html', key:'t1' }, { emoji:'🍜', href:'posts/taichung-alley-foodie-guide.html', key:'t2' }, { emoji:'💻', href:'posts/taichung-ctsp-tech-guide.html', key:'t3' }, { emoji:'💪', href:'posts/taichung-fitness-protein-guide.html', key:'t4' } ];
 
   function esc2(s) {
     if (typeof window.esc === 'function') { return window.esc(s); }
