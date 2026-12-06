@@ -460,6 +460,7 @@
 /* ==========================================================================
    circleboard_v2.js — 追加：window 橋接 + 精選生活圈專欄導覽卡片
    （2026-12-05，數發部長；v20261205_7）
+   ※ v20261206_1：新增第二篇文章「台中巷弄探店避坑實測表」至精選生活圈專欄（FOODIE_EXPLORE）。
    1) 站方 const sbClient / let currentUser 為 lexical（非 window 屬性），
       導致站方 confirmCircle() 與 addon.js 讀 window.currentUser 失效。
       以 Object.defineProperty 定義 getter 動態橋接，零修改舊檔即修通。
@@ -497,26 +498,35 @@
   /* ---- 2) 精選生活圈專欄導覽區塊（彈性網格 + 9 語系標題）---- */
   var COL_DICT = {
     'zh-TW': { head:'📚 精選生活圈專欄', sub:'一進首頁就能讀的高質感長文，深入每個生活圈的真實痛點。', read:'閱讀 →',
-      t1:'深夜微光大夜班族｜台中夜班族的作息、健康與社交實用指南', d1:'睡眠分段、深夜飲食、身心照顧，到在作息時差裡找到同頻的人。' },
+      t1:'深夜微光大夜班族｜台中夜班族的作息、健康與社交實用指南', d1:'睡眠分段、深夜飲食、身心照顧，到在作息時差裡找到同頻的人。',
+      t2:'台中巷弄探店避坑實測表｜5 家只有懂吃的人才知道的隱藏版小店', d2:'營業時間、停車、人均、必點招牌一次看，避開踩雷的巷弄美食。' },
     'ja': { head:'📚 特集・生活サークルコラム', sub:'トップからすぐ読める読み応えのある長文。各サークルのリアルな悩みに迫ります。', read:'読む →',
-      t1:'深夜微光大夜勤族｜台中の夜勤者の生活リズム・健康・交流ガイド', d1:'分割睡眠・深夜の食事・心身のケア、そして時差の中での出会いまで。' },
+      t1:'深夜微光大夜勤族｜台中の夜勤者の生活リズム・健康・交流ガイド', d1:'分割睡眠・深夜の食事・心身のケア、そして時差の中での出会いまで。',
+      t2:'台中路地裏グルメ探訪ガイド｜本當に美味しい人だけが知る隠れ家5軒', d2:'営業時間・駐車・予算・看板メニューを一覧で。失敗しない路地裏グルメ。' },
     'en': { head:'📚 Featured Circle Columns', sub:'In-depth reads you can open right from the homepage — the real pain points of each circle.', read:'Read →',
-      t1:'Night Owl Circle | A Taichung night-shift guide to rhythm, health & social life', d1:'Segment sleep, late-night eating, self-care, and finding like-minded people.' },
+      t1:'Night Owl Circle | A Taichung night-shift guide to rhythm, health & social life', d1:'Segment sleep, late-night eating, self-care, and finding like-minded people.',
+      t2:'Taichung Alley Foodie Guide | 5 hidden gems only real foodies know', d2:'Hours, parking, budget and must-order dishes at a glance — skip the duds.' },
     'ko': { head:'📚 추천 생활 서클 칼럼', sub:'홈에서 바로 읽는 깊이 있는 글. 각 서클의 진짜 고민을 다룹니다.', read:'읽기 →',
-      t1:'심야 미광 대야근족｜타이중 야간 근무자의 생활·건강·교류 가이드', d1:'분할수면, 심야 식사, 몸과 마음 돌봄, 그리고 시차 속 동행 찾기까지.' },
+      t1:'심야 미광 대야근족｜타이중 야간 근무자의 생활·건강·교류 가이드', d1:'분할수면, 심야 식사, 몸과 마음 돌봄, 그리고 시차 속 동행 찾기까지.',
+      t2:'타이중 골목 맛집 탐방 가이드｜진짜 미식가만 아는 숨은 맛집 5곳', d2:'영업시간·주차·1인 예산·대표 메뉴를 한눈에. 실패 없는 골목 맛집.' },
     'vi': { head:'📚 Chuyên mục cộng đồng nổi bật', sub:'Bài đọc sâu mở ngay từ trang chủ — nỗi lòng thật của từng cộng đồng.', read:'Đọc →',
-      t1:'Cú đêm ánh sáng đêm｜Cẩm nang nhịp sống, sức khỏe & giao tiếp cho người làm ca đêm ở Đài Trung', d1:'Ngủ phân đoạn, ăn đêm, chăm sóc thân tâm, và tìm người đồng điệu.' },
+      t1:'Cú đêm ánh sáng đêm｜Cẩm nang nhịp sống, sức khỏe & giao tiếp cho người làm ca đêm ở Đài Trung', d1:'Ngủ phân đoạn, ăn đêm, chăm sóc thân tâm, và tìm người đồng điệu.',
+      t2:'Cẩm nang khám phá quán ăn trong hẻm Đài Trung｜5 quán ẩn chỉ dân sành ăn biết', d2:'Giờ mở cửa, chỗ đỗ xe, chi phí và món tủ — xem một lần, tránh quán dở.' },
     'th': { head:'📚 คอลัมน์กลุ่มไลฟ์สไตล์คัดสรร', sub:'บทความเจาะลึกที่เปิดอ่านได้จากหน้าแรก — ปัญหาจริงของแต่ละกลุ่ม', read:'อ่าน →',
-      t1:'ชาวกะดึกแสงไฟยามค่ำ｜คู่มือจังหวะชีวิต สุขภาพ และสังคมของคนทำงานกะดึกในไทจง', d1:'การนอนเป็นช่วง กินดึก ดูแลกายใจ และหาเพื่อนที่เข้าใจในยามวิกาล' },
+      t1:'ชาวกะดึกแสงไฟยามค่ำ｜คู่มือจังหวะชีวิต สุขภาพ และสังคมของคนทำงานกะดึกในไทจง', d1:'การนอนเป็นช่วง กินดึก ดูแลกายใจ และหาเพื่อนที่เข้าใจในยามวิกาล',
+      t2:'คู่มือตะลุยร้านอาหารในซอยไทจง｜5 ร้านลับที่นักกินตัวจริงเท่านั้นที่รู้', d2:'เวลาเปิด-ปิด ที่จอดรถ งบต่อคน และเมนูเด็ด ดูจบไม่พลาดร้านแย่' },
     'id': { head:'📚 Kolom Lingkar Pilihan', sub:'Bacaan mendalam yang bisa dibuka dari beranda — masalah nyata tiap lingkar.', read:'Baca →',
-      t1:'Lingkar Cahaya Malam｜Panduan ritme, kesehatan & sosial pekerja shift malam di Taichung', d1:'Tidur terbagi, makan malam, merawat diri, hingga mencari teman senada.' },
+      t1:'Lingkar Cahaya Malam｜Panduan ritme, kesehatan & sosial pekerja shift malam di Taichung', d1:'Tidur terbagi, makan malam, merawat diri, hingga mencari teman senada.',
+      t2:'Panduan Kuliner Gang Taichung｜5 tempat tersembunyi yang hanya diketahui pencinta kuliner', d2:'Jam buka, parkir, budget, menu wajib — sekilas, hindari yang mengecewakan.' },
     'fil': { head:'📚 Mga Tampok na Column ng Circle', sub:'Malalim na babasahin mula sa homepage — tunay na problema ng bawat circle.', read:'Basahin →',
-      t1:'Night Owl Circle｜Gabay sa ritmo, kalusugan at sosyal na buhay ng night-shift sa Taichung', d1:'Hatiang pagtulog, pagkain sa gabi, pangangalaga sa sarili, at paghanap ng ka-tugma.' },
+      t1:'Night Owl Circle｜Gabay sa ritmo, kalusugan at sosyal na buhay ng night-shift sa Taichung', d1:'Hatiang pagtulog, pagkain sa gabi, pangangalaga sa sarili, at paghanap ng ka-tugma.',
+      t2:'Gabay sa Alley Foodie ng Taichung | 5 tagong kainan na alam lang ng tunay na foodie', d2:'Oras, paradahan, budget at must-order — isang tingin, iwas sa palpak.' },
     'hi': { head:'📚 चुनिंदा सर्कल कॉलम', sub:'होमपेज से सीधे पढ़ने योग्य गहन लेख — हर सर्कल की असली चुनौतियाँ।', read:'पढ़ें →',
-      t1:'नाइट ऑउल सर्कल｜ताइचुंग के नाइट-शिफ्ट के लिए लय, स्वास्थ्य व सामाजिक गाइड', d1:'बँटी नींद, रात का भोजन, आत्म-देखभाल, और समान लय के साथी की तलाश।' }
+      t1:'नाइट ऑउल सर्कल｜ताइचुंग के नाइट-शिफ्ट के लिए लय, स्वास्थ्य व सामाजिक गाइड', d1:'बँटी नींद, रात का भोजन, आत्म-देखभाल, और समान लय के साथी की तलाश।' ,
+      t2:'ताइचुंग गली फूडी गाइड｜5 छिपे ठिकाने जो सिर्फ असली फूडी जानते हैं', d2:'समय, पार्किंग, बजट और मस्ट-ऑर्डर — एक नज़र में, बेकार जगहों से बचें।' }
   };
   /* 日後新增文章：於此陣列追加 { emoji, href, key }，並在 COL_DICT 各語系補上 key/keyd 文案即可。 */
-  var COL_ARTICLES = [ { emoji:'🌙', href:'posts/taichung-night-owl-guide.html', key:'t1' } ];
+  var COL_ARTICLES = [ { emoji:'🌙', href:'posts/taichung-night-owl-guide.html', key:'t1' }, { emoji:'🍜', href:'posts/taichung-alley-foodie-guide.html', key:'t2' } ];
 
   function esc2(s) {
     if (typeof window.esc === 'function') { return window.esc(s); }
