@@ -661,6 +661,19 @@
   }
 
   /* ②-a 全域 fetch 攔截：任何 site_ads 查詢把 active=eq. 改寫為 is_active=eq. */
+  /* 領域 → 其所有 circle_code 清單（取自 index.html 的全域 DOMAINS） */
+  function domainCodes(domId) {
+    try {
+      if (typeof DOMAINS !== 'undefined' && DOMAINS && DOMAINS.length) {
+        for (var i = 0; i < DOMAINS.length; i++) {
+          if (DOMAINS[i].id === domId && DOMAINS[i].circles) {
+            return DOMAINS[i].circles.map(function (c) { return c.code; });
+          }
+        }
+      }
+    } catch (e) {}
+    return [];
+  }
   function patchFetch() {
     var _f = window.fetch;
     if (typeof _f !== 'function' || _f.__cbPatched) { return; }
@@ -668,6 +681,27 @@
       var url = '';
       try {
         url = (typeof input === 'string') ? input : (input && input.url) || String(input);
+        /* ②-a-1 forum_posts 的 domain_id 篩選修正：
+           DB 的 domain_id 多為 null（貼文實際只填 circle_code），
+           導致「選領域/圈層 → 尚無貼文」的假空集合。改為：
+             ‧ 已指定 circle_code → 直接丟棄不可靠的 domain_id 條件；
+             ‧ 僅指定領域      → 改以該領域所有 circle_code 的 in.() 集合查詢。 */
+        if (url && url.indexOf('forum_posts') !== -1 && /[?&]domain_id=eq\./.test(url)) {
+          var dm = url.match(/[?&]domain_id=eq\.([A-Za-z_]+)/);
+          var domId = dm && dm[1];
+          var codes = domId ? domainCodes(domId) : [];
+          var hasCircle = /[?&]circle_code=eq\./.test(url);
+          var rewritten = null;
+          if (hasCircle) {
+            rewritten = url.replace(/[?&]domain_id=eq\.[A-Za-z_]+/, '');
+          } else if (codes.length) {
+            rewritten = url.replace(/([?&])domain_id=eq\.[A-Za-z_]+/, '$1circle_code=in.(' + codes.join(',') + ')');
+          }
+          if (rewritten && rewritten !== url) {
+            if (typeof input === 'string') { input = rewritten; url = rewritten; }
+            else if (window.Request) { input = new Request(rewritten, input); url = rewritten; }
+          }
+        }
         if (url && url.indexOf('site_ads') !== -1 && /[?&]active=eq\./.test(url)) {
           var fixed = url.replace(/([?&])active=eq\./, '$1is_active=eq.');
           if (typeof input === 'string') { input = fixed; url = fixed; }
