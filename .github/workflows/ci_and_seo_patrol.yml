@@ -227,10 +227,13 @@ jobs:
           echo "共 ${#urls[@]} 個網址待驗證"
           fail=0
           for u in "${urls[@]}"; do
-            code=$(curl -sS -o /dev/null -w '%{http_code}' -L \
-                     --retry 5 --retry-delay 6 --retry-all-errors --max-time 30 \
-                     "$u" 2>/dev/null || echo "000")
-            if [ "$code" = "200" ]; then
+            # 不依賴 curl 退出碼：直接取 http_code 後 3 碼（避免任何 curl 版本差異造成誤判）
+            out=$(curl -sS -o /dev/null -w '%{http_code}' -L \
+                    --retry 5 --retry-delay 6 --retry-all-errors --max-time 30 \
+                    "$u" 2>/dev/null) || true
+            code="${out: -3}"
+            [ -z "${code}" ] && code="000"
+            if [ "${code}" = "200" ]; then
               echo "  ✅ 200  $u"
             else
               echo "::error::HTTP ${code} — ${u}"
