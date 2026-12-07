@@ -755,3 +755,312 @@
   }
   if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', boot); } else { boot(); }
 })();
+
+/* ==========================================================================
+   v20261207_2（2026-12-07，數發部長）
+   「官方 1 分鐘導覽短影音」展示區塊（YouTube Shorts：hQHAFpkSWt4）
+   ---------------------------------------------------------------------------
+   ① 位置：「💘 36 生活圈層靈魂測驗」卡片正下方、「📚 精選生活圈專欄」標題正上方。
+      ※ soul_quiz.js 的 place() 會強制把 #soulQuizEntry 緊貼在 #cbColumns 之前
+        （條件 entry.nextElementSibling === cols），因此本區塊必須落在
+        #cbColumns「內部的最頂端」，視覺上才會剛好夾在兩者之間且長期穩定。
+      ※ renderColumns() 會覆寫 #cbColumns.innerHTML → 以 MutationObserver 監看，
+        在 microtask（畫面重繪前）即時把同一個節點插回，播放器不會被重建或閃爍。
+   ② 版面：深色毛玻璃卡片；桌機雙欄（播放器 280px ＋ 右側亮點導覽與分享鈕）；
+      手機（≤768px）自動改單欄、播放器置中，390×844 不溢出。
+   ③ 加值：🔗 複製短片連結（clipboard API ＋ execCommand 後備）＋ VideoObject JSON-LD
+      （真實 metadata：uploadDate 2026-12-07T07:52:17-08:00、duration PT1M11S）。
+   ※ 不觸及 OAuth / 網址列 token；未改動 index.html 主結構（僅版本號）。
+   ========================================================================== */
+(function () {
+  'use strict';
+
+  var VID = 'hQHAFpkSWt4';
+  var SHARE_URL = 'https://www.youtube.com/shorts/' + VID;   /* 分享用 */
+  var EMBED_URL = 'https://www.youtube.com/embed/' + VID;    /* 內嵌播放 */
+  var VIDEO_TITLE = '台中練後高蛋白+夜跑補給+巷弄探店｜36生活圈層測驗｜VibeCoding #Shorts';
+
+  /* ---- 9 語系文案（與 COL_DICT 同語系集；未知語系回退 zh-TW）---- */
+  var DICT = {
+    'zh-TW': { head: '🎬 官方 1 分鐘導覽短片',
+      sub: '60 秒看懂圈圈板：三大生活圈實測 ＋ 36 生活圈層靈魂測驗。',
+      h1: '🍜 巷弄探店避坑表｜5 家只有懂吃的人才知道的隱藏小店',
+      h2: '💻 中科下班充電地圖｜工程師的不限時咖啡與插座',
+      h3: '💪 練後高蛋白補給｜原塊牛排 35g 蛋白、Macros 精準到克',
+      h4: '💘 36 生活圈層靈魂測驗｜10 秒看見你的味蕾與訓練原型',
+      copy: '🔗 複製短片連結分享給朋友', copied: '✅ 已複製短片連結！',
+      note: '用手機看更清楚｜直式 9:16 高畫質' },
+    'ja': { head: '🎬 公式 1分ツアー動画',
+      sub: '60秒でわかるサークルボード：3つの生活サークル実測＋ソウル原型診斷。',
+      h1: '🍜 路地裏グルメ探訪ガイド｜本當に美味しい人だけが知る隠れ家5軒',
+      h2: '💻 中科 仕事帰り充電マップ｜エンジニアの時間無制限カフェとコンセント',
+      h3: '💪 トレ後ハイプロテイン｜原形ステーキ35g・マクロスをグラム單位で',
+      h4: '💘 36生活サークル ソウル診斷｜10秒で味覚とトレーニング原型が見える',
+      copy: '🔗 動畫リンクをコピーして共有', copied: '✅ リンクをコピーしました！',
+      note: 'スマホでの視聴がおすすめ｜縦9:16 HD' },
+    'en': { head: '🎬 Official 1-Minute Tour',
+      sub: 'See what Circle Board is in 60 seconds — three circle field guides plus the soul-archetype quiz.',
+      h1: '🍜 Alley Foodie Guide | 5 hidden gems only real foodies know',
+      h2: '💻 CTSP After-Work Recharge Map | Unlimited-hour coffee & outlets',
+      h3: '💪 Post-Workout Protein | 35g whole-cut steak, macros to the gram',
+      h4: '💘 36 Circle Soul Quiz | See your palate & training archetype in 10s',
+      copy: '🔗 Copy the video link to share', copied: '✅ Link copied!',
+      note: 'Best viewed on mobile | Vertical 9:16 HD' },
+    'ko': { head: '🎬 공식 1분 투어 영상',
+      sub: '60초로 보는 서클보드: 3대 생활 서클 실측 + 36 소울 원형 테스트.',
+      h1: '🍜 골목 맛집 탐방 가이드｜진짜 미식가만 아는 숨은 맛집 5곳',
+      h2: '💻 중커 퇴근 후 충전 지도｜엔지니어의 시간무제한 카페와 콘센트',
+      h3: '💪 운동 후 고단백 보급｜원육 스테이크 35g, 그램 단위 매크로',
+      h4: '💘 36 생활 서클 소울 테스트｜10초 만에 미각·운동 원형 확인',
+      copy: '🔗 영상 링크 복사해서 공유', copied: '✅ 링크를 복사했습니다!',
+      note: '모바일 시청 추천｜세로 9:16 HD' },
+    'vi': { head: '🎬 Video tham quan 1 phút chính thức',
+      sub: 'Hiểu Circle Board trong 60 giây: 3 cộng đồng thực đo + trắc nghiệm nguyên mẫu.',
+      h1: '🍜 Cẩm nang quán ăn trong hẻm | 5 quán ẩn chỉ dân sành ăn biết',
+      h2: '💻 Bản đồ sạc sau giờ làm ở khu KHCN | Cà phê không giới hạn giờ, có ổ cắm',
+      h3: '💪 Protein sau tập | Bít tết nguyên khối 35g, macro chính xác từng gam',
+      h4: '💘 Trắc nghiệm 36 cộng đồng | 10 giây thấy nguyên mẫu khẩu vị & tập luyện',
+      copy: '🔗 Sao chép liên kết video để chia sẻ', copied: '✅ Đã sao chép liên kết!',
+      note: 'Xem trên điện thoại rõ hơn | Dọc 9:16 HD' },
+    'th': { head: '🎬 วิดีโอแนะนำ 1 นาทีอย่างเป็นทางการ',
+      sub: 'เข้าใจ Circle Board ใน 60 วินาที: 3 กลุ่มไลฟ์สไตล์ + แบบทดสอบต้นแบบ',
+      h1: '🍜 คู่มือตะลุยร้านในซอย | 5 ร้านลับที่นักกินตัวจริงเท่านั้นที่รู้',
+      h2: '💻 แผนที่ชาร์จพลังหลังเลิกงานย่านวิทยาศาสตร์ | คาเฟ่ไม่จำกัดเวลา มีปลั๊ก',
+      h3: '💪 โปรตีนหลังเวท | สเต๊กชิ้นเต็ม 35g แม่นยำถึงกรัม',
+      h4: '💘 แบบทดสอบ 36 กลุ่มไลฟ์สไตล์ | 10 วินาทีเห็นต้นแบบรสชาติและการออกกำลัง',
+      copy: '🔗 คัดลอกลิงก์วิดีโอไปแชร์', copied: '✅ คัดลอกลิงก์แล้ว!',
+      note: 'ดูบนมือถือชัดกว่า | แนวตั้ง 9:16 HD' },
+    'id': { head: '🎬 Video tur 1 menit resmi',
+      sub: 'Pahami Circle Board dalam 60 detik: 3 lingkar gaya hidup + kuis arketipe.',
+      h1: '🍜 Panduan Kuliner Gang | 5 tempat tersembunyi yang hanya diketahui pencinta kuliner',
+      h2: '💻 Peta recharge sepulang kerja kawasan sains | Kafe tanpa batas waktu, ada colokan',
+      h3: '💪 Protein pasca-latihan | Steak utuh 35g, makro presisi per gram',
+      h4: '💘 Kuis 36 Lingkar | 10 detik lihat arketipe selera & latihanmu',
+      copy: '🔗 Salin tautan video untuk dibagikan', copied: '✅ Tautan disalin!',
+      note: 'Lebih jelas di ponsel | Vertikal 9:16 HD' },
+    'fil': { head: '🎬 Opisyal na 1-Minutong Tour Video',
+      sub: 'Alamin ang Circle Board sa 60 segundo: 3 circle field guide + soul-archetype quiz.',
+      h1: '🍜 Gabay sa Alley Foodie | 5 tagong kainan na alam lang ng tunay na foodie',
+      h2: '💻 Recharge map pagkatapos ng trabaho sa science park | Walang limitasyong kape, may saksakan',
+      h3: '💪 Protein pagkatapos ng workout | Buong steak 35g, eksaktong macros',
+      h4: '💘 36 Circle Soul Quiz | 10 segundo, makita ang archetype ng panlasa at training',
+      copy: '🔗 Kopyahin ang link ng video para ibahagi', copied: '✅ Nakopya ang link!',
+      note: 'Mas malinaw sa mobile | Vertical 9:16 HD' },
+    'hi': { head: '🎬 आधिकारिक 1 मिनट का टूर वीडियो',
+      sub: '60 सेकंड में Circle Board समझें: 3 लाइफ़स्टाइल सर्कल + 36 सोल-आर्किटाइप क्विज़।',
+      h1: '🍜 गली फूडी गाइड | 5 छिपे ठिकाने जो सिर्फ असली फूडी जानते हैं',
+      h2: '💻 साइंस पार्क के बाद रिचार्ज मैप | बिना समय-सीमा वाला कैफ़े, सॉकेट के साथ',
+      h3: '💪 वर्कआउट के बाद प्रोटीन | पूरा स्टेक 35g, ग्राम तक सटीक मैक्रो',
+      h4: '💘 36 सर्कल सोल क्विज़ | 10 सेकंड में अपना स्वाद व ट्रेनिंग आर्किटाइप देखें',
+      copy: '🔗 शेयर करने के लिए वीडियो लिंक कॉपी करें', copied: '✅ लिंक कॉपी हो गया!',
+      note: 'मोबाइल पर ज़्यादा साफ़ | वर्टिकल 9:16 HD' }
+  };
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (m) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m];
+    });
+  }
+  function lang() {
+    var ls = document.getElementById('langSelect');
+    var v = ls && ls.value;
+    return (v && DICT[v]) ? v : 'zh-TW';
+  }
+
+  /* ---- ① VideoObject 結構化資料（JSON-LD）---- */
+  function injectLd() {
+    if (document.getElementById('cbVideoLd')) { return; }
+    var ld = {
+      '@context': 'https://schema.org',
+      '@type': 'VideoObject',
+      'name': VIDEO_TITLE,
+      'description': '60 秒看懂圈圈板 Circle Board：台中巷弄探店避坑表、中科下班充電地圖、練後高蛋白補給三大生活圈實測，以及 10 秒測出你的 36 生活圈層靈魂原型。',
+      'thumbnailUrl': [
+        'https://i.ytimg.com/vi/' + VID + '/maxresdefault.jpg',
+        'https://i.ytimg.com/vi/' + VID + '/hqdefault.jpg'
+      ],
+      'uploadDate': '2026-12-07T07:52:17-08:00',
+      'duration': 'PT1M11S',
+      'contentUrl': SHARE_URL,
+      'embedUrl': EMBED_URL,
+      'url': SHARE_URL,
+      'inLanguage': 'zh-TW',
+      'isFamilyFriendly': true,
+      'publisher': {
+        '@type': 'Organization',
+        'name': '圈圈板 Circle Board',
+        'url': 'https://taichung-ai-dev.github.io/circle-board/'
+      }
+    };
+    var s = document.createElement('script');
+    s.id = 'cbVideoLd';
+    s.type = 'application/ld+json';
+    s.textContent = JSON.stringify(ld);
+    document.head.appendChild(s);
+  }
+
+  /* ---- ② 樣式 ---- */
+  function injectCss() {
+    if (document.getElementById('cbPromoStyle')) { return; }
+    var css = ''
+      + '.cb-promo{margin:0 0 20px;padding:16px;border-radius:18px;text-align:left;'
+      + 'background:linear-gradient(160deg,rgba(30,32,42,.94),rgba(18,19,26,.96));'
+      + 'border:1px solid rgba(255,255,255,.10);box-shadow:0 12px 32px rgba(0,0,0,.45);'
+      + '-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);}'
+      + '.cb-promo-head{margin:0 0 4px;font-size:1.15rem;color:#f1f5f9;font-weight:800;}'
+      + '.cb-promo-sub{margin:0 0 14px;font-size:.82rem;color:#9ca3af;line-height:1.6;}'
+      + '.cb-promo-body{display:flex;gap:22px;align-items:flex-start;}'
+      + '.cb-promo-player{flex:0 0 auto;width:280px;max-width:280px;}'
+      + '.cb-promo-frame{position:relative;width:100%;aspect-ratio:9 / 16;border-radius:14px;'
+      + 'overflow:hidden;background:#0b0f19;border:1px solid rgba(255,255,255,.10);'
+      + 'box-shadow:0 8px 24px rgba(0,0,0,.5);}'
+      + '.cb-promo-frame iframe{position:absolute;top:0;left:0;width:100%;height:100%;border:0;display:block;}'
+      + '@supports not (aspect-ratio: 9 / 16){.cb-promo-frame{height:0;padding-bottom:177.78%;}}'
+      + '.cb-promo-side{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:12px;}'
+      + '.cb-promo-list{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:9px;}'
+      + '.cb-promo-list li{font-size:.83rem;color:#cbd5e1;line-height:1.55;}'
+      + '.cb-promo-actions{margin-top:auto;padding-top:8px;display:flex;flex-wrap:wrap;align-items:center;gap:10px;}'
+      + '.cb-promo-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;border:0;'
+      + 'padding:10px 16px;border-radius:999px;font-size:.82rem;font-weight:800;color:#fff;line-height:1.2;'
+      + 'background:linear-gradient(135deg,#f97316,#ef4444);box-shadow:0 6px 18px rgba(249,115,22,.35);'
+      + 'transition:transform .16s,filter .16s;}'
+      + '.cb-promo-btn:hover{transform:translateY(-1px);filter:brightness(1.06);}'
+      + '.cb-promo-note{font-size:.72rem;color:#6b7280;line-height:1.5;}'
+      + '@media (max-width:768px){'
+      + '.cb-promo{padding:14px;}'
+      + '.cb-promo-body{flex-direction:column;align-items:center;gap:16px;}'
+      + '.cb-promo-player{width:min(100%,300px);max-width:300px;}'
+      + '.cb-promo-side{width:100%;align-items:stretch;}'
+      + '.cb-promo-actions{justify-content:center;text-align:center;}'
+      + '.cb-promo-btn{width:100%;}'
+      + '}';
+    var st = document.createElement('style');
+    st.id = 'cbPromoStyle';
+    st.textContent = css;
+    document.head.appendChild(st);
+  }
+
+  /* ---- ③ 區塊內容 ---- */
+  function build(lg) {
+    var d = DICT[lg] || DICT['zh-TW'];
+    return ''
+      + '<h3 class="cb-promo-head">' + esc(d.head) + '</h3>'
+      + '<p class="cb-promo-sub">' + esc(d.sub) + '</p>'
+      + '<div class="cb-promo-body">'
+      +   '<div class="cb-promo-player">'
+      +     '<div class="cb-promo-frame">'
+      +       '<iframe src="' + EMBED_URL + '?rel=0" title="' + esc(VIDEO_TITLE) + '"'
+      +       ' loading="lazy" referrerpolicy="strict-origin-when-cross-origin"'
+      +       ' allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"'
+      +       ' allowfullscreen></iframe>'
+      +     '</div>'
+      +   '</div>'
+      +   '<div class="cb-promo-side">'
+      +     '<ul class="cb-promo-list">'
+      +       '<li>' + esc(d.h1) + '</li>'
+      +       '<li>' + esc(d.h2) + '</li>'
+      +       '<li>' + esc(d.h3) + '</li>'
+      +       '<li>' + esc(d.h4) + '</li>'
+      +     '</ul>'
+      +     '<div class="cb-promo-actions">'
+      +       '<button type="button" class="cb-promo-btn" id="cbPromoCopy"'
+      +       ' data-copy="' + esc(d.copy) + '" data-copied="' + esc(d.copied) + '">' + esc(d.copy) + '</button>'
+      +       '<span class="cb-promo-note">' + esc(d.note) + '</span>'
+      +     '</div>'
+      +   '</div>'
+      + '</div>';
+  }
+
+  /* ---- 複製短片連結（clipboard API ＋ execCommand 後備）---- */
+  function legacyCopy(t) {
+    try {
+      var ta = document.createElement('textarea');
+      ta.value = t;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.top = '-1000px';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      var ok = document.execCommand('copy');
+      ta.remove();
+      return ok;
+    } catch (e) { return false; }
+  }
+  function copyText(t) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      return navigator.clipboard.writeText(t).then(
+        function () { return true; },
+        function () { return legacyCopy(t); }
+      );
+    }
+    return Promise.resolve(legacyCopy(t));
+  }
+  function bindCopy(root) {
+    var btn = root && root.querySelector ? root.querySelector('#cbPromoCopy') : null;
+    if (!btn || btn.__cbBound) { return; }
+    btn.__cbBound = true;
+    btn.addEventListener('click', function () {
+      copyText(SHARE_URL).then(function (ok) {
+        if (!ok) { return; }
+        if (window.showToast) { try { window.showToast(btn.getAttribute('data-copied')); return; } catch (e) {} }
+        btn.textContent = btn.getAttribute('data-copied') || '✅';
+        clearTimeout(btn.__cbT);
+        btn.__cbT = setTimeout(function () {
+          btn.textContent = btn.getAttribute('data-copy') || '';
+        }, 1800);
+      });
+    });
+  }
+
+  /* ---- ④ 位置維護 ---- */
+  var PROMO = null;   /* 保留同一節點參照 → #cbColumns.innerHTML 被覆寫後插回時，iframe 不會重建 */
+
+  function ensure() {
+    var cols = document.getElementById('cbColumns');
+    if (!cols) { return null; }
+    if (!PROMO) {
+      PROMO = document.createElement('div');
+      PROMO.id = 'cbPromo';
+      PROMO.className = 'cb-promo';
+    }
+    if (PROMO.parentNode !== cols || cols.firstChild !== PROMO) {
+      cols.insertBefore(PROMO, cols.firstChild);
+    }
+    var lg = lang();
+    if (PROMO.getAttribute('data-lang') !== lg) {
+      PROMO.setAttribute('data-lang', lg);
+      PROMO.innerHTML = build(lg);
+      bindCopy(PROMO);
+    }
+    return PROMO;
+  }
+
+  function observe() {
+    var cols = document.getElementById('cbColumns');
+    if (!cols || cols.__cbPromoObs) { return; }
+    try {
+      cols.__cbPromoObs = new MutationObserver(function () {
+        /* renderColumns() 覆寫 innerHTML 時，於 microtask（重繪前）把同一節點插回 */
+        if (!PROMO || PROMO.parentNode !== cols || cols.firstChild !== PROMO) {
+          try { ensure(); } catch (e) {}
+        }
+      });
+      cols.__cbPromoObs.observe(cols, { childList: true });
+    } catch (e) {}
+  }
+
+  function tick() {
+    injectCss();
+    observe();
+    ensure();
+  }
+
+  function boot() {
+    injectCss();
+    injectLd();
+    tick();
+    setInterval(tick, 1200);
+  }
+  if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', boot); } else { boot(); }
+})();
