@@ -1,0 +1,256 @@
+name: CI & SEO Patrol
+
+# 圈圈板（Circle Board）幕後全自動巡邏機器人 — 零花費（GitHub Actions 免費額度）
+#   ① push 觸發：防白畫面與語法自動安檢
+#   ② 每日台灣時間 03:00 定時巡邏：sitemap 對齊 + 全站健康度巡檢
+#
+# 三大防踩坑鐵律：不改動主結構 / 檔案 > 10KB 檢查 / 不干涉 OAuth（本流程完全不觸碰登入與 token）
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    # GitHub Actions cron 一律使用 UTC。
+    # 台灣時間 (UTC+8) 03:00 = UTC 前一日 19:00
+    - cron: '0 19 * * *'
+  workflow_dispatch:
+
+# 供 sitemap 自動補齊後 commit / push 使用
+permissions:
+  contents: write
+
+concurrency:
+  group: ci-seo-patrol-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # =====================================================================
+  # ① 防白畫面與語法自動安檢（每次 push）
+  # =====================================================================
+  ci:
+    name: 防白畫面與語法安檢
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: 設定 Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: 檢查 index.html 大小（> 10KB）
+        run: |
+          set -e
+          if [ ! -f index.html ]; then
+            echo "::error::index.html 不存在 — 主檔案疑似被誤刪，亮紅燈攔截。"
+            exit 1
+          fi
+          SZ=$(stat -c%s index.html)
+          echo "index.html = ${SZ} bytes"
+          if [ "${SZ}" -le 10240 ]; then
+            echo "::error::index.html 僅 ${SZ} bytes（<= 10KB），疑似破版或被截斷。"
+            exit 1
+          fi
+          echo "✅ index.html > 10KB 通過"
+
+      - name: node --check 全站 .js 語法檢驗
+        run: |
+          fail=0
+          found=0
+          while IFS= read -r f; do
+            found=$((found + 1))
+            if node --check "$f" 2> /tmp/err.txt; then
+              echo "  OK   $f"
+            else
+              echo "::error file=${f}::語法錯誤 → $(tr '\n' ' ' < /tmp/err.txt)"
+              fail=1
+            fi
+          done < <(find . -type f -name '*.js' \
+                     -not -path './node_modules/*' \
+                     -not -path './.git/*' | sort)
+          echo "共檢查 ${found} 個 .js 檔"
+          if [ "${found}" -eq 0 ]; then
+            echo "::error::找不到任何 .js 檔，疑似誤刪。"
+            exit 1
+          fi
+          exit ${fail}
+
+      - name: index.html 內嵌 script 語法檢驗（防白畫面）
+        run: |
+          node - <<'NODE'
+          const fs = require('fs');
+          const html = fs.readFileSync('index.html', 'utf8');
+          const re = /<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi;
+          let m, n = 0, bad = 0;
+          while ((m = re.exec(html)) !== null) {
+            n++;
+            try { new Function(m[1]); }
+            catch (e) {
+              bad++;
+              console.log(`::error::index.html 內嵌 script #${n} 語法錯誤 → ${e.message}`);
+            }
+          }
+          console.log(`內嵌 script 共 ${n} 段，錯誤 ${bad} 段`);
+          if (bad > 0) { process.exit(1); }
+          NODE
+
+      - name: 必要檔案存在性檢查
+        run: |
+          fail=0
+          for f in index.html sitemap.xml robots.txt circleboard_v2.js soul_quiz.js manifest.json; do
+            if [ -f "$f" ]; then echo "  ✅ $f ($(stat -c%s "$f") bytes)"; else echo "::error::$f 不存在"; fail=1; fi
+          done
+          exit ${fail}
+
+  # =====================================================================
+  # ② sitemap.xml 自動對齊與同步
+  #    掃描 posts/ 全部 .html → 確保 100% 收錄 + 自動更新 <lastmod>
+  #    （lastmod 取該檔案最後一次 git commit 日期，語意正確且不會每日空轉）
+  # =====================================================================
+  sitemap:
+    name: sitemap.xml 自動對齊
+    runs-on: ubuntu-latest
+    if: github.actor != 'github-actions[bot]'
+    steps:
+      - name: Checkout（需完整歷史以取檔案最後提交日）
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: 掃描 posts/ 並同步 sitemap.xml
+        run: |
+          python3 - <<'PY'
+          import datetime, glob, os, subprocess, sys
+
+          BASE = "https://taichung-ai-dev.github.io/circle-board/"
+          SITEMAP = "sitemap.xml"
+
+          def git_date(path):
+              """取該檔案最後一次 commit 的日期（YYYY-MM-DD）；無紀錄則用今天。"""
+              try:
+                  d = subprocess.check_output(
+                      ["git", "log", "-1", "--format=%cs", "--", path],
+                      text=True, stderr=subprocess.DEVNULL).strip()
+                  return d or datetime.date.today().isoformat()
+              except Exception:
+                  return datetime.date.today().isoformat()
+
+          def esc(s):
+              return s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+
+          posts = sorted(glob.glob(os.path.join("posts", "*.html")))
+          if not posts:
+              print("::error::posts/ 底下找不到任何 .html 文章")
+              sys.exit(1)
+
+          rows = [(BASE, git_date("index.html"), "daily", "1.0")]
+          for p in posts:
+              loc = BASE + p.replace(os.sep, "/")
+              rows.append((loc, git_date(p), "monthly", "0.8"))
+
+          lines = ['<?xml version="1.0" encoding="UTF-8"?>',
+                   '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
+          for loc, lastmod, freq, pri in rows:
+              lines.append(
+                  "  <url><loc>%s</loc><lastmod>%s</lastmod>"
+                  "<changefreq>%s</changefreq><priority>%s</priority></url>"
+                  % (esc(loc), lastmod, freq, pri))
+          lines.append('</urlset>')
+          new = "\n".join(lines) + "\n"
+
+          old = ""
+          if os.path.exists(SITEMAP):
+              with open(SITEMAP, "r", encoding="utf-8") as f:
+                  old = f.read()
+
+          # 逐篇驗證：每個文章網址都必須出現在新 sitemap 中
+          missing = [r[0] for r in rows[1:] if r[0] not in new]
+          if missing:
+              print("::error::以下文章未被收錄：" + ", ".join(missing))
+              sys.exit(1)
+          print("掃描到 %d 篇文章，全部已收錄。" % len(posts))
+
+          if old != new:
+              with open(SITEMAP, "w", encoding="utf-8", newline="\n") as f:
+                  f.write(new)
+              print("sitemap.xml 已更新（差異已寫入工作區，待 commit）。")
+              for r in rows:
+                  print("   -", r[0], r[1])
+          else:
+              print("sitemap.xml 已是最新，無需變更。")
+          PY
+
+      - name: 驗證 sitemap.xml 為合法 XML
+        run: |
+          python3 -c "
+          import xml.etree.ElementTree as ET
+          t = ET.parse('sitemap.xml')
+          n = len(t.getroot())
+          print('sitemap.xml 合法，共 %d 筆 url' % n)
+          assert n >= 2, 'sitemap 筆數異常'
+          "
+
+      - name: 若有變更則自動 commit / push
+        run: |
+          set -e
+          if git diff --quiet -- sitemap.xml; then
+            echo "✅ sitemap.xml 無變更，不需要 commit。"
+            exit 0
+          fi
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add sitemap.xml
+          git commit -m "chore(seo): sitemap.xml 自動對齊 posts/ 文章並更新 lastmod [skip ci]"
+          git push
+          echo "✅ sitemap.xml 已自動補齊並推送。"
+
+  # =====================================================================
+  # ③ 全站健康度巡檢（每日 03:00 與手動觸發；push 當下 Pages 尚在建置，故不跑）
+  # =====================================================================
+  health:
+    name: 全站健康度巡檢
+    runs-on: ubuntu-latest
+    if: github.event_name != 'push'
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: 驗證首頁與所有專欄文章線上皆回傳 HTTP 200
+        run: |
+          BASE="https://taichung-ai-dev.github.io/circle-board"
+          urls=("${BASE}/")
+          shopt -s nullglob
+          for f in posts/*.html; do urls+=("${BASE}/${f}"); done
+          shopt -u nullglob
+
+          echo "共 ${#urls[@]} 個網址待驗證"
+          fail=0
+          for u in "${urls[@]}"; do
+            code=$(curl -sS -o /dev/null -w '%{http_code}' -L \
+                     --retry 5 --retry-delay 6 --retry-all-errors --max-time 30 \
+                     "$u" 2>/dev/null || echo "000")
+            if [ "$code" = "200" ]; then
+              echo "  ✅ 200  $u"
+            else
+              echo "::error::HTTP ${code} — ${u}"
+              fail=1
+            fi
+          done
+          if [ "${fail}" -ne 0 ]; then
+            echo "::error::全站健康度巡檢失敗（有網址非 200）。"
+            exit 1
+          fi
+          echo "✅ 全站健康度巡檢全數通過。"
+
+      - name: 撰寫巡檢摘要
+        if: always()
+        run: |
+          {
+            echo "## 🔍 全站健康度巡檢"
+            echo ""
+            echo "- 執行時間（UTC）：$(date -u '+%Y-%m-%d %H:%M:%S')"
+            echo "- 執行時間（台灣）：$(TZ=Asia/Taipei date '+%Y-%m-%d %H:%M:%S')"
+            echo "- 觸發方式：\`${{ github.event_name }}\`"
+            echo "- 巡檢結果：\`${{ job.status }}\`"
+          } >> "$GITHUB_STEP_SUMMARY"
