@@ -707,6 +707,20 @@
           if (typeof input === 'string') { input = fixed; url = fixed; }
           else if (window.Request) { input = new Request(fixed, input); url = fixed; }
         }
+        /* ②-a-2 排除「專欄民意計分列」：guide_feedback.js 會為每篇 posts/*.html
+           在 forum_posts 建立一列 post_type='GUIDE_FEEDBACK' 的計分紀錄。
+           （★ 該列必須 is_hidden=false —— 因為 RLS 對 anon 的政策等同 is_hidden=false，
+             設 true 會讓讀者完全讀不到自己的票數；故改用前端攔截器排除。）
+           若不清掉，這些計分列會混進佈告欄列表，且 typeChip() 查不到對應型別時
+           會 fallback 成「❓ 問答」，讓版面出現一堆看不懂的假問答。
+           已指定 post_type=eq.XXX 的查詢本就排除它們，故只在無 post_type 條件時補上。 */
+        var _m = ((init && init.method) || 'GET').toUpperCase();
+        if (_m === 'GET' && url && url.indexOf('forum_posts') !== -1 && !/[?&]post_type=/.test(url)) {
+          var sep = (url.indexOf('?') === -1) ? '?' : '&';
+          var excl = url + sep + 'post_type=neq.' + 'GUIDE_FEEDBACK';
+          if (typeof input === 'string') { input = excl; url = excl; }
+          else if (window.Request) { input = new Request(excl, input); url = excl; }
+        }
       } catch (e) { /* 保底：不改寫，照原樣送出 */ }
       return _f.call(this, input, init).then(function (resp) {
         try {
@@ -1062,5 +1076,289 @@
     tick();
     setInterval(tick, 1200);
   }
+  if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', boot); } else { boot(); }
+})();
+
+/* ==========================================================================
+   v20261208_1（2026-12-08，數發部長）
+   圈圈板首頁「討論區容器」優化 ＋ 留言寫入源頭修復
+   --------------------------------------------------------------------------
+   ① 留言摺疊：單篇超過 3 則留言 → 只顯示前 3 則，其餘折疊為
+      「展開全部 X 則留言 ▼」按鈕（可再收起）。採包裝 loadComments() 於
+      渲染後就地摺疊，不動 index.html 主結構。
+   ② 發文類型動態欄位提示：切換「🤝 同城純面交市集 / 🤖 AI 創作展示」時，
+      在輸入欄下方動態顯示對應欄位提示，並以 class 標示「該填哪一格」。
+      （包裝既有 updatePostGuide()，不覆寫其使用規則文案。）
+   ③ ★ 留言寫入源頭修復：index.html 的 postComment() 送了 forum_comments
+      「不存在」的 author_name 欄位 → 實測回 PGRST204
+      （Could not find the 'author_name' column of 'forum_comments'），
+      導致圈圈板留言功能「從來沒有一次寫入成功」。此處以正確欄位改寫，
+      並沿用站內自己的 checkDanger() 防詐。
+   ※ 鐵律：不觸及 OAuth；僅讀 currentUser 取得 author_id。
+   ========================================================================== */
+(function () {
+  'use strict';
+
+  function q(id) { return document.getElementById(id); }
+  function getUser() {
+    try { if (typeof currentUser !== 'undefined' && currentUser && currentUser.id) { return currentUser; } } catch (e) {}
+    return window.currentUser || null;
+  }
+  function getSb() {
+    try { if (window.sbClient) { return window.sbClient; } if (typeof sbClient !== 'undefined') { return sbClient; } } catch (e) {}
+    return null;
+  }
+  function dangerCheck(t) {
+    try { if (typeof checkDanger === 'function') { return checkDanger(t) || []; } } catch (e) {}
+    var low = String(t || '').toLowerCase();
+    return ['假賣貨便', '先匯款', '投資穩賺', '穩賺不賠', '高報酬', '保證獲利', '轉帳到',
+      'bit.ly', 'tinyurl', 'goo.gl', 'reurl.cc', '短網址']
+      .filter(function (w) { return low.indexOf(w.toLowerCase()) !== -1; });
+  }
+
+  /* ---------------- 樣式 ---------------- */
+  function injectStyles() {
+    if (document.getElementById('cbDiscStyle')) { return; }
+    var css = ''
+      + '.cb-type-hint{margin:2px 0 10px;padding:10px 13px;border-radius:10px;font-size:.83rem;line-height:1.65;'
+      + 'color:#e5e7eb;background:rgba(249,115,22,.10);border-left:3px solid #f97316;}'
+      + '.cb-type-hint b{color:#fb923c;}'
+      + '.cb-need{border-color:#34d399 !important;box-shadow:0 0 0 2px rgba(52,211,153,.22) !important;}'
+      + '.cb-dim{opacity:.45;}'
+      + '.cb-more-cm{display:block;width:100%;margin:8px 0 10px;padding:9px 12px;cursor:pointer;'
+      + 'border-radius:10px;border:1px dashed rgba(255,255,255,.25);background:rgba(255,255,255,.045);'
+      + 'color:#fb923c;font-size:.84rem;font-weight:700;}'
+      + '.cb-more-cm:hover{background:rgba(249,115,22,.12);}';
+    var s = document.createElement('style');
+    s.id = 'cbDiscStyle';
+    s.textContent = css;
+    document.head.appendChild(s);
+  }
+
+  /* ---------------- ① 留言摺疊 ---------------- */
+  var FOLD_LIMIT = 3;
+  var EXPANDED = {};
+
+  function foldComments(postId, box) {
+    try {
+      if (!box) { return; }
+      var all = box.querySelectorAll('.comment');
+      var old = box.querySelector('.cb-more-cm');
+      if (all.length <= FOLD_LIMIT) {
+        if (old && old.parentNode) { old.parentNode.removeChild(old); }
+        return;
+      }
+      var exp = !!EXPANDED[postId];
+      for (var i = FOLD_LIMIT; i < all.length; i++) { all[i].style.display = exp ? '' : 'none'; }
+      if (!old) {
+        old = document.createElement('button');
+        old.type = 'button';
+        old.className = 'cb-more-cm';
+        var anchor = box.querySelector('input[id^="ci-"]');
+        var row = anchor ? anchor.parentNode : null;
+        if (row && row.parentNode) { row.parentNode.insertBefore(old, row); }
+        else { box.appendChild(old); }
+        old.addEventListener('click', function () {
+          EXPANDED[postId] = !EXPANDED[postId];
+          foldComments(postId, box);
+        });
+      }
+      old.textContent = exp
+        ? '收起留言 ▲（共 ' + all.length + ' 則）'
+        : '展開全部 ' + all.length + ' 則留言 ▼';
+    } catch (e) { /* 保底：摺疊失敗不影響留言顯示 */ }
+  }
+
+  function wrapLoadComments() {
+    if (typeof window.loadComments !== 'function' || window.loadComments.__cbFoldWrapped) { return false; }
+    var _lc = window.loadComments;
+    var w = function (postId, box) {
+      var r = _lc.apply(this, arguments);
+      var after = function () { try { foldComments(postId, box); } catch (e) {} };
+      if (r && typeof r.then === 'function') { return r.then(function (v) { after(); return v; }); }
+      after();
+      return r;
+    };
+    w.__cbFoldWrapped = true;
+    window.loadComments = w;
+    return true;
+  }
+
+  /* ---------------- ③ 留言寫入源頭修復 ---------------- */
+  function fixedPostComment(postId) {
+    var u = getUser();
+    if (!u) { alert('請先登入（Lv.1+）才能留言'); return; }
+    var input = q('ci-' + postId);
+    var text = input ? String(input.value || '').trim() : '';
+    if (!text) { return; }
+    var bad = dangerCheck(text);
+    if (bad.length) { alert('⚠️ 留言含高風險關鍵字已攔截：' + bad.join('、') + '（第一階段純面交、零金流）'); return; }
+    var sb = getSb();
+    if (!sb) { alert('留言失敗：連線尚未就緒，請重新整理後再試。'); return; }
+    /* ★ 只送 forum_comments 真正存在的欄位：post_id / author_id / content
+       （author_name 不存在，送了會回 PGRST204） */
+    sb.from('forum_comments').insert({ post_id: postId, author_id: u.id, content: text })
+      .then(function (r) {
+        if (r && r.error) { alert('留言失敗：' + r.error.message); return; }
+        if (input) { input.value = ''; }
+        window.loadComments(postId, document.getElementById('cm-' + postId));
+      }, function (e) { alert('留言失敗：' + (e && e.message || e)); });
+  }
+
+  function installPostComment() {
+    if (window.postComment === fixedPostComment) { return false; }
+    window.postComment = fixedPostComment;
+    return true;
+  }
+
+  /* ---------------- ② 發文類型動態欄位提示 ---------------- */
+  var TIPS = {
+    MARKET: {
+      title: '🤝 同城純面交市集',
+      need: ['postPrice'],
+      text: '請填「價格（市集專用）」為新台幣正整數（例：150），並在標題寫明面交地點與時段。'
+        + '★ 第一階段政策：純面交、銀貨兩訖、零金流——嚴禁賣貨便／先匯款／外部導購連結。'
+    },
+    AI_SHOWCASE: {
+      title: '🤖 AI 創作展示',
+      need: ['postTool', 'postExternal'],
+      text: '請填「工具名稱」（例：Midjourney／Suno／Cursor）與「Suno / GitHub 外部連結」；'
+        + '內容欄建議附上提示詞（Prompt），讓同好能複現你的作品。'
+    },
+    MEETUP: {
+      title: '🎉 同城拼單揪團',
+      need: [],
+      text: '請在內容寫明活動時間、地點與費用分攤方式；禁止需先付報名費的未經審核活動。'
+    },
+    QA: {
+      title: '❓ 同圈專業問答',
+      need: [],
+      text: '把問題寫清楚（場域、時間、預算、已試過什麼），同圈層的人更容易給出精準答案。'
+    }
+  };
+
+  function applyTypeHint() {
+    try {
+      var box = q('composeBox');
+      if (!box) { return; }
+      var tyEl = q('typeSelect');
+      var ty = tyEl ? (tyEl.value || 'QA') : 'QA';
+      var t = TIPS[ty] || TIPS.QA;
+      var old = q('cbTypeHint');
+      if (old && old.parentNode) { old.parentNode.removeChild(old); }
+      var d = document.createElement('div');
+      d.id = 'cbTypeHint';
+      d.className = 'cb-type-hint';
+      d.innerHTML = '<b>' + t.title + '</b>：' + t.text;
+      var row = box.querySelector('.flex.flex-wrap.gap-2.mb-2');
+      if (row && row.parentNode) { row.parentNode.insertBefore(d, row.nextSibling); }
+      else { box.insertBefore(d, box.firstChild); }
+      ['postPrice', 'postImage', 'postExternal', 'postTool'].forEach(function (id) {
+        var el = q(id);
+        if (!el) { return; }
+        var need = t.need.indexOf(id) !== -1;
+        el.classList.toggle('cb-need', need);
+        el.classList.toggle('cb-dim', !need);
+      });
+    } catch (e) { /* 保底 */ }
+  }
+
+  function wrapUpdatePostGuide() {
+    if (typeof window.updatePostGuide !== 'function' || window.updatePostGuide.__cbHintWrapped) { return false; }
+    var _u = window.updatePostGuide;
+    var w = function () {
+      var r = _u.apply(this, arguments);
+      try { applyTypeHint(); } catch (e) {}
+      return r;
+    };
+    w.__cbHintWrapped = true;
+    window.updatePostGuide = w;
+    return true;
+  }
+
+  /* ---------------- ④ 專欄計分列「不得出現在討論區」的源頭防線 ----------------
+     診斷（2026-12-08，以 Performance API 取得網路層鐵證）：
+       首屏 loadPosts 的請求為 …&country_code=eq.TW，未帶 post_type=neq.GUIDE_FEEDBACK，
+       而 addon.js 的請求則有被攔截器正確加上 → 原因是 sbClient（supabase-js）在
+       createClient() 當下就捕獲了原生 fetch，早於本外掛的 patchFetch()，
+       因此「走 sbClient 的查詢」一律繞過 URL 攔截器。
+     對策（不依賴 fetch、不動 index.html 主結構）：
+       a) 包裝 renderPost()：遇到 GUIDE_FEEDBACK 直接回空字串 → 任何使用它的渲染器
+          都自然不會產生卡片（loadPosts 正是用 posts.map(renderPost).join('')）。
+       b) 包裝 loadPosts()：完成後掃描 #postList，清掉任何漏網的計分列卡片。
+       c) 啟動時與輪詢中再掃一次，確保「即使首屏在包裝安裝前已渲染」也會被修正。 */
+  var FB_MARK_T = 'GUIDE_FEEDBACK::';
+  var FB_MARK_C = '專欄文章真實民意回饋計分板';
+
+  function isFbCard(card) {
+    try {
+      var t = card.textContent || '';
+      return t.indexOf(FB_MARK_T) !== -1 || t.indexOf(FB_MARK_C) !== -1;
+    } catch (e) { return false; }
+  }
+  function sweepPostList() {
+    try {
+      var n = 0;
+      var cards = document.querySelectorAll('#postList .card[id^="post-"]');
+      for (var i = 0; i < cards.length; i++) {
+        if (isFbCard(cards[i])) {
+          if (cards[i].parentNode) { cards[i].parentNode.removeChild(cards[i]); }
+          n++;
+        }
+      }
+      return n;
+    } catch (e) { return 0; }
+  }
+  function wrapRenderPost() {
+    if (typeof window.renderPost !== 'function' || window.renderPost.__cbFbFilter) { return false; }
+    var _rp = window.renderPost;
+    var w = function (p) {
+      try {
+        if (p && (p.post_type === 'GUIDE_FEEDBACK' || String(p.title || '').indexOf(FB_MARK_T) === 0)) { return ''; }
+      } catch (e) {}
+      return _rp.apply(this, arguments);
+    };
+    w.__cbFbFilter = true;
+    window.renderPost = w;
+    return true;
+  }
+  function wrapLoadPosts() {
+    if (typeof window.loadPosts !== 'function' || window.loadPosts.__cbFbSweep) { return false; }
+    var _lp = window.loadPosts;
+    var w = function () {
+      var r = _lp.apply(this, arguments);
+      var after = function () { sweepPostList(); };
+      if (r && typeof r.then === 'function') { return r.then(function (v) { after(); return v; }); }
+      after();
+      return r;
+    };
+    w.__cbFbSweep = true;
+    window.loadPosts = w;
+    return true;
+  }
+
+  /* ---------------- 啟動（持續維持，避免被 inline 版覆蓋） ---------------- */
+  function install() {
+    injectStyles();
+    wrapLoadComments();
+    wrapUpdatePostGuide();
+    installPostComment();
+    wrapRenderPost();
+    wrapLoadPosts();
+  }
+
+  function boot() {
+    install();
+    try { applyTypeHint(); } catch (e) {}
+    /* 首屏可能在包裝安裝前就已渲染過 → 立即補掃一次，之後併入低頻輪詢 */
+    try { sweepPostList(); } catch (e) {}
+    setTimeout(function () { try { sweepPostList(); } catch (e) {} }, 900);
+    setInterval(function () {
+      install();
+      if (q('composeBox') && !q('cbTypeHint')) { applyTypeHint(); }
+      try { sweepPostList(); } catch (e) {}
+    }, 1500);
+  }
+
   if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', boot); } else { boot(); }
 })();
