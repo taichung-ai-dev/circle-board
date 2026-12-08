@@ -1364,6 +1364,137 @@
     return true;
   }
 
+  /* ==========================================================================
+     ⑤ URL 一鍵接力（?circle=<CODE>&cname=<圈層名>&compose=<類型>）
+     --------------------------------------------------------------------------
+     專欄文末「🧭 這個生活圈還能這樣玩」的 4 個按鈕會帶參數回首頁，這裡負責：
+       1) 補上圈層選項 —— circleSelect 只有 36 個圈層，但專欄圈層
+          （FOODIE_EXPLORE／PET_LOVER／PHOTO_ART／FREELANCE_STUDY／FITNESS_GYM）
+          不在 DOMAINS 內 → 直接設 value 會「靜默失敗」。依 cname 動態補選項。
+       2) 設定 circleSelect / typeSelect（問答／純面交／AI 創作／拼單揪團）。
+       3) ★ 清空 domainSelect —— forum_posts.domain_id 在 DB 全為 null，
+          若一併帶 domain_id 篩選會得到「尚無貼文」的假空集合。
+       4) 觸發站方既有 onFilterChange() 與 updatePostGuide()（動態欄位提示）。
+       5) 捲動到發文框並聚焦；訪客未登入時 composeBox 是 hidden → 改捲到討論區
+          並顯示提示（不強行顯示發文框，維持第一階段「訪客唯讀」定位）。
+     ※ 只在出現新版參數 circle= 或 compose= 時啟動，完全不干擾既有 ?c= 行為，
+       也完全不觸碰 OAuth。
+     ========================================================================== */
+  var RELAY_TYPES = ['QA', 'MARKET', 'AI_SHOWCASE', 'MEETUP'];
+  var RELAY_LABEL = {
+    QA: '❓ 同圈專業問答', MARKET: '🤝 同城純面交市集',
+    AI_SHOWCASE: '🎨 AI 創作展示', MEETUP: '⚡ 同城拼單揪團'
+  };
+  var RELAY_DONE = false;
+
+  function relayStyle() {
+    if (document.getElementById('cbRelayStyle')) { return; }
+    var css = ''
+      + '.cb-relay{margin:0 0 14px;padding:13px 15px;border-radius:13px;'
+      + 'border:1px solid rgba(249,115,22,.42);background:linear-gradient(150deg,rgba(249,115,22,.14),rgba(236,72,153,.07));}'
+      + '.cb-relay .t{font-size:.92rem;font-weight:800;color:#f8fafc;margin-bottom:4px;line-height:1.5;}'
+      + '.cb-relay .t b{color:#fdba74;}'
+      + '.cb-relay .d{font-size:.82rem;color:#c7cdd8;line-height:1.65;}'
+      + '.cb-relay .d a{color:#fb923c;font-weight:800;text-decoration:underline;cursor:pointer;}'
+      + '.cb-relay.cb-relay-flash{animation:cbRelayFlash 1.1s ease 2;}'
+      + '@keyframes cbRelayFlash{0%,100%{box-shadow:none;}50%{box-shadow:0 0 0 3px rgba(249,115,22,.5);}}';
+    var s = document.createElement('style');
+    s.id = 'cbRelayStyle';
+    s.textContent = css;
+    document.head.appendChild(s);
+  }
+
+  function relayParams() {
+    try {
+      var sp = new URLSearchParams(location.search || '');
+      return {
+        circle: sp.get('circle') || sp.get('c'),
+        cname: sp.get('cname'),
+        compose: sp.get('compose') || sp.get('type')
+      };
+    } catch (e) { return { circle: null, cname: null, compose: null }; }
+  }
+  function ensureOption(sel, code, name) {
+    if (!sel || !code) { return false; }
+    for (var i = 0; i < sel.options.length; i++) { if (sel.options[i].value === code) { return true; } }
+    var o = document.createElement('option');
+    o.value = code;
+    o.textContent = name || code;
+    sel.appendChild(o);
+    return true;
+  }
+  function relayBanner(html) {
+    var old = q('cbRelayBanner');
+    if (old && old.parentNode) { old.parentNode.removeChild(old); }
+    var list = q('postList');
+    if (!list || !list.parentNode) { return null; }
+    var d = document.createElement('div');
+    d.id = 'cbRelayBanner';
+    d.className = 'cb-relay';
+    d.innerHTML = html;
+    list.parentNode.insertBefore(d, list);
+    var a = d.querySelector ? d.querySelector('[data-cb-login]') : null;
+    if (a) {
+      a.addEventListener('click', function (ev) {
+        ev.preventDefault();
+        try { if (typeof window.onGoogleLogin === 'function') { window.onGoogleLogin(); } } catch (e) {}
+      });
+    }
+    return d;
+  }
+  function runRelay() {
+    if (RELAY_DONE) { return; }
+    var p = relayParams();
+    if (!p.circle && !p.compose) { return; }
+    var cSel = q('circleSelect'), tSel = q('typeSelect'), dSel = q('domainSelect');
+    if (!cSel || !tSel) { return; }               /* DOM 未就緒 → 交給下一次輪詢 */
+    RELAY_DONE = true;
+    relayStyle();
+
+    var label = '';
+    if (p.circle) {
+      ensureOption(cSel, p.circle, p.cname || '');
+      cSel.value = p.circle;
+      try { label = (cSel.options[cSel.selectedIndex] || {}).textContent || p.circle; } catch (e) { label = p.circle; }
+    }
+    /* ★ 關鍵：清掉領域篩選，避免 domain_id（DB 全為 null）造成假空集合 */
+    if (dSel) { dSel.value = ''; }
+    if (p.compose && RELAY_TYPES.indexOf(p.compose) !== -1) { tSel.value = p.compose; }
+
+    try { if (typeof window.onFilterChange === 'function') { window.onFilterChange(); } } catch (e) {}
+    try { if (typeof window.updatePostGuide === 'function') { window.updatePostGuide(); } } catch (e) {}
+    try { tSel.dispatchEvent(new Event('change', { bubbles: true })); } catch (e) {}
+
+    setTimeout(function () { relayLand(p, label); }, 650);
+  }
+  function relayLand(p, label) {
+    try {
+      var box = q('composeBox');
+      var canCompose = !!(box && !box.classList.contains('hidden'));
+      var typeLabel = RELAY_LABEL[p.compose] || '';
+      var head = '🧭 已為你切換到 <b>' + (label || p.circle || '本圈層') + '</b>' +
+        (typeLabel ? ' 的「<b>' + typeLabel + '</b>」' : '');
+      var body = canCompose
+        ? '往下填寫標題與內容即可發布。'
+        : '往下可瀏覽本圈層的真實貼文；想發文請先 <a data-cb-login="1">Google 登入</a>（第一階段訪客可唯讀瀏覽）。';
+      relayBanner('<div class="t">' + head + '</div><div class="d">' + body + '</div>');
+
+      var banner = q('cbRelayBanner');
+      var target = canCompose ? box : banner;
+      if (target && target.scrollIntoView) {
+        target.scrollIntoView({ behavior: 'smooth', block: canCompose ? 'center' : 'center' });
+      }
+      if (canCompose) {
+        var ti = q('postTitle');
+        if (ti) { try { ti.focus({ preventScroll: true }); } catch (e) { ti.focus(); } }
+      }
+      if (banner) {
+        banner.classList.add('cb-relay-flash');
+        setTimeout(function () { banner.classList.remove('cb-relay-flash'); }, 2400);
+      }
+    } catch (e) { /* 保底 */ }
+  }
+
   /* ---------------- 啟動（持續維持，避免被 inline 版覆蓋） ---------------- */
   function install() {
     injectStyles();
@@ -1376,12 +1507,14 @@
 
   function boot() {
     install();
+    try { runRelay(); } catch (e) {}
     try { applyTypeHint(); } catch (e) {}
     /* 首屏可能在包裝安裝前就已渲染過 → 立即補掃一次，之後併入低頻輪詢 */
     try { sweepPostList(); } catch (e) {}
     setTimeout(function () { try { sweepPostList(); } catch (e) {} }, 900);
     setInterval(function () {
       install();
+      try { runRelay(); } catch (e) {}
       if (q('composeBox') && !q('cbTypeHint')) { applyTypeHint(); }
       try { sweepPostList(); } catch (e) {}
     }, 1500);

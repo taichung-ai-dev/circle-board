@@ -1,6 +1,10 @@
 /* ==========================================================================
    guide_feedback.js — 圈圈板「全站專欄真實民意回饋」外掛
-   v20261208_1（2026-12-08，數發部長）
+   v20261208_2（2026-12-08，數發部長）
+   --------------------------------------------------------------------------
+   v20261208_2 新增：文末「🧭 這個生活圈還能這樣玩（四大核心功能直達入口）」，
+     自動辨識本文圈層 → 4 個直達鈕帶 ?circle=<CODE>&cname=<圈層名>&compose=<類型>
+     回首頁，由 circleboard_v2.js 接力自動篩選＋選好發文類型＋聚焦發文框。
    --------------------------------------------------------------------------
    掛載於所有 posts/*.html 專欄文章底部，讓讀者「免跳離文章」即可：
      👍 實測有用（正向票）   👎 資訊有誤／不好用（負向票）   💬 真實體驗留言
@@ -196,11 +200,135 @@
       + 'border-radius:999px;padding:10px 20px;font-weight:800;font-size:.88rem;cursor:pointer;}'
       + '.gfb-send:disabled{opacity:.55;cursor:not-allowed;}'
       + '.gfb-hint{font-size:.78rem;color:#9ca3af;}'
-      + '.gfb-empty{font-size:.85rem;color:#9ca3af;margin:6px 0;}';
+      + '.gfb-empty{font-size:.85rem;color:#9ca3af;margin:6px 0;}'
+      /* 🧭 四大核心功能直達入口（同圈層專屬情境） */
+      + '.gfb-play{border:1px solid rgba(249,115,22,.38);border-radius:16px;padding:16px;margin:0 0 20px;'
+      + 'background:linear-gradient(160deg,rgba(249,115,22,.12),rgba(236,72,153,.06));}'
+      + '.gfb-play h2{font-size:1.06rem;margin:0 0 5px;color:#fdba74;}'
+      + '.gfb-play .sub{font-size:.84rem;color:#9ca3af;margin:0 0 13px;line-height:1.6;}'
+      + '.gfb-play .sub b{color:#fbbf24;}'
+      + '.gfb-play-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;}'
+      + '.gfb-play-btn{display:flex;align-items:center;gap:11px;padding:12px 14px;border-radius:12px;'
+      + 'border:1px solid rgba(255,255,255,.15);background:rgba(255,255,255,.055);text-decoration:none;'
+      + 'color:#f1f5f9;transition:transform .15s,border-color .15s,background .15s;}'
+      + '.gfb-play-btn:hover{transform:translateY(-1px);border-color:#f97316;background:rgba(249,115,22,.16);}'
+      + '.gfb-play-btn .ic{font-size:1.4rem;line-height:1;flex:0 0 auto;}'
+      + '.gfb-play-btn .tx{display:flex;flex-direction:column;min-width:0;flex:1 1 auto;}'
+      + '.gfb-play-btn .tx b{font-size:.9rem;font-weight:800;color:#f8fafc;}'
+      + '.gfb-play-btn .tx small{font-size:.755rem;color:#9ca3af;margin-top:3px;line-height:1.5;}'
+      + '.gfb-play-btn .go{font-size:.72rem;color:#fdba74;white-space:nowrap;flex:0 0 auto;}'
+      + '@media(max-width:560px){.gfb-play{padding:13px;}.gfb-play-grid{grid-template-columns:1fr;}}';
     var s = document.createElement('style');
     s.id = 'gfbStyle';
     s.textContent = css;
     document.head.appendChild(s);
+  }
+
+  /* ==========================================================================
+     🧭 四大核心功能直達入口（同圈層專屬情境引導）
+     --------------------------------------------------------------------------
+     讀者從搜尋引擎／社群進到專欄，讀完後最需要的是「下一步去哪」。
+     這裡在真實民意投票區上方，給 4 個貼合本圈層痛點的直達鈕：
+       ❓ 同圈專業問答   🤝 同城純面交市集   🎨 AI 創作展示   ⚡ 同城拼單揪團
+     圈層辨識（可自動適應未來新文章）：
+       ① 掃描本文內所有 ?c=CODE 連結（文章 CTA 已帶圈層代碼）
+       ② 找不到才退回 slug 對照表
+     ★ 為何 URL 要帶 cname：圈圈板首頁 circleSelect 只有 36 個圈層，部分專欄圈層
+       （FOODIE_EXPLORE／PET_LOVER／PHOTO_ART／FREELANCE_STUDY／FITNESS_GYM）
+       不在 DOMAINS 內 → 由 circleboard_v2.js 依 cname 動態補上選項，
+       否則 circleSelect.value 會靜默失敗、篩選不會生效。
+     ========================================================================== */
+  var HOME = MAIN_SITE;
+  var PLAY_TYPES = [
+    { k: 'QA',          ic: '❓', t: '同圈專業問答' },
+    { k: 'MARKET',      ic: '🤝', t: '同城純面交市集' },
+    { k: 'AI_SHOWCASE', ic: '🎨', t: 'AI 創作展示' },
+    { k: 'MEETUP',      ic: '⚡', t: '同城拼單揪團' }
+  ];
+  var PLAY = {
+    TECH_DEV: { n: '💻 科技爆肝研發圈',
+      qa: '詢問中科通勤動線、加班續命咖啡與插座',
+      market: '出清二手螢幕／鍵盤／開發板',
+      ai: '曬出你自己寫的 AI 小工具與 Prompt',
+      meetup: '揪團合購咖啡豆／約週末技術小聚' },
+    NIGHT_OWL: { n: '🌙 深夜微光大夜班族',
+      qa: '詢問凌晨還開著的續命補給點',
+      market: '交換／出清夜班必備小物',
+      ai: '用 AI 生成深夜歌單與電台腳本',
+      meetup: '揪團合購宵夜／約下班後小聚' },
+    FOODIE_EXPLORE: { n: '🍜 巷弄美食探店圈',
+      qa: '詢問口袋名單與最新營業／公休現況',
+      market: '出清／徵求限量餐券與二手餐廚好物',
+      ai: '用 AI 生成台中美食地圖與探店腳本',
+      meetup: '揪團合訂人氣甜點／約週末巷弄美食團' },
+    FITNESS_GYM: { n: '💪 健身運動自律圈',
+      qa: '詢問練後補給與健身房尖峰時段',
+      market: '出清二手健身器材／乳清蛋白',
+      ai: '用 AI 排訓練課表與飲食計畫',
+      meetup: '揪團合購高蛋白／拼單健康餐' },
+    PET_LOVER: { n: '🐾 毛孩鏟屎官',
+      qa: '詢問夜間急診經驗與推薦獸醫',
+      market: '交換閒置寵物推車／用品',
+      ai: '用 AI 生成毛孩似顏繪與成長紀錄',
+      meetup: '揪團合購飼料罐頭／約週末大狗公園放風' },
+    PHOTO_ART: { n: '📷 底片攝影／城市街拍藝術圈',
+      qa: '詢問機位現況、腳架規範與最佳時段',
+      market: '出清二手鏡頭／底片／機身',
+      ai: '曬出夜景機位實拍與 Prompt 參數',
+      meetup: '約週末藍調夜景外拍團' },
+    FREELANCE_STUDY: { n: '📖 考試上岸／自由接案備考圈',
+      qa: '詢問自習室現況／分享私藏座位',
+      market: '台中純面交：出清／徵求二手國考書',
+      ai: '用 AI 做重點整理與口試模擬',
+      meetup: '揪團包月自習室／約週末讀書會' },
+    _d: { n: '這個生活圈',
+      qa: '問問同圈前輩的親身經驗',
+      market: '同城純面交：出清／徵求二手好物',
+      ai: '曬出你的 AI 創作與 Prompt',
+      meetup: '揪團合購／約同城小聚' }
+  };
+  var SLUG_MAP = {
+    'taichung-ctsp-tech-guide': 'TECH_DEV',
+    'taichung-night-owl-guide': 'NIGHT_OWL',
+    'taichung-alley-foodie-guide': 'FOODIE_EXPLORE',
+    'taichung-fitness-protein-guide': 'FITNESS_GYM',
+    'taichung-pet-emergency-park-guide': 'PET_LOVER',
+    'taichung-photo-spots-guide': 'PHOTO_ART',
+    'taichung-study-space-guide': 'FREELANCE_STUDY'
+  };
+
+  function detectCircle() {
+    try {
+      var as = document.querySelectorAll('a[href*="?c="]');
+      for (var i = 0; i < as.length; i++) {
+        var m = /[?&]c=([A-Za-z_]+)/.exec(as[i].getAttribute('href') || '');
+        if (m) { return m[1].toUpperCase(); }
+      }
+    } catch (e) { /* 保底 */ }
+    return SLUG_MAP[SLUG] || '';
+  }
+  function playInfo() {
+    var code = detectCircle();
+    return { code: code, info: PLAY[code] || PLAY._d };
+  }
+  function playHtml() {
+    var p = playInfo();
+    var code = p.code, info = p.info;
+    var btns = PLAY_TYPES.map(function (t) {
+      var key = (t.k === 'QA') ? 'qa' : (t.k === 'MARKET') ? 'market' : (t.k === 'AI_SHOWCASE') ? 'ai' : 'meetup';
+      var href = HOME + '?circle=' + encodeURIComponent(code) +
+        '&cname=' + encodeURIComponent(info.n) +
+        '&compose=' + t.k;
+      return '<a class="gfb-play-btn" href="' + href + '" data-play="' + t.k + '">' +
+        '<span class="ic">' + t.ic + '</span>' +
+        '<span class="tx"><b>' + t.t + '</b><small>' + esc(info[key]) + '</small></span>' +
+        '<span class="go">前往 →</span></a>';
+    }).join('');
+    return '<div class="gfb-play" id="gfbPlay">' +
+      '<h2>🧭 這個生活圈還能這樣玩</h2>' +
+      '<p class="sub">你是「<b>' + esc(info.n) + '</b>」的同好嗎？圈圈板有 4 個專屬入口，點一下直接帶你進去：</p>' +
+      '<div class="gfb-play-grid">' + btns + '</div>' +
+      '</div>';
   }
 
   /* ---------------- 渲染 ---------------- */
@@ -238,7 +366,7 @@
     var mv = myVote();
     var logged = !!myId();
 
-    var html = ''
+    var html = playHtml()
       + '<h2>📊 這篇專欄對你有幫助嗎？</h2>'
       + '<p style="color:#9ca3af;font-size:.86rem;margin:0;">'
       + '你的每一票與每一則留言，都會直接決定這篇文章要不要留下、要不要重寫（真實數據寫入資料庫，非前端假數字）。</p>'
