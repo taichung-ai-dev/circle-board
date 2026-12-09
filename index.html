@@ -384,10 +384,17 @@ function typeChip(ty){
     const m = map[ty] || map.QA;
     return `<span class="chip ${m[0]}">${m[1]}</span>`;
 }
+/* ★ C-3 價格正規化：依 country_code 對應幣別 ＋ 千分位逗號（2026-12-09） */
+function fmtPrice(v, cc){
+    const n = parseInt(String(v==null?'':v).replace(/[^\d]/g,''), 10);
+    if(!isFinite(n) || String(v).trim()==='') return String(v==null?'':v);
+    const CUR = { TW:'NT$', JP:'¥', KR:'₩', US:'US$' };
+    return (CUR[cc] || CUR.TW) + ' ' + n.toLocaleString('en-US');
+}
 function renderPost(p){
     const extra = [];
     if(p.is_pinned_official) extra.push('<span class="chip" style="background:#fef3c7;color:#b45309;font-weight:bold;">📌 官方精選指南</span>');
-    if(p.post_type === 'MARKET' && p.price) extra.push(`<span class="chip chip-market">💰 ${esc(p.price)}</span>`);
+    if(p.post_type === 'MARKET' && p.price) extra.push(`<span class="chip chip-market">💰 ${esc(fmtPrice(p.price, p.country_code))}</span>`);
     if(p.post_type === 'AI_SHOWCASE'){
         if(p.tool_name) extra.push(`<span class="chip chip-ai">🧰 ${esc(p.tool_name)}</span>`);
         if(p.external_url) extra.push(`<a href="${esc(p.external_url)}" target="_blank" rel="noopener" class="chip chip-ai">🔗 作品連結</a>`);
@@ -405,7 +412,10 @@ function renderPost(p){
              </div>`).join('');
         galleryHtml = `<div class="gal-scroll" onclick="event.stopPropagation()">${slides}</div>`;
     }
-    return `<div class="card" id="post-${esc(p.id)}">
+    /* ★ C-1 四類型本體視覺分流：4px 類型色左側邊條 ＋ 極淡同色底襯（2026-12-09）
+       類別色票與 .chip-* 一致（藍／翡翠綠／紫／琥珀），讓 16 篇混排時一眼分流。 */
+    const tClass = { QA:'cb-t-qa', MARKET:'cb-t-market', AI_SHOWCASE:'cb-t-ai', MEETUP:'cb-t-meetup' }[p.post_type] || 'cb-t-qa';
+    return `<div class="card ${tClass}" id="post-${esc(p.id)}">
         <div class="flex flex-wrap items-center gap-2 mb-2">
             ${typeChip(p.post_type)}
             <span class="chip chip-circle">${esc(circleLabel(p.circle_code))}</span>
@@ -551,11 +561,11 @@ function confirmCircle(){ const code = document.getElementById('guideCircleSelec
 
 function setView(view){ const postList = document.getElementById('postList'); if(view === 'all'){ postList.classList.remove('hidden'); document.getElementById('viewAllBtn').classList.add('hidden'); document.getElementById('viewMyBtn').classList.remove('hidden'); } else { postList.classList.add('hidden'); document.getElementById('viewAllBtn').classList.remove('hidden'); document.getElementById('viewMyBtn').classList.add('hidden'); } }
 
-function updatePostGuide(){ const ty = document.getElementById('typeSelect').value; const guide = document.getElementById('postGuideBox'); const cont = document.getElementById('guideContent'); const title = document.getElementById('guideTitle'); if(!ty){ guide.classList.add('hidden'); return; } guide.classList.remove('hidden'); title.textContent = '使用規則'; switch(ty){ case 'AI_SHOWCASE': cont.innerHTML = 'AI 工具名稱 &#8212; 作品連結 &#8212; 提示詞（Prompt）欄位請依照下列格式填寫：<br/><code>工具名稱：</code> <input class="border rounded px-2 py-1" type="text"> &nbsp; <code>作品連結：</code> <input class="border rounded px-2 py-1" type="text"> &nbsp; <code>提示詞：</code> <textarea class="border rounded w-full p-1" rows="2"></textarea><br/>⚠ 禁止張貼賣貨便、先匯款、投資詐騙關鍵字。'; break; case 'MARKET': cont.innerHTML = '價格欄位請填寫正整數（新台幣），例如 <code>150</code>；<br/>⚠ 嚴禁張貼賣貨便/釣魚連結，檢測關鍵字包括：賣貨便假、先匯款、投資穩賺。'; break; case 'MEETUP': cont.innerHTML = '說明活動時間、地點與費用；<br/>⚠ 禁止張貼違法集會或需支付報名費的未經審核活動。'; break; case 'QA': default: cont.innerHTML = '輸入您的專業疑問或經驗分享；<br/>⚠ 禁止張貼針對個人資料的公開或違規廣告。'; break; }
+function updatePostGuide(){ const ty = document.getElementById('typeSelect').value; const guide = document.getElementById('postGuideBox'); const cont = document.getElementById('guideContent'); const title = document.getElementById('guideTitle'); if(!ty){ guide.classList.add('hidden'); return; } guide.classList.remove('hidden'); title.textContent = '使用規則'; switch(ty){ case 'AI_SHOWCASE': cont.innerHTML = '請於下方<b>對應欄位</b>填寫（本區僅為說明，請勿在此輸入）：<br/><code>🧰 工具名稱</code> → 填下方「工具名稱」欄，例如 <b>Midjourney</b><br/><code>🔗 作品連結</code> → 填下方「Suno / GitHub 外部連結」欄，例如 <b>https://...</b><br/><code>✍️ 提示詞 Prompt</code> → 直接寫在「內容」欄，例如 <b>台中夜景、長曝光、霓虹反射</b><br/>⚠ 禁止張貼賣貨便、先匯款、投資詐騙關鍵字。'; break; case 'MARKET': cont.innerHTML = '價格欄位請填寫正整數（新台幣），例如 <code>150</code>；<br/>⚠ 嚴禁張貼賣貨便/釣魚連結，檢測關鍵字包括：賣貨便假、先匯款、投資穩賺。'; break; case 'MEETUP': cont.innerHTML = '說明活動時間、地點與費用；<br/>⚠ 禁止張貼違法集會或需支付報名費的未經審核活動。'; break; case 'QA': default: cont.innerHTML = '輸入您的專業疑問或經驗分享；<br/>⚠ 禁止張貼針對個人資料的公開或違規廣告。'; break; }
 }
 </script>
 <script src="./addon.js"></script>
-<script src="circleboard_v2.js?v=20261209_1"></script>
+<script src="circleboard_v2.js?v=20261209_2"></script>
 <script src="soul_quiz.js?v=20261205_1"></script>
 </body>
 </html>

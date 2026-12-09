@@ -27,6 +27,13 @@
       /* 卡片：半透明微光邊框 */
       + '.card,.bg-white{background:linear-gradient(160deg,rgba(30,32,42,.92),rgba(18,19,26,.95)) !important;'
       + 'border:1px solid rgba(255,255,255,.10) !important;box-shadow:0 12px 32px rgba(0,0,0,.45) !important;color:#e5e7eb !important;}'
+      /* ★ C-1 四類型本體視覺分流（2026-12-09）：4px 類型色左側邊條 ＋ 極淡同色底襯（rgba .04）。
+         置於此處（在 .card 之後）並提高 specificity 為 .card.xxx，確保勝過上方 .card 的 !important。
+         底色採「雙層 background-image」：上層為 4% 淡色、下層沿用原深色面板 → 保留質感僅微染色。 */
+      + '.card.cb-t-qa{background-image:linear-gradient(rgba(59,130,246,.04),rgba(59,130,246,.04)),linear-gradient(160deg,rgba(30,32,42,.92),rgba(18,19,26,.95)) !important;border-left:4px solid #3b82f6 !important;}'
+      + '.card.cb-t-market{background-image:linear-gradient(rgba(16,185,129,.04),rgba(16,185,129,.04)),linear-gradient(160deg,rgba(30,32,42,.92),rgba(18,19,26,.95)) !important;border-left:4px solid #10b981 !important;}'
+      + '.card.cb-t-ai{background-image:linear-gradient(rgba(168,85,247,.04),rgba(168,85,247,.04)),linear-gradient(160deg,rgba(30,32,42,.92),rgba(18,19,26,.95)) !important;border-left:4px solid #a855f7 !important;}'
+      + '.card.cb-t-meetup{background-image:linear-gradient(rgba(245,158,11,.04),rgba(245,158,11,.04)),linear-gradient(160deg,rgba(30,32,42,.92),rgba(18,19,26,.95)) !important;border-left:4px solid #f59e0b !important;}'
       + '.bg-slate-50,.bg-slate-100,.bg-slate-200{background:rgba(255,255,255,.045) !important;}'
       + '.border,.border-slate-200,.border-slate-100{border-color:rgba(255,255,255,.12) !important;}'
       /* 文字 */

@@ -103,6 +103,30 @@ jobs:
           done
           exit ${fail}
 
+      - name: 沙盒滿載體檢修復 靜態防呆（C-1 類型視覺分流 ／ C-2 AI 引導純文字 ／ C-3 價格幣別千分位）
+        run: |
+          fail=0
+          g() { if grep -qF "$2" "$1"; then echo "  ✅ $3"; else echo "::error::$3 — 在 $1 找不到「$2」"; fail=1; fi; }
+          ng() { if grep -qF "$2" "$1"; then echo "::error::$3 — $1 仍殘留「$2」"; fail=1; else echo "  ✅ $3"; fi; }
+
+          echo "---- (1) C-1：四類型貼文卡片本體必須有類型色 4px 左側邊條 ＋ 極淡底襯 ----"
+          g index.html "cb-t-qa" "renderPost 依 post_type 掛上類型 class"
+          for k in cb-t-qa cb-t-market cb-t-ai cb-t-meetup; do
+            g circleboard_v2.js ".card.$k{background-image" "$k 規則存在（含淡染底）"
+          done
+          g circleboard_v2.js "border-left:4px solid" "含 4px 類型色左側邊條"
+
+          echo "---- (2) C-2：AI 創作「使用規則」不得再含裝飾性假輸入框 ----"
+          ng index.html 'AI 工具名稱 &#8212; 作品連結' "舊的假輸入框引導已移除"
+          g index.html "對應欄位" "已改為純文字填寫範例說明"
+
+          echo "---- (3) C-3：市集價格必須經 fmtPrice 補幣別與千分位 ----"
+          g index.html "function fmtPrice" "價格正規化函式存在"
+          g index.html "fmtPrice(p.price, p.country_code)" "價格 chip 走 fmtPrice"
+          g index.html "toLocaleString('en-US')" "含千分位座標"
+
+          exit ${fail}
+
   # =====================================================================
   # ② sitemap.xml 自動對齊與同步
   #    掃描 posts/ 全部 .html → 確保 100% 收錄 + 自動更新 <lastmod>
