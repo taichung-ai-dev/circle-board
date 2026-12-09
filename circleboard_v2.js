@@ -506,7 +506,8 @@
       t4:'台中練後高蛋白餐廳與夜跑補給實測避坑表｜自律的人，懂得在哪裡好好吃一頓', d4:'北屯崇德、西屯福康、南屯向心路 5 家高蛋白名店：門牌、營業時間、停車、蛋白質估算與深聊環境一次看。',
       t5:'🐾 台中毛孩鏟屎官實用指南｜24H 夜間急診動物醫院 ＋ 大型犬公園實測避坑表', d5:'3 家 24H／夜間急診動物醫院 ＋ 2 座動保處認證大型犬公園：精準門牌、營業時間、收費與停車實測一次看。',
       t6:'📖 台中備考自習空間實測避坑表｜可久坐整天的圖書館自習室與 K 書中心', d6:'5 間市立圖書館自習室與 K 書中心：席數、插座、安靜度、開放時間與門牌一次看。',
-      t7:'📷 台中免門票街拍夜景機位實測指南｜光影絕佳、可安心架腳架的 5 個點', d7:'中央公園抹茶湖、哈漁碼頭、審計新村、高美濕地、麗水漁港：最佳時段、腳架規範與官方來源一次看。' },
+      t7:'📷 台中免門票街拍夜景機位實測指南｜光影絕佳、可安心架腳架的 5 個點', d7:'中央公園抹茶湖、哈漁碼頭、審計新村、高美濕地、麗水漁港：最佳時段、腳架規範與官方來源一次看。',
+      t8:'👶 台中親子室內樂園實測避坑表｜5 座親子館的門牌、時段與停車', d8:'北區、南屯、西屯、大里、中區 5 座親子館：門牌、開館時段、週一休館、年齡與預約、無障礙停車一次看。', t9:'🎵 台中獨立音樂現場與練團室實測避坑表｜5 處 Live House／練團室', d9:'Legacy Taichung、迴響、浮現、大鼻子、補給站：門牌、營業時段、售票與練團收費、音響停車一次看。', t10:'🚴 台中單車夜騎實測避坑表｜5 條經典路線的起點、長度與夜間照明', d10:'潭雅神、綠空廊道、旱溪、望高寮、中央公園環園道：起點座標、長度坡度、夜間照明與 YouBike／停車一次看。' },
     'ja': { head:'📚 特集・生活サークルコラム', sub:'トップからすぐ読める読み応えのある長文。各サークルのリアルな悩みに迫ります。', read:'読む →',
       t1:'深夜微光大夜勤族｜台中の夜勤者の生活リズム・健康・交流ガイド', d1:'分割睡眠・深夜の食事・心身のケア、そして時差の中での出会いまで。',
       t2:'台中路地裏グルメ探訪ガイド｜本當に美味しい人だけが知る隠れ家5軒', d2:'営業時間・駐車・予算・看板メニューを一覧で。失敗しない路地裏グルメ。',
@@ -514,7 +515,8 @@
       t4:'台中トレ後ハイプロテイン＆夜ラン補給 実測ガイド｜自律する人のための一食', d4:'北屯・西屯・南屯の5軒：住所・営業時間・駐車・たんぱく質目安・落ち着ける環境を一覧で。',
       t5:'🐾 台中ペット家族実用ガイド｜24時間・夜間救急動物病院＋大型犬公園 実測ガイド', d5:'24時間／夜間救急の動物病院3軒＋動保処公認の大型犬公園2か所：住所・営業時間・料金・駐車を一覧で。',
       t6:'📖 台中 受験・自習スペース実測ガイド｜一日中座れる図書館自習室とK書中心', d6:'市立図書館の自習室とK書中心5か所：席数・コンセント・静かさ・開館時間・住所を一覧で。',
-      t7:'📷 台中 無料の街撮り・夜景スポット実測ガイド｜光が美しく三脚も安心の5か所', d7:'中央公園抹茶湖・哈漁碼頭・審計新村・高美湿地・麗水漁港：ベスト時間帯・三脚規定・公式出典を一覧で。' },
+      t7:'📷 台中 無料の街撮り・夜景スポット実測ガイド｜光が美しく三脚も安心の5か所', d7:'中央公園抹茶湖・哈漁碼頭・審計新村・高美湿地・麗水漁港：ベスト時間帯・三脚規定・公式出典を一覧で。',
+      t8:'👶 台中 親子インドア実測ガイド｜親子館5か所の住所・時間・駐車', d8:'北区・南屯・西屯・大里・中区の親子館5か所：住所・開館時間・月曜休館・年齢と予約・バリアフリー駐車を一覧で。', t9:'🎵 台中 インディー音楽ライブ＆練習室 実測ガイド｜ライブハウス／練習室5か所', d9:'Legacy Taichung・迴響・浮現・大鼻子・補給站：住所・営業時間・チケットと練習室料金・音響と駐車を一覧で。', t10:'🚴 台中 ナイトライド実測ガイド｜定番5ルートの起点・距離・夜間照明', d10:'潭雅神・緑空廊道・旱溪・望高寮・中央公園環園道：起点座標・距離と勾配・夜間照明・YouBike／駐車を一覧で。' },
     'en': { head:'📚 Featured Circle Columns', sub:'In-depth reads you can open right from the homepage — the real pain points of each circle.', read:'Read →',
       t1:'Night Owl Circle | A Taichung night-shift guide to rhythm, health & social life', d1:'Segment sleep, late-night eating, self-care, and finding like-minded people.',
       t2:'Taichung Alley Foodie Guide | 5 hidden gems only real foodies know', d2:'Hours, parking, budget and must-order dishes at a glance — skip the duds.',
@@ -522,7 +524,8 @@
       t4:'Taichung Post-Workout Protein & Night-Run Guide | Where disciplined people eat well', d4:'5 high-protein spots in Beitun/Xitun/Nantun: address, hours, parking, protein estimate and a chat-friendly setting.',
       t5:'🐾 Taichung Pet-Parent Guide | 24h/night emergency vets + big-dog parks', d5:'3 vets with 24h/night emergency + 2 certified big-dog parks: exact address, hours, fees and parking at a glance.',
       t6:'📖 Taichung Study-Space Guide | Library study rooms and study centres you can sit in all day', d6:'5 city-library study rooms and study centres: seat count, outlets, quietness, hours and address at a glance.',
-      t7:'📷 Taichung Free Street & Night Photo Spots | 5 spots with great light and tripod-friendly rules', d7:'Central Park Matcha Lake, Huyu Wharf, Shenji New Village, Gaomei Wetland, Lishui Harbour: best hours, tripod rules and official sources.' },
+      t7:'📷 Taichung Free Street & Night Photo Spots | 5 spots with great light and tripod-friendly rules', d7:'Central Park Matcha Lake, Huyu Wharf, Shenji New Village, Gaomei Wetland, Lishui Harbour: best hours, tripod rules and official sources.',
+      t8:'👶 Taichung Indoor Parenting Guide | 5 parent-child centres: address, hours & parking', d8:'5 centres in Beitun/Nantun/Xitun/Dali/Central: address, hours, Monday closure, age & booking, accessible parking at a glance.', t9:'🎵 Taichung Indie Music & Rehearsal Guide | 5 live houses / rehearsal rooms', d9:'Legacy Taichung, SOUND, Emerge, Big Nose, Supply Station: address, hours, ticketing & rehearsal fees, sound and parking at a glance.', t10:'🚴 Taichung Night-Ride Guide | 5 classic routes: start, length & night lighting', d10:'Tanyashen, Green Corridor, Hanxi, Wanggaoliao, Central Park loop: start point, length & gradient, night lighting and YouBike/parking at a glance.' },
     'ko': { head:'📚 추천 생활 서클 칼럼', sub:'홈에서 바로 읽는 깊이 있는 글. 각 서클의 진짜 고민을 다룹니다.', read:'읽기 →',
       t1:'심야 미광 대야근족｜타이중 야간 근무자의 생활·건강·교류 가이드', d1:'분할수면, 심야 식사, 몸과 마음 돌봄, 그리고 시차 속 동행 찾기까지.',
       t2:'타이중 골목 맛집 탐방 가이드｜진짜 미식가만 아는 숨은 맛집 5곳', d2:'영업시간·주차·1인 예산·대표 메뉴를 한눈에. 실패 없는 골목 맛집.',
@@ -530,7 +533,8 @@
       t4:'타이중 운동 후 고단백·야간 러닝 보급 실측 가이드｜자기관리하는 사람의 한 끼', d4:'베이툰·시툰·난툰 5곳: 주소·영업시간·주차·단백질 추정·대화하기 좋은 환경 한눈에.',
       t5:'🐾 타이중 반려가족 가이드｜24시간·야간 응급 동물병원 ＋ 대형견 공원 실측', d5:'24시간/야간 응급 동물병원 3곳 ＋ 인증 대형견 공원 2곳: 주소·영업시간·요금·주차 한눈에.',
       t6:'📖 타이중 수험·자습 공간 실측 가이드｜하루 종일 앉을 수 있는 도서관 열람실과 K서재', d6:'시립도서관 열람실·K서재 5곳: 좌석 수·콘센트·조용함·개관시간·주소 한눈에.',
-      t7:'📷 타이중 무료 스냅·야경 명소 실측 가이드｜빛 좋고 삼각대도 안심인 5곳', d7:'중앙공원 말차호, 哈漁碼頭, 審計新村, 高美습지, 麗水항: 최적 시간대·삼각대 규정·공식 출처.' },
+      t7:'📷 타이중 무료 스냅·야경 명소 실측 가이드｜빛 좋고 삼각대도 안심인 5곳', d7:'중앙공원 말차호, 哈漁碼頭, 審計新村, 高美습지, 麗水항: 최적 시간대·삼각대 규정·공식 출처.',
+      t8:'👶 타이중 실내 육아 가이드｜육아센터 5곳 주소·시간·주차', d8:'베이툰·난툰·시툰·다리·중구 육아센터 5곳: 주소·개관시간·월요일 휴관·연령과 예약·배리어프리 주차 한눈에.', t9:'🎵 타이중 인디 음악 라이브·합주실 가이드｜라이브하우스/합주실 5곳', d9:'Legacy Taichung·迴響·浮現·大鼻子·補給站: 주소·영업시간·티켓과 합주실 요금·음향과 주차 한눈에.', t10:'🚴 타이중 야간 라이딩 가이드｜대표 5루트 시작점·거리·야간 조명', d10:'탄야선·녹공랑도·한시·왕가오랴오·중앙공원 환원도: 시작점 좌표·거리와 경사·야간 조명·YouBike/주차 한눈에.' },
     'vi': { head:'📚 Chuyên mục cộng đồng nổi bật', sub:'Bài đọc sâu mở ngay từ trang chủ — nỗi lòng thật của từng cộng đồng.', read:'Đọc →',
       t1:'Cú đêm ánh sáng đêm｜Cẩm nang nhịp sống, sức khỏe & giao tiếp cho người làm ca đêm ở Đài Trung', d1:'Ngủ phân đoạn, ăn đêm, chăm sóc thân tâm, và tìm người đồng điệu.',
       t2:'Cẩm nang khám phá quán ăn trong hẻm Đài Trung｜5 quán ẩn chỉ dân sành ăn biết', d2:'Giờ mở cửa, chỗ đỗ xe, chi phí và món tủ — xem một lần, tránh quán dở.',
@@ -538,7 +542,8 @@
       t4:'Cẩm nang bổ sung protein sau tập & chạy đêm ở Đài Trung｜Bữa ăn của người kỷ luật', d4:'5 quán giàu protein ở Beitun/Xitun/Nantun: địa chỉ, giờ mở cửa, đỗ xe, ước lượng protein và không gian trò chuyện.',
       t5:'🐾 Cẩm nang chủ nuôi thú cưng Đài Trung｜Bệnh viện thú y cấp cứu 24h/ban đêm ＋ công viên chó lớn', d5:'3 bệnh viện cấp cứu 24h/ban đêm ＋ 2 công viên chó lớn được chứng nhận: địa chỉ, giờ mở cửa, phí và chỗ đỗ xe.',
       t6:'📖 Cẩm nang không gian tự học Đài Trung｜Phòng tự học thư viện & trung tâm học cả ngày', d6:'5 phòng tự học thư viện và trung tâm: số chỗ, ổ cắm, độ yên tĩnh, giờ mở cửa và địa chỉ.',
-      t7:'📷 Cẩm nang điểm chụp ảnh đường phố & đêm miễn phí Đài Trung｜5 điểm sáng đẹp, an tâm dùng tripod', d7:'Hồ Matcha công viên trung tâm, bến Huyu, Shenji, đất ngập nước Gaomei, cảng Lishui: giờ đẹp, quy định tripod và nguồn chính thức.' },
+      t7:'📷 Cẩm nang điểm chụp ảnh đường phố & đêm miễn phí Đài Trung｜5 điểm sáng đẹp, an tâm dùng tripod', d7:'Hồ Matcha công viên trung tâm, bến Huyu, Shenji, đất ngập nước Gaomei, cảng Lishui: giờ đẹp, quy định tripod và nguồn chính thức.',
+      t8:'👶 Cẩm nang không gian trong nhà cho bé Đài Trung｜5 nhà văn hóa thiếu nhi: địa chỉ, giờ & đỗ xe', d8:'5 trung tâm ở Beitun/Nantun/Xitun/Dali/Trung: địa chỉ, giờ mở, nghỉ thứ Hai, độ tuổi & đặt chỗ, đỗ xe không rào cản.', t9:'🎵 Cẩm nang nhạc indie & phòng tập Đài Trung｜5 live house / phòng tập', d9:'Legacy Taichung, SOUND, Emerge, Big Nose, Supply Station: địa chỉ, giờ mở, vé & phí phòng tập, âm thanh và đỗ xe.', t10:'🚴 Cẩm nang đạp đêm Đài Trung｜5 cung đường kinh điển: điểm đầu, độ dài & chiếu sáng', d10:'Tanyashen, Green Corridor, Hanxi, Wanggaoliao, vòng công viên trung tâm: điểm đầu, độ dài & dốc, chiếu sáng đêm và YouBike/đỗ xe.' },
     'th': { head:'📚 คอลัมน์กลุ่มไลฟ์สไตล์คัดสรร', sub:'บทความเจาะลึกที่เปิดอ่านได้จากหน้าแรก — ปัญหาจริงของแต่ละกลุ่ม', read:'อ่าน →',
       t1:'ชาวกะดึกแสงไฟยามค่ำ｜คู่มือจังหวะชีวิต สุขภาพ และสังคมของคนทำงานกะดึกในไทจง', d1:'การนอนเป็นช่วง กินดึก ดูแลกายใจ และหาเพื่อนที่เข้าใจในยามวิกาล',
       t2:'คู่มือตะลุยร้านอาหารในซอยไทจง｜5 ร้านลับที่นักกินตัวจริงเท่านั้นที่รู้', d2:'เวลาเปิด-ปิด ที่จอดรถ งบต่อคน และเมนูเด็ด ดูจบไม่พลาดร้านแย่',
@@ -546,7 +551,8 @@
       t4:'คู่มือโปรตีนหลังเวท&วิ่งกลางคืนที่ไทจง｜มื้อดีๆ ของคนมีวินัย', d4:'5 ร้านโปรตีนสูงในเป่ยถุน/ซีถุน/หนานถุน: ที่อยู่ เวลาเปิด-ปิด ที่จอดรถ โปรตีนโดยประมาณ และบรรยากาศนั่งคุย',
       t5:'🐾 คู่มือครอบครัวสัตว์เลี้ยงไทจง｜โรงพยาบาลสัตว์ฉุกเฉิน 24 ชม./กลางคืน ＋ สวนสุนัขใหญ่', d5:'โรงพยาบาลสัตว์ฉุกเฉิน 24 ชม./กลางคืน 3 แห่ง ＋ สวนสุนัขใหญ่ที่ได้รับการรับรอง 2 แห่ง: ที่อยู่ เวลาเปิด ค่าใช้จ่าย และที่จอดรถ',
       t6:'📖 คู่มือพื้นที่อ่านหนังสือไทจง｜ห้องอ่านหนังสือในห้องสมุด & ศูนย์กวดวิชาที่นั่งได้ทั้งวัน', d6:'ห้องอ่านหนังสือห้องสมุดและศูนย์ 5 แห่ง: จำนวนที่นั่ง ปลั๊ก ความเงียบ เวลาเปิด และที่อยู่',
-      t7:'📷 คู่มือจุดถ่ายภาพกลางคืน/สตรีทฟรีไทจง｜5 จุดแสงสวย ใช้ขาตั้งได้อย่างสบายใจ', d7:'สระมัทฉะสวนสาธารณะกลาง, ท่าเรือฮูยวี่, เชินจี๋ซินชุน, ทุ่งกวนเหม่ย์, ท่าเรือลี่สุ่ย: เวลาที่ดี กฎขาตั้ง และแหล่งข้อมูลทางการ' },
+      t7:'📷 คู่มือจุดถ่ายภาพกลางคืน/สตรีทฟรีไทจง｜5 จุดแสงสวย ใช้ขาตั้งได้อย่างสบายใจ', d7:'สระมัทฉะสวนสาธารณะกลาง, ท่าเรือฮูยวี่, เชินจี๋ซินชุน, ทุ่งกวนเหม่ย์, ท่าเรือลี่สุ่ย: เวลาที่ดี กฎขาตั้ง และแหล่งข้อมูลทางการ',
+      t8:'👶 คู่มือพื้นที่ในร่มสำหรับเด็กไทจง｜5 ศูนย์เด็ก: ที่อยู่ เวลา และที่จอดรถ', d8:'5 ศูนย์ในเป่ยถุน/หนานถุน/ซีถุน/ต้าลี่/กลาง: ที่อยู่ เวลาเปิด ปิดวันจันทร์ อายุและการจอง ที่จอดรถเพื่อการเข้าถึง', t9:'🎵 คู่มือดนตรีอินดี้และห้องซ้อมไทจง｜5 ไลฟ์เฮาส์/ห้องซ้อม', d9:'Legacy Taichung, SOUND, Emerge, Big Nose, Supply Station: ที่อยู่ เวลาเปิด ตั๋วและค่าห้องซ้อม เสียงและที่จอดรถ', t10:'🚴 คู่มือปั่นกลางคืนไทจง｜5 เส้นทางคลาสสิก: จุดเริ่ม ระยะทาง และไฟส่องสว่าง', d10:'ถานหย่าเสิน, กรีนคอร์ริดอร์, ฮั่นซี, หวังเกาหลียว, ทางรอบสวนกลาง: จุดเริ่ม ระยะทางและความชัน ไฟกลางคืน และ YouBike/ที่จอดรถ' },
     'id': { head:'📚 Kolom Lingkar Pilihan', sub:'Bacaan mendalam yang bisa dibuka dari beranda — masalah nyata tiap lingkar.', read:'Baca →',
       t1:'Lingkar Cahaya Malam｜Panduan ritme, kesehatan & sosial pekerja shift malam di Taichung', d1:'Tidur terbagi, makan malam, merawat diri, hingga mencari teman senada.',
       t2:'Panduan Kuliner Gang Taichung｜5 tempat tersembunyi yang hanya diketahui pencinta kuliner', d2:'Jam buka, parkir, budget, menu wajib — sekilas, hindari yang mengecewakan.',
@@ -554,7 +560,8 @@
       t4:'Panduan Protein Pasca-Latihan & Lari Malam di Taichung｜Makan layak bagi yang disiplin', d4:'5 tempat tinggi protein di Beitun/Xitun/Nantun: alamat, jam buka, parkir, perkiraan protein, dan suasana ngobrol.',
       t5:'🐾 Panduan Keluarga Hewan Taichung｜Dokter hewan gawat darurat 24 jam/malam ＋ taman anjing besar', d5:'3 klinik gawat darurat 24 jam/malam ＋ 2 taman anjing besar bersertifikat: alamat, jam buka, biaya, dan parkir.',
       t6:'📖 Panduan Ruang Belajar Taichung｜Ruang belajar perpustakaan & pusat belajar seharian', d6:'5 ruang belajar perpustakaan kota dan pusat belajar: jumlah kursi, colokan, ketenangan, jam buka, dan alamat.',
-      t7:'📷 Panduan Spot Foto Jalanan & Malam Gratis Taichung｜5 spot cahaya bagus, aman pakai tripod', d7:'Danau Matcha Central Park, Dermaga Huyu, Shenji, Lahan Basah Gaomei, Pelabuhan Lishui: jam terbaik, aturan tripod, dan sumber resmi.' },
+      t7:'📷 Panduan Spot Foto Jalanan & Malam Gratis Taichung｜5 spot cahaya bagus, aman pakai tripod', d7:'Danau Matcha Central Park, Dermaga Huyu, Shenji, Lahan Basah Gaomei, Pelabuhan Lishui: jam terbaik, aturan tripod, dan sumber resmi.',
+      t8:'👶 Panduan Ruang Dalam untuk Anak Taichung｜5 pusat anak: alamat, jam & parkir', d8:'5 pusat di Beitun/Nantun/Xitun/Dali/Pusat: alamat, jam buka, tutup Senin, usia & reservasi, parkir ramah akses.', t9:'🎵 Panduan Musik Indie & Studio Latihan Taichung｜5 live house / ruang latihan', d9:'Legacy Taichung, SOUND, Emerge, Big Nose, Supply Station: alamat, jam buka, tiket & tarif latihan, suara dan parkir.', t10:'🚴 Panduan Gowes Malam Taichung｜5 rute klasik: titik awal, jarak & pencahayaan malam', d10:'Tanyashen, Green Corridor, Hanxi, Wanggaoliao, lingkar Central Park: titik awal, jarak & tanjakan, pencahayaan malam dan YouBike/parkir.' },
     'fil': { head:'📚 Mga Tampok na Column ng Circle', sub:'Malalim na babasahin mula sa homepage — tunay na problema ng bawat circle.', read:'Basahin →',
       t1:'Night Owl Circle｜Gabay sa ritmo, kalusugan at sosyal na buhay ng night-shift sa Taichung', d1:'Hatiang pagtulog, pagkain sa gabi, pangangalaga sa sarili, at paghanap ng ka-tugma.',
       t2:'Gabay sa Alley Foodie ng Taichung | 5 tagong kainan na alam lang ng tunay na foodie', d2:'Oras, paradahan, budget at must-order — isang tingin, iwas sa palpak.',
@@ -562,7 +569,8 @@
       t4:'Gabay sa Protein Pagkatapos ng Workout & Night Run sa Taichung | Kain ng disiplinado', d4:'5 high-protein na kainan sa Beitun/Xitun/Nantun: address, oras, paradahan, tantyang protein at maayos na usapan.',
       t5:'🐾 Gabay ng Pet Parent sa Taichung｜24h/gabi emergency vet ＋ malalaking dog park', d5:'3 vet na 24h/gabi emergency ＋ 2 sertipikadong dog park: address, oras, bayad at paradahan.',
       t6:'📖 Gabay sa Study Space sa Taichung｜Study room ng library & study center na pwedeng buong araw', d6:'5 study room ng city library at study center: bilang ng upuan, saksakan, katahimikan, oras at address.',
-      t7:'📷 Gabay sa Libreng Street & Night Photo Spot sa Taichung｜5 spot na maganda ang liwanag, safe ang tripod', d7:'Central Park Matcha Lake, Huyu Wharf, Shenji, Gaomei Wetland, Lishui Harbour: pinakamagandang oras, patakaran sa tripod at opisyal na source.' },
+      t7:'📷 Gabay sa Libreng Street & Night Photo Spot sa Taichung｜5 spot na maganda ang liwanag, safe ang tripod', d7:'Central Park Matcha Lake, Huyu Wharf, Shenji, Gaomei Wetland, Lishui Harbour: pinakamagandang oras, patakaran sa tripod at opisyal na source.',
+      t8:'👶 Gabay sa Indoor na Lugar para sa Bata sa Taichung｜5 child centre: address, oras at paradahan', d8:'5 centre sa Beitun/Nantun/Xitun/Dali/Gitna: address, oras, sarado Lunes, edad at booking, accessible na paradahan.', t9:'🎵 Gabay sa Indie Music at Rehearsal Room sa Taichung｜5 live house / rehearsal room', d9:'Legacy Taichung, SOUND, Emerge, Big Nose, Supply Station: address, oras, ticket at bayad sa rehearsal, tunog at paradahan.', t10:'🚴 Gabay sa Night Ride sa Taichung｜5 klasikong ruta: simula, haba at ilaw sa gabi', d10:'Tanyashen, Green Corridor, Hanxi, Wanggaoliao, Central Park loop: simula, haba at slope, ilaw sa gabi at YouBike/paradahan.' },
     'hi': { head:'📚 चुनिंदा सर्कल कॉलम', sub:'होमपेज से सीधे पढ़ने योग्य गहन लेख — हर सर्कल की असली चुनौतियाँ।', read:'पढ़ें →',
       t1:'नाइट ऑउल सर्कल｜ताइचुंग के नाइट-शिफ्ट के लिए लय, स्वास्थ्य व सामाजिक गाइड', d1:'बँटी नींद, रात का भोजन, आत्म-देखभाल, और समान लय के साथी की तलाश।' ,
       t2:'ताइचुंग गली फूडी गाइड｜5 छिपे ठिकाने जो सिर्फ असली फूडी जानते हैं', d2:'समय, पार्किंग, बजट और मस्ट-ऑर्डर — एक नज़र में, बेकार जगहों से बचें।',
@@ -570,10 +578,11 @@
       t4:'ताइचुंग वर्कआउट-बाद प्रोटीन व नाइट-रन गाइड｜अनुशासित लोगों का भोजन', d4:'बेइतुन/शितुन/नानतुन में 5 हाई-प्रोटीन जगहें: पता, समय, पार्किंग, प्रोटीन अनुमान और बातचीत का माहौल।',
       t5:'🐾 ताइचुंग पेट-पैरेंट गाइड｜24 घंटे/रात्रि आपातकालीन पशु अस्पताल ＋ बड़े कुत्तों के पार्क', d5:'24 घंटे/रात्रि आपातकालीन 3 अस्पताल ＋ 2 प्रमाणित बड़े-कुत्ते पार्क: पता, समय, शुल्क और पार्किंग।',
       t6:'📖 ताइचुंग स्टडी-स्पेस गाइड｜पुस्तकालय अध्ययन कक्ष और अध्ययन केंद्र, पूरे दिन बैठ सकें', d6:'5 पुस्तकालय अध्ययन कक्ष और केंद्र: सीटें, सॉकेट, शांति, समय और पता।',
-      t7:'📷 ताइचुंग मुफ्त स्ट्रीट व नाइट फोटो स्पॉट गाइड｜5 जगहें, बढ़िया रोशनी, ट्राइपॉड सुरक्षित', d7:'सेंट्रल पार्क माचा झील, हुयू व्हार्फ, शेनजी, गाओमेई वेटलैंड, लिशुई हार्बर: सर्वोत्तम समय, ट्राइपॉड नियम और आधिकारिक स्रोत।' }
+      t7:'📷 ताइचुंग मुफ्त स्ट्रीट व नाइट फोटो स्पॉट गाइड｜5 जगहें, बढ़िया रोशनी, ट्राइपॉड सुरक्षित', d7:'सेंट्रल पार्क माचा झील, हुयू व्हार्फ, शेनजी, गाओमेई वेटलैंड, लिशुई हार्बर: सर्वोत्तम समय, ट्राइपॉड नियम और आधिकारिक स्रोत।',
+      t8:'👶 ताइचुंग इनडोर पेरेंटिंग गाइड｜5 चाइल्ड सेंटर: पता, समय और पार्किंग', d8:'बेइतुन/नानतुन/शितुन/दाली/सेंट्रल में 5 सेंटर: पता, समय, सोमवार बंद, आयु व बुकिंग, सुलभ पार्किंग।', t9:'🎵 ताइचुंग इंडी म्यूज़िक व रिहर्सल गाइड｜5 लाइव हाउस / रिहर्सल रूम', d9:'Legacy Taichung, SOUND, Emerge, Big Nose, Supply Station: पता, समय, टिकट व रिहर्सल शुल्क, साउंड और पार्किंग।', t10:'🚴 ताइचुंग नाइट-राइड गाइड｜5 क्लासिक रूट: शुरुआत, लंबाई व रात की रोशनी', d10:'तानयाशेन, ग्रीन कॉरिडोर, हानसी, वांगगाओलियाओ, सेंट्रल पार्क लूप: शुरुआत, लंबाई व ढलान, रात की रोशनी और YouBike/पार्किंग।' }
   };
   /* 日後新增文章：於此陣列追加 { emoji, href, key }，並在 COL_DICT 各語系補上 key/keyd 文案即可。 */
-  var COL_ARTICLES = [ { emoji:'🌙', href:'posts/taichung-night-owl-guide.html', key:'t1' }, { emoji:'🍜', href:'posts/taichung-alley-foodie-guide.html', key:'t2' }, { emoji:'💻', href:'posts/taichung-ctsp-tech-guide.html', key:'t3' }, { emoji:'💪', href:'posts/taichung-fitness-protein-guide.html', key:'t4' }, { emoji:'🐾', href:'posts/taichung-pet-emergency-park-guide.html', key:'t5' }, { emoji:'📖', href:'posts/taichung-study-space-guide.html', key:'t6' }, { emoji:'📷', href:'posts/taichung-photo-spots-guide.html', key:'t7' } ];
+  var COL_ARTICLES = [ { emoji:'🌙', href:'posts/taichung-night-owl-guide.html', key:'t1' }, { emoji:'🍜', href:'posts/taichung-alley-foodie-guide.html', key:'t2' }, { emoji:'💻', href:'posts/taichung-ctsp-tech-guide.html', key:'t3' }, { emoji:'💪', href:'posts/taichung-fitness-protein-guide.html', key:'t4' }, { emoji:'🐾', href:'posts/taichung-pet-emergency-park-guide.html', key:'t5' }, { emoji:'📖', href:'posts/taichung-study-space-guide.html', key:'t6' }, { emoji:'📷', href:'posts/taichung-photo-spots-guide.html', key:'t7' }, { emoji:'👶', href:'posts/taichung-parenting-indoor-guide.html', key:'t8' }, { emoji:'🎵', href:'posts/taichung-indie-music-guide.html', key:'t9' }, { emoji:'🚴', href:'posts/taichung-cycling-night-ride-guide.html', key:'t10' } ];
 
   function esc2(s) {
     if (typeof window.esc === 'function') { return window.esc(s); }
