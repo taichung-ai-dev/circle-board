@@ -175,67 +175,86 @@
       + '.cb-pocket-btn:hover{transform:translateY(-2px);background:linear-gradient(140deg,rgba(249,115,22,.38),rgba(236,72,153,.28));}'
       + '.cb-pocket-btn.cb-pocket-on{border-color:rgba(16,185,129,.65);color:#bbf7d0;'
       + 'background:linear-gradient(140deg,rgba(16,185,129,.26),rgba(5,150,105,.18));}'
-      /* 遮罩 */
-      + '#cbHubMask{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;'
-      + 'padding:16px;background:rgba(3,4,7,.72);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);'
-      + 'opacity:0;pointer-events:none;transition:opacity .22s ease;}'
+      /* 遮罩 → 整頁大視窗（Full-Page View，1080px 雜誌版心）
+         ★ 2026-12-10 依創辦人指示：取消原本置中 560px 小彈窗限制，
+           改為鋪滿主畫面的寬幅整頁視窗、左右多欄網格、頂部「← 返回討論牆」。 */
+      + '#cbHubMask{position:fixed;inset:0;z-index:2147483000;display:block;overflow-y:auto;'
+      + 'background:#050608;'
+      + 'opacity:0;pointer-events:none;transition:opacity .2s ease;}'
       + '#cbHubMask.cb-on{opacity:1;pointer-events:auto;}'
-      /* HUD 面板：暗夜霓虹科技邊框 */
-      + '#cbHubBox{width:100%;max-width:560px;max-height:88vh;overflow:hidden;display:flex;flex-direction:column;'
-      + 'border-radius:20px;background:linear-gradient(170deg,#0c1118 0%,#0f1420 55%,#0a0d14 100%);color:#e5e7eb;'
-      + 'border:1px solid rgba(56,189,248,.42);box-shadow:0 0 0 1px rgba(168,85,247,.22) inset,0 30px 80px rgba(0,0,0,.72),0 0 46px rgba(56,189,248,.18);'
-      + 'transform:translateY(14px) scale(.97);transition:transform .24s cubic-bezier(.2,.9,.3,1.2);}'
+      /* HUD 面板：整頁寬幅（1080px 雜誌版心），非彈窗 */
+      + '#cbHubBox{width:100%;min-height:100vh;display:flex;flex-direction:column;'
+      + 'background:radial-gradient(1200px 600px at 50% -10%,#141a26 0%,#0b0c10 55%,#050608 100%);color:#e5e7eb;'
+      + 'border:0;box-shadow:none;transform:translateY(10px);transition:transform .22s ease;}'
       + '#cbHubMask.cb-on #cbHubBox{transform:none;}'
-      + '#cbHubBox::before{content:"";display:block;height:3px;background:linear-gradient(90deg,#22d3ee,#a855f7,#f97316,#22d3ee);'
+      + '.cb-hub-scan{height:3px;flex:0 0 3px;background:linear-gradient(90deg,#22d3ee,#a855f7,#f97316,#22d3ee);'
       + 'background-size:300% 100%;animation:cbHubScan 4s linear infinite;}'
       + '@keyframes cbHubScan{0%{background-position:0% 0;}100%{background-position:300% 0;}}'
-      + '.cb-hub-head{display:flex;align-items:center;gap:12px;padding:16px 18px 12px;}'
-      + '.cb-hub-av{width:60px;height:60px;flex:0 0 60px;border-radius:16px;display:flex;align-items:center;justify-content:center;'
-      + 'font-size:2rem;background:linear-gradient(150deg,rgba(56,189,248,.24),rgba(168,85,247,.22));'
-      + 'border:1px solid rgba(56,189,248,.42);box-shadow:0 0 22px rgba(56,189,248,.24);}'
-      + '.cb-hub-meta{flex:1;min-width:0;}'
-      + '.cb-hub-nm{font-size:1.02rem;font-weight:800;color:#f8fafc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}'
-      + '.cb-hub-ti{font-size:.76rem;color:#7dd3fc;font-weight:700;margin-top:2px;}'
-      + '.cb-hub-bdg{font-size:.72rem;color:#fcd34d;margin-top:3px;font-weight:700;}'
-      + '.cb-hub-xw{margin:0 18px 6px;height:9px;border-radius:999px;background:rgba(255,255,255,.09);overflow:hidden;}'
+      /* 1080 雜誌版心容器 */
+      + '.cb-hub-inner{width:100%;max-width:1080px;margin:0 auto;padding:0 22px;}'
+      + '.cb-hub-topbar{position:sticky;top:0;z-index:5;background:rgba(8,10,15,.86);'
+      + '-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-bottom:1px solid rgba(255,255,255,.10);}'
+      + '.cb-hub-topbar .cb-hub-inner{display:flex;align-items:center;gap:12px;padding:14px 22px;}'
+      + '.cb-hub-back{display:inline-flex;align-items:center;gap:7px;cursor:pointer;text-decoration:none;'
+      + 'border:1px solid rgba(56,189,248,.55);border-radius:999px;padding:9px 16px;font-size:.86rem;font-weight:800;'
+      + 'color:#e0f2fe;background:linear-gradient(140deg,rgba(14,165,233,.28),rgba(168,85,247,.24));font-family:inherit;white-space:nowrap;}'
+      + '.cb-hub-back:hover{background:linear-gradient(140deg,rgba(14,165,233,.46),rgba(168,85,247,.40));}'
+      + '.cb-hub-title{font-size:1.02rem;font-weight:900;color:#f8fafc;letter-spacing:.02em;}'
+      + '.cb-hub-title small{display:block;font-size:.7rem;font-weight:600;color:#8b95a5;letter-spacing:0;}'
+      /* 角色 HUD 卡（橫幅） */
+      + '.cb-hub-hero{display:flex;flex-wrap:wrap;align-items:center;gap:18px;margin:22px 0 4px;padding:20px 22px;border-radius:18px;'
+      + 'background:linear-gradient(150deg,rgba(56,189,248,.14),rgba(168,85,247,.10));border:1px solid rgba(56,189,248,.32);'
+      + 'box-shadow:0 0 0 1px rgba(168,85,247,.16) inset,0 18px 48px rgba(0,0,0,.5);}'
+      + '.cb-hub-av{width:78px;height:78px;flex:0 0 78px;border-radius:20px;display:flex;align-items:center;justify-content:center;'
+      + 'font-size:2.6rem;background:linear-gradient(150deg,rgba(56,189,248,.26),rgba(168,85,247,.24));'
+      + 'border:1px solid rgba(56,189,248,.45);box-shadow:0 0 26px rgba(56,189,248,.28);}'
+      + '.cb-hub-meta{flex:1 1 240px;min-width:0;}'
+      + '.cb-hub-nm{font-size:1.5rem;font-weight:900;color:#f8fafc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}'
+      + '.cb-hub-ti{font-size:.9rem;color:#7dd3fc;font-weight:800;margin-top:3px;}'
+      + '.cb-hub-bdg{font-size:.8rem;color:#fcd34d;margin-top:5px;font-weight:700;}'
+      + '.cb-hub-xwrap{flex:1 1 100%;}'
+      + '.cb-hub-xw{margin:0;height:11px;border-radius:999px;background:rgba(255,255,255,.09);overflow:hidden;}'
       + '.cb-hub-xp{height:100%;width:0;border-radius:999px;background:linear-gradient(90deg,#22d3ee,#a855f7);'
       + 'box-shadow:0 0 14px rgba(56,189,248,.6);transition:width .45s ease;}'
-      + '.cb-hub-xl{margin:0 18px 12px;font-size:.72rem;color:#94a3b8;display:flex;justify-content:space-between;}'
-      + '.cb-hub-x{position:absolute;right:14px;top:14px;cursor:pointer;border:none;background:rgba(255,255,255,.10);'
-      + 'color:#e5e7eb;width:30px;height:30px;border-radius:9px;font-size:1rem;font-weight:800;font-family:inherit;}'
-      + '.cb-hub-tabs{display:flex;gap:6px;padding:0 18px;margin-bottom:12px;}'
-      + '.cb-hub-tab{flex:1;cursor:pointer;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);'
-      + 'color:#cbd5e1;border-radius:10px;padding:9px 6px;font-size:.8rem;font-weight:800;font-family:inherit;}'
+      + '.cb-hub-xl{margin:7px 0 0;font-size:.76rem;color:#94a3b8;display:flex;justify-content:space-between;gap:10px;}'
+      /* 分頁列（整頁版：靠左、寬膠囊） */
+      + '.cb-hub-tabs{display:flex;flex-wrap:wrap;gap:8px;margin:20px 0 14px;}'
+      + '.cb-hub-tab{cursor:pointer;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);'
+      + 'color:#cbd5e1;border-radius:999px;padding:10px 18px;font-size:.86rem;font-weight:800;font-family:inherit;}'
       + '.cb-hub-tab.on{color:#e0f2fe;border-color:rgba(56,189,248,.6);background:linear-gradient(140deg,rgba(56,189,248,.24),rgba(168,85,247,.20));}'
-      + '.cb-hub-body{flex:1;overflow-y:auto;padding:0 18px 18px;min-height:220px;}'
-      + '.cb-hub-sec{font-size:.74rem;font-weight:800;color:#94a3b8;letter-spacing:.04em;margin:14px 0 8px;}'
-      /* 口袋卡 */
-      + '.cb-hub-item{display:flex;gap:10px;align-items:flex-start;padding:11px 12px;border-radius:12px;margin-bottom:8px;'
+      + '.cb-hub-body{flex:1;padding-bottom:60px;}'
+      + '.cb-hub-sec{font-size:.76rem;font-weight:800;color:#94a3b8;letter-spacing:.06em;margin:0 0 12px;}'
+      /* 多欄網格（口袋 / 頭像） */
+      + '.cb-hub-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px;}'
+      + '.cb-hub-item{display:flex;flex-direction:column;gap:8px;padding:16px 16px 14px;border-radius:15px;'
       + 'background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.10);border-left:4px solid var(--c,#f97316);}'
-      + '.cb-hub-item .t{flex:1;min-width:0;}'
-      + '.cb-hub-item .t a{color:#f1f5f9;font-weight:800;font-size:.88rem;text-decoration:none;display:block;line-height:1.45;}'
+      + '.cb-hub-item .t a{color:#f1f5f9;font-weight:800;font-size:1rem;text-decoration:none;display:block;line-height:1.5;}'
       + '.cb-hub-item .t a:hover{color:#fdba74;text-decoration:underline;}'
-      + '.cb-hub-item .c{font-size:.72rem;color:#9ca3af;margin-top:3px;}'
-      + '.cb-hub-item .x{cursor:pointer;border:1px solid rgba(239,68,68,.4);background:rgba(239,68,68,.14);color:#fca5a5;'
-      + 'border-radius:8px;padding:5px 9px;font-size:.72rem;font-weight:800;font-family:inherit;white-space:nowrap;}'
-      /* 角色分頁 */
-      + '.cb-hub-avs{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;}'
-      + '.cb-hub-avc{cursor:pointer;aspect-ratio:1;border-radius:12px;display:flex;align-items:center;justify-content:center;'
-      + 'font-size:1.5rem;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);}'
+      + '.cb-hub-item .c{font-size:.78rem;color:#9ca3af;margin-top:4px;}'
+      + '.cb-hub-item .x{align-self:flex-start;cursor:pointer;border:1px solid rgba(239,68,68,.4);background:rgba(239,68,68,.14);'
+      + 'color:#fca5a5;border-radius:9px;padding:6px 12px;font-size:.75rem;font-weight:800;font-family:inherit;white-space:nowrap;}'
+      /* 角色分頁：兩欄（頭像 / 暱稱＋徽章＋經驗） */
+      + '.cb-hub-2col{display:grid;grid-template-columns:1fr;gap:18px;}'
+      + '@media (min-width:900px){.cb-hub-2col{grid-template-columns:1.15fr .85fr;}}'
+      + '.cb-hub-panel{padding:18px;border-radius:16px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.10);}'
+      + '.cb-hub-avs{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;}'
+      + '.cb-hub-avc{cursor:pointer;aspect-ratio:1;border-radius:13px;display:flex;align-items:center;justify-content:center;'
+      + 'font-size:1.7rem;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);}'
       + '.cb-hub-avc.on{border-color:rgba(56,189,248,.75);background:linear-gradient(140deg,rgba(56,189,248,.24),rgba(168,85,247,.20));'
       + 'box-shadow:0 0 18px rgba(56,189,248,.4);}'
-      + '.cb-hub-in{width:100%;background:rgba(9,11,16,.85);border:1px solid rgba(255,255,255,.14);border-radius:10px;'
-      + 'color:#f1f5f9;padding:10px 12px;font-size:.88rem;font-family:inherit;outline:none;}'
+      + '.cb-hub-in{width:100%;background:rgba(9,11,16,.85);border:1px solid rgba(255,255,255,.14);border-radius:11px;'
+      + 'color:#f1f5f9;padding:12px 14px;font-size:.92rem;font-family:inherit;outline:none;}'
       + '.cb-hub-in:focus{border-color:rgba(56,189,248,.7);}'
-      + '.cb-hub-bt{width:100%;cursor:pointer;margin-top:10px;border:none;border-radius:11px;padding:11px;font-size:.86rem;'
+      + '.cb-hub-bt{width:100%;cursor:pointer;margin-top:12px;border:none;border-radius:12px;padding:13px;font-size:.9rem;'
       + 'font-weight:800;font-family:inherit;color:#04121b;background:linear-gradient(135deg,#22d3ee,#a855f7);}'
       + '.cb-hub-bt.ghost{background:rgba(255,255,255,.08);color:#cbd5e1;border:1px solid rgba(255,255,255,.14);}'
-      + '.cb-hub-badge-big{padding:14px 16px;border-radius:14px;text-align:center;font-weight:800;font-size:.92rem;'
+      + '.cb-hub-badge-big{padding:16px;border-radius:14px;text-align:center;font-weight:800;font-size:.96rem;'
       + 'background:linear-gradient(140deg,rgba(252,211,77,.18),rgba(249,115,22,.14));border:1px solid rgba(252,211,77,.42);color:#fde68a;}'
-      + '.cb-hub-note{font-size:.74rem;color:#94a3b8;line-height:1.7;margin-top:8px;}'
-      + '.cb-hub-code{width:100%;height:96px;resize:none;background:rgba(9,11,16,.9);border:1px solid rgba(255,255,255,.14);'
-      + 'border-radius:10px;color:#a5f3fc;padding:10px;font-size:.72rem;font-family:ui-monospace,Consolas,monospace;word-break:break-all;}'
-      + '.cb-hub-empty{text-align:center;color:#8b95a5;font-size:.85rem;padding:26px 10px;line-height:1.8;}'
+      + '.cb-hub-note{font-size:.78rem;color:#94a3b8;line-height:1.75;margin-top:12px;}'
+      + '.cb-hub-code{width:100%;height:120px;resize:vertical;background:rgba(9,11,16,.9);border:1px solid rgba(255,255,255,.14);'
+      + 'border-radius:11px;color:#a5f3fc;padding:12px;font-size:.76rem;font-family:ui-monospace,Consolas,monospace;word-break:break-all;}'
+      + '.cb-hub-empty{text-align:center;color:#8b95a5;font-size:.92rem;padding:44px 10px;line-height:1.9;'
+      + 'border:1px dashed rgba(255,255,255,.14);border-radius:16px;}'
       /* toast */
       + '#cbHubToast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,14px);z-index:2147483001;'
       + 'padding:11px 18px;border-radius:12px;font-size:.86rem;font-weight:700;color:#e5e7eb;'
@@ -272,19 +291,27 @@
     var m = document.createElement('div');
     m.id = 'cbHubMask';
     m.innerHTML = '<div id="cbHubBox" role="dialog" aria-label="我的主控台">'
-      + '<button class="cb-hub-x" data-cb-hub="close" aria-label="關閉">✕</button>'
-      + '<div class="cb-hub-head">'
+      + '<div class="cb-hub-scan"></div>'
+      + '<div class="cb-hub-topbar"><div class="cb-hub-inner">'
+      + '<button class="cb-hub-back" data-cb-hub="close" type="button">← 返回討論牆</button>'
+      + '<div class="cb-hub-title">🎮 我的主控台<small>零名額本機個人圈層主控台 · 存於這台裝置，不需登入</small></div>'
+      + '</div></div>'
+      + '<div class="cb-hub-inner" style="flex:1;display:flex;flex-direction:column;">'
+      + '<div class="cb-hub-hero">'
       + '<div class="cb-hub-av" id="cbHubAv">🦊</div>'
       + '<div class="cb-hub-meta"><div class="cb-hub-nm" id="cbHubNm">—</div>'
       + '<div class="cb-hub-ti" id="cbHubTi">—</div>'
-      + '<div class="cb-hub-bdg" id="cbHubBdg"></div></div></div>'
-      + '<div class="cb-hub-xw"><div class="cb-hub-xp" id="cbHubXp"></div></div>'
-      + '<div class="cb-hub-xl"><span id="cbHubXl">—</span><span id="cbHubXr">—</span></div>'
+      + '<div class="cb-hub-bdg" id="cbHubBdg"></div></div>'
+      + '<div class="cb-hub-xwrap"><div class="cb-hub-xw"><div class="cb-hub-xp" id="cbHubXp"></div></div>'
+      + '<div class="cb-hub-xl"><span id="cbHubXl">—</span><span id="cbHubXr">—</span></div></div>'
+      + '</div>'
       + '<div class="cb-hub-tabs">'
-      + '<button class="cb-hub-tab" data-cb-tab="pocket">🎒 口袋指南庫</button>'
-      + '<button class="cb-hub-tab" data-cb-tab="char">🧬 角色與圈層檔案</button>'
-      + '<button class="cb-hub-tab" data-cb-tab="save">🔑 存檔通行碼</button>'
-      + '</div><div class="cb-hub-body" id="cbHubBody"></div></div>';
+      + '<button class="cb-hub-tab" data-cb-tab="pocket" type="button">🎒 口袋指南庫</button>'
+      + '<button class="cb-hub-tab" data-cb-tab="char" type="button">🧬 角色與圈層檔案</button>'
+      + '<button class="cb-hub-tab" data-cb-tab="save" type="button">🔑 存檔通行碼</button>'
+      + '</div>'
+      + '<div class="cb-hub-body" id="cbHubBody"></div>'
+      + '</div></div>';
     document.body.appendChild(m);
   }
 
@@ -315,39 +342,46 @@
         return '<div class="cb-hub-empty">🎒 口袋還是空的。<br>到任一專欄頁點 <b>「⭐ 收藏進我的口袋主控台」</b>，<br>這裡就會變成你的專屬台中實測指南庫。</div>';
       }
       return '<div class="cb-hub-sec">已收藏 ' + d.pocket.length + ' 篇・點標題直達閱讀</div>'
+        + '<div class="cb-hub-grid">'
         + d.pocket.map(function (x) {
           return '<div class="cb-hub-item" style="--c:' + esc(x.color || '#f97316') + '">'
             + '<div class="t"><a href="' + esc(x.url) + '">' + esc(x.title) + '</a>'
             + '<div class="c">' + esc(x.cname || '台中實測指南') + '</div></div>'
-            + '<button class="x" data-cb-drop="' + esc(x.id) + '">🗑 移除</button></div>';
+            + '<button class="x" data-cb-drop="' + esc(x.id) + '" type="button">🗑 移除</button></div>';
         }).join('')
+        + '</div>'
         + '<div class="cb-hub-note">口袋清單 100% 存在你這台裝置的瀏覽器裡，不需要登入、不佔 Supabase 名額。</div>';
     },
     char: function () {
       var d = load();
-      return '<div class="cb-hub-sec">挑一個代表你的生活圈頭像</div>'
+      return '<div class="cb-hub-2col">'
+        + '<div class="cb-hub-panel"><div class="cb-hub-sec">挑一個代表你的生活圈頭像</div>'
         + '<div class="cb-hub-avs">' + AVATARS.map(function (a) {
           return '<div class="cb-hub-avc' + (d.avatar === a ? ' on' : '') + '" data-cb-av="' + esc(a) + '">' + esc(a) + '</div>';
         }).join('') + '</div>'
-        + '<div class="cb-hub-sec">顯示暱稱</div>'
+        + '<div class="cb-hub-sec" style="margin-top:18px;">顯示暱稱</div>'
         + '<input class="cb-hub-in" id="cbHubNickIn" maxlength="16" value="' + esc(d.nick) + '" placeholder="輸入你的暱稱">'
-        + '<button class="cb-hub-bt" id="cbHubNickSave">儲存暱稱</button>'
-        + '<div class="cb-hub-sec">本命生活圈徽章（來自 10 秒靈魂測驗）</div>'
+        + '<button class="cb-hub-bt" id="cbHubNickSave" type="button">儲存暱稱</button></div>'
+        + '<div class="cb-hub-panel"><div class="cb-hub-sec">本命生活圈徽章（來自 10 秒靈魂測驗）</div>'
         + '<div class="cb-hub-badge-big">' + esc(d.badge || '尚未測驗 — 回首頁做「10 秒靈魂測驗」即可獲得') + '</div>'
-        + '<div class="cb-hub-sec">探索經驗條</div>'
+        + '<div class="cb-hub-sec" style="margin-top:18px;">探索經驗條</div>'
         + '<div class="cb-hub-note">目前 <b>' + d.xp + ' XP</b>。收藏專欄 <b>+25</b>、完成靈魂測驗 <b>+100</b>、'
-        + '開啟主控台查看 <b>+5</b>（每日一次）。等級完全本機計算，永不外洩。</div>';
+        + '開啟主控台查看 <b>+5</b>（每日一次）。等級完全本機計算，永不外洩。</div></div>'
+        + '</div>';
     },
     save: function () {
-      return '<div class="cb-hub-sec">① 複製存檔通行碼</div>'
+      return '<div class="cb-hub-2col">'
+        + '<div class="cb-hub-panel"><div class="cb-hub-sec">① 複製存檔通行碼</div>'
         + '<textarea class="cb-hub-code" id="cbHubCodeOut" readonly></textarea>'
-        + '<button class="cb-hub-bt" id="cbHubCopy">📋 一鍵複製通行碼</button>'
-        + '<div class="cb-hub-sec">② 貼上通行碼還原存檔（換手機 100% 繼承）</div>'
-        + '<textarea class="cb-hub-code" id="cbHubCodeIn" placeholder="把通行碼貼在這裡…"></textarea>'
-        + '<button class="cb-hub-bt" id="cbHubRestore">🔓 還原我的主控台</button>'
-        + '<button class="cb-hub-bt ghost" id="cbHubWipe">🧹 清空本機存檔（重新開始）</button>'
+        + '<button class="cb-hub-bt" id="cbHubCopy" type="button">📋 一鍵複製通行碼</button>'
         + '<div class="cb-hub-note">通行碼是你整份存檔（暱稱／頭像／圈層徽章／經驗／口袋清單）的 Base64 編碼，'
-        + '不含任何帳號或密碼。貼到新裝置即可完整繼承進度。</div>';
+        + '不含任何帳號或密碼。</div></div>'
+        + '<div class="cb-hub-panel"><div class="cb-hub-sec">② 貼上通行碼還原存檔（換手機 100% 繼承）</div>'
+        + '<textarea class="cb-hub-code" id="cbHubCodeIn" placeholder="把通行碼貼在這裡…"></textarea>'
+        + '<button class="cb-hub-bt" id="cbHubRestore" type="button">🔓 還原我的主控台</button>'
+        + '<button class="cb-hub-bt ghost" id="cbHubWipe" type="button">🧹 清空本機存檔（重新開始）</button>'
+        + '<div class="cb-hub-note">貼到新裝置即可完整繼承進度，不需要註冊、不佔任何名額。</div></div>'
+        + '</div>';
     }
   };
 
@@ -458,9 +492,8 @@
     /* 膠囊 */
     var hp = t.closest ? t.closest('[data-cb-hub="open"]') : null;
     if (hp) { e.preventDefault(); open(); return; }
-    /* 關閉 */
+    /* 關閉（整頁版：不再「點空白處即關閉」——整頁背景就是空白，會誤關） */
     if (t.closest && t.closest('[data-cb-hub="close"]')) { close(); return; }
-    if (t.id === 'cbHubMask') { close(); return; }
     /* 分頁切換 */
     var tb = t.closest ? t.closest('[data-cb-tab]') : null;
     if (tb) { TAB = tb.getAttribute('data-cb-tab'); renderHub(); return; }
@@ -479,8 +512,16 @@
     if (e.key === 'Escape') { close(); }
   });
 
-  function open() { ensureHub(); bumpVisit(); renderHub(); injectPill(); refreshPill(); document.getElementById('cbHubMask').classList.add('cb-on'); }
-  function close() { var m = document.getElementById('cbHubMask'); if (m) { m.classList.remove('cb-on'); } }
+  function open() {
+    ensureHub(); bumpVisit(); renderHub(); injectPill(); refreshPill();
+    document.getElementById('cbHubMask').classList.add('cb-on');
+    try { document.body.style.overflow = 'hidden'; } catch (e) {}   /* 整頁視窗自行捲動，鎖住底層頁面 */
+  }
+  function close() {
+    var m = document.getElementById('cbHubMask');
+    if (m) { m.classList.remove('cb-on'); m.scrollTop = 0; }
+    try { document.body.style.overflow = ''; } catch (e) {}
+  }
 
   /* ---------------- ⑥ 對外 API ---------------- */
   window.CBHub = {

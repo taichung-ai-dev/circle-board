@@ -564,10 +564,10 @@ function setView(view){ const postList = document.getElementById('postList'); if
 function updatePostGuide(){ const ty = document.getElementById('typeSelect').value; const guide = document.getElementById('postGuideBox'); const cont = document.getElementById('guideContent'); const title = document.getElementById('guideTitle'); if(!ty){ guide.classList.add('hidden'); return; } guide.classList.remove('hidden'); title.textContent = '使用規則'; switch(ty){ case 'AI_SHOWCASE': cont.innerHTML = '請於下方<b>對應欄位</b>填寫（本區僅為說明，請勿在此輸入）：<br/><code>🧰 工具名稱</code> → 填下方「工具名稱」欄，例如 <b>Midjourney</b><br/><code>🔗 作品連結</code> → 填下方「Suno / GitHub 外部連結」欄，例如 <b>https://...</b><br/><code>✍️ 提示詞 Prompt</code> → 直接寫在「內容」欄，例如 <b>台中夜景、長曝光、霓虹反射</b><br/>⚠ 禁止張貼賣貨便、先匯款、投資詐騙關鍵字。'; break; case 'MARKET': cont.innerHTML = '價格欄位請填寫正整數（新台幣），例如 <code>150</code>；<br/>⚠ 嚴禁張貼賣貨便/釣魚連結，檢測關鍵字包括：賣貨便假、先匯款、投資穩賺。'; break; case 'MEETUP': cont.innerHTML = '說明活動時間、地點與費用；<br/>⚠ 禁止張貼違法集會或需支付報名費的未經審核活動。'; break; case 'QA': default: cont.innerHTML = '輸入您的專業疑問或經驗分享；<br/>⚠ 禁止張貼針對個人資料的公開或違規廣告。'; break; }
 }
 </script>
-<script src="./addon.js"></script>
-<script src="circleboard_v2.js?v=20261210_1"></script>
+<script src="./addon.js?v=20261210_1"></script>
+<script src="circleboard_v2.js?v=20261210_2"></script>
 <script src="soul_quiz.js?v=20261205_1"></script>
 <!-- 🎮 零名額本機個人圈層主控台（純 LocalStorage，不佔 Supabase 會員名額、不觸及 OAuth） -->
-<script src="local_profile_hub.js?v=20261210_1"></script>
+<script src="local_profile_hub.js?v=20261210_2"></script>
 </body>
 </html>

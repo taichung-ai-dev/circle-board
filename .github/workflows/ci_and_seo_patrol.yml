@@ -166,7 +166,7 @@ jobs:
           ng local_profile_hub.js "createClient" "★ 零名額：不得建立 Supabase client"
           ng local_profile_hub.js "sbClient" "★ 零名額：不得引用 sbClient"
           ng local_profile_hub.js "signInWithOAuth" "★ 不得觸及 OAuth"
-          g index.html "local_profile_hub.js?v=20261210_1" "首頁引入本機主控台"
+          g index.html "local_profile_hub.js?v=20261210_2" "首頁引入本機主控台"
 
           echo "---- (4) 四大核心功能專屬精裝卡片版型 ----"
           g circleboard_v2.js "cb4-ai" "AI 創作展示區塊"
@@ -181,7 +181,7 @@ jobs:
           ng circleboard_v2.js "if (_rp.__cb4) { w.__cb4 = true; }" "wrapRenderPost 不得誤複製 __cb4（會永久跳過 enhancer）"
 
           echo "---- (6) 版本遞增 ＋ OAuth 未受影響 ----"
-          g index.html "circleboard_v2.js?v=20261210_1" "circleboard_v2 版號已遞增"
+          g index.html "circleboard_v2.js?v=20261210_2" "circleboard_v2 版號已遞增"
           ng index.html "circleboard_v2.js?v=20261209_2" "舊版號已換掉"
           g index.html "signInWithOAuth" "OAuth 登入仍在（未被干涉）"
 

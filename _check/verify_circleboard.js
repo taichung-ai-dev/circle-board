@@ -247,19 +247,90 @@ async function main() {
     c6.inNav && c6.visible && /Lv\.\d+/.test(c6.text), JSON.stringify(c6));
 
   await evaluate(`(function(){ document.getElementById('cbHubPill').click(); return 'ok'; })()`);
-  await sleep(600);
+  await sleep(700);
   const c7 = await J(`(function(){
     var m=document.getElementById('cbHubMask'), b=document.getElementById('cbHubBox');
     var tabs=document.querySelectorAll('.cb-hub-tab');
+    var inner=document.querySelector('#cbHubBox .cb-hub-inner');
+    var back=document.querySelector('#cbHubBox .cb-hub-back');
     var st=document.getElementById('cbHubStyle');
-    var cs=b?getComputedStyle(b):{};
+    var br=b?b.getBoundingClientRect():{};
+    var mr=m?m.getBoundingClientRect():{};
     return JSON.stringify({ on: m?m.classList.contains('cb-on'):false, tabs: tabs.length,
-      styleInjected: !!st, border: cs.borderTopColor||'', shadow: (cs.boxShadow||'').length>0,
+      styleInjected: !!st,
+      boxW: Math.round(br.width||0), boxH: Math.round(br.height||0),
+      maskW: Math.round(mr.width||0), maskH: Math.round(mr.height||0),
+      innerMaxW: inner? getComputedStyle(inner).maxWidth : null,
+      backText: back? back.textContent.trim() : null,
+      oldNarrowModal: /\\.cb-hub-x\\b/.test(document.getElementById('cbHubStyle').textContent),
+      bodyLocked: document.body.style.overflow === 'hidden',
+      vw: window.innerWidth, vh: window.innerHeight,
       hit: (function(){ if(!b) return null; var r=b.getBoundingClientRect();
-        var el=document.elementFromPoint(r.left+r.width/2, r.top+12); return el?String(el.id||el.className):null; })() });
+        var el=document.elementFromPoint(r.left+r.width/2, r.top+8); return el?String(el.id||el.className):null; })() });
   })()`);
-  check('⑧ 點膠囊 → HUD 開啟、3 分頁、暗夜霓虹邊框樣式注入、幾何可命中',
-    c7.on && c7.tabs === 3 && c7.styleInjected && c7.shadow, JSON.stringify(c7));
+  check('⑧ 點膠囊 → 「整頁大視窗」：鋪滿主畫面、寬度對齊 1080px 版心、頂部「← 返回討論牆」、3 分頁',
+    c7.on && c7.tabs === 3 && c7.styleInjected
+    && c7.maskH >= c7.vh - 1 && c7.boxH >= c7.vh - 1
+    && c7.boxW >= c7.maskW - 2 && c7.boxW > 700
+    && c7.innerMaxW === '1080px' && c7.backText === '← 返回討論牆'
+    && c7.oldNarrowModal === false && c7.bodyLocked === true,
+    JSON.stringify(c7));
+
+  /* ---------- ⑧b ★ 上方版面完整保留（創辦人明令：不得拿掉或縮小） ---------- */
+  const c7b = await J(`(function(){
+    var ai=document.querySelector('.ai-hero');
+    var quiz=document.getElementById('soulQuizEntry');
+    var promo=document.getElementById('cbPromo');
+    var frame=promo? promo.querySelector('iframe') : null;
+    var aiR=ai? ai.getBoundingClientRect() : null;
+    var cs=ai? getComputedStyle(ai) : null;
+    return JSON.stringify({
+      aiHero: !!ai, aiText: ai? ai.textContent.replace(/\\s+/g,' ').trim().slice(0,26) : null,
+      aiH: aiR? Math.round(aiR.height) : 0,
+      aiGradient: cs? (cs.backgroundImage||'').slice(0,42) : null,
+      aiFontSize: cs? cs.fontSize : null,
+      quiz: !!quiz, quizVisible: quiz? !quiz.classList.contains('hidden') : false,
+      promo: !!promo, iframe: !!frame, iframeSrc: frame? frame.getAttribute('src') : null
+    });
+  })()`);
+  check('⑧b ★ 上方版面完整保留：AI 創作無偏見展示基地粉紅橫幅（原色原尺寸）＋ 10 秒測驗 ＋ 官方 1 分鐘導覽短片',
+    c7b.aiHero && /AI 創作無偏見展示基地/.test(String(c7b.aiText))
+    && c7b.aiH >= 90 && /gradient/.test(String(c7b.aiGradient))
+    && c7b.quiz && c7b.quizVisible
+    && c7b.promo && c7b.iframe && String(c7b.iframeSrc).indexOf('youtube.com/embed/') > -1,
+    JSON.stringify(c7b));
+
+  /* ---------- ⑧c 作品集名片亦為整頁大視窗 ---------- */
+  await evaluate(`(function(){ document.querySelector('[data-cb-hub="close"]').click(); return 'ok'; })()`);
+  await sleep(400);
+  await evaluate(`(function(){ var b=document.getElementById('addonPortfolioBtn'); if(b) b.click(); return 'ok'; })()`);
+  await sleep(1400);
+  const c7c = await J(`(function(){
+    var m=document.getElementById('addonPortfolioModal');
+    if(!m) return JSON.stringify({none:true});
+    var inner=m.querySelector('.addon-folio-inner');
+    var back=m.querySelector('.addon-folio-back');
+    var grid=document.getElementById('addonPortfolioGrid');
+    var r=m.getBoundingClientRect();
+    return JSON.stringify({
+      visible: !m.classList.contains('hidden'),
+      w: Math.round(r.width), h: Math.round(r.height), vw: window.innerWidth,
+      innerMaxW: inner? getComputedStyle(inner).maxWidth : null,
+      backText: back? back.textContent.trim() : null,
+      gridCols: grid? getComputedStyle(grid).gridTemplateColumns : null,
+      oldTiny: m.innerHTML.indexOf('max-w-2xl') > -1,
+      authAvatar: !!document.getElementById('addonAuthorAvatarContainer'),
+      copyBtn: !!document.getElementById('addonCopyLinkBtn')
+    });
+  })()`);
+  check('⑧c 🎨 我的作品集名片：「整頁大視窗」＋ 1080px 版心 ＋「← 返回討論牆」＋ 多欄網格',
+    c7c.visible && c7c.w >= c7c.vw - 1 && c7c.innerMaxW === '1080px'
+    && c7c.backText === '← 返回討論牆' && c7c.oldTiny === false
+    && c7c.authAvatar && c7c.copyBtn
+    && String(c7c.gridCols).split(' ').length >= 3,
+    JSON.stringify(c7c));
+  await evaluate(`(function(){ var b=document.getElementById('addonCloseModalBtn'); if(b) b.click(); return 'ok'; })()`);
+  await sleep(400);
 
   const c8 = await J(`(function(){
     var items=document.querySelectorAll('#cbHubBody .cb-hub-item');

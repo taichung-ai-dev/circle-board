@@ -65,28 +65,55 @@
   }
 
   function ensurePortfolioModal(){
+    if(!document.getElementById('addonFolioStyle')){
+      const s = document.createElement('style');
+      s.id = 'addonFolioStyle';
+      s.textContent =
+        '.addon-folio-inner{width:100%;max-width:1080px;margin:0 auto;padding:0 22px;}'
+        + '.addon-folio-topbar{position:sticky;top:0;z-index:5;background:rgba(8,10,15,.86);'
+        + '-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-bottom:1px solid rgba(255,255,255,.10);}'
+        + '.addon-folio-topbar .addon-folio-inner{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:14px 22px;}'
+        + '.addon-folio-back{display:inline-flex;align-items:center;gap:7px;cursor:pointer;border:1px solid rgba(168,85,247,.6);'
+        + 'border-radius:999px;padding:9px 16px;font-size:.86rem;font-weight:800;color:#f3e8ff;font-family:inherit;'
+        + 'background:linear-gradient(140deg,rgba(168,85,247,.32),rgba(244,114,182,.24));white-space:nowrap;}'
+        + '.addon-folio-back:hover{background:linear-gradient(140deg,rgba(168,85,247,.5),rgba(244,114,182,.4));}'
+        + '.addon-folio-t{font-size:1.02rem;font-weight:900;color:#f8fafc;}'
+        + '.addon-folio-t small{display:block;font-size:.7rem;font-weight:600;color:#8b95a5;}'
+        + '.addon-folio-hero{display:flex;flex-wrap:wrap;align-items:center;gap:18px;margin:22px 0 18px;padding:20px 22px;border-radius:18px;'
+        + 'background:linear-gradient(150deg,rgba(168,85,247,.18),rgba(244,114,182,.12));border:1px solid rgba(168,85,247,.38);}'
+        + '.addon-folio-hero h3{font-size:1.4rem;font-weight:900;color:#f8fafc;margin:0;}'
+        + '.addon-folio-hero p{margin:4px 0 0;font-size:.82rem;color:#c4b5fd;}'
+        + '@media (min-width:900px){#addonPortfolioGrid{grid-template-columns:repeat(3,minmax(0,1fr)) !important;}}';
+      document.head.appendChild(s);
+    }
     let modal = document.getElementById('addonPortfolioModal');
     if(!modal){
       modal = document.createElement('div');
       modal.id = 'addonPortfolioModal';
-      modal.className = 'fixed inset-0 z-[99999] hidden items-center justify-center bg-black/60 backdrop-blur-sm p-4';
+      /* ★ 2026-12-10 依創辦人指示：整頁大視窗（Full-Page View），寬度對齊 1080px 雜誌版心。
+         取消原本置中 max-w-2xl 小彈窗；改為鋪滿主畫面、頂部附「← 返回討論牆」。 */
+      modal.className = 'fixed inset-0 z-[99999] hidden overflow-y-auto';
+      modal.style.background = 'radial-gradient(1200px 600px at 50% -10%,#141a26 0%,#0b0c10 55%,#050608 100%)';
       modal.innerHTML = `
-        <div class="bg-white rounded-2xl p-6 max-w-2xl w-full shadow-2xl relative max-h-[90vh] overflow-y-auto">
-          <button id="addonCloseModalBtn" class="absolute top-4 right-4 text-gray-400 hover:text-gray-700 text-2xl font-bold p-2" aria-label="關閉">✕</button>
-          <div class="flex items-center gap-4 mb-4">
+        <div class="addon-folio-topbar"><div class="addon-folio-inner">
+          <button id="addonCloseModalBtn" class="addon-folio-back" type="button">← 返回討論牆</button>
+          <div class="addon-folio-t">🎨 我的作品集名片<small>AI 藝術、音樂影音與網站作品展覽館</small></div>
+        </div></div>
+        <div class="addon-folio-inner pb-16">
+          <div class="addon-folio-hero">
             <div id="addonAuthorAvatarContainer"></div>
             <div>
-              <h3 id="addonAuthorName" class="text-xl font-bold text-slate-800">創作者藝術展覽館</h3>
-              <p id="addonAuthorCircle" class="text-sm text-slate-500">生活圈層：載入中</p>
+              <h3 id="addonAuthorName">創作者藝術展覽館</h3>
+              <p id="addonAuthorCircle">生活圈層：載入中</p>
             </div>
+            <span class="text-xs bg-purple-100 text-purple-700 px-3 py-1 rounded-full font-bold ml-auto">嚴選創作展覽館</span>
           </div>
           <div id="addonAvatarConfigArea" class="mb-4 hidden"></div>
-          <div class="mb-5">
-            <div class="flex justify-between items-center mb-2">
+          <div class="mb-6">
+            <div class="flex justify-between items-center mb-3 flex-wrap gap-2">
               <p class="text-xs text-slate-400 uppercase tracking-wider font-bold">✨ AI 藝術、音樂影音與網站作品展</p>
-              <span class="text-xs bg-purple-100 text-purple-700 px-2 py-0.5 rounded-full font-medium">嚴選創作展覽館</span>
             </div>
-            <div id="addonPortfolioGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3 p-2 bg-slate-50 rounded-xl border border-slate-100 min-h-[180px]">
+            <div id="addonPortfolioGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 p-3 bg-slate-50 rounded-2xl border border-slate-100 min-h-[220px]">
               <div class="p-6 text-center text-slate-400 col-span-full">⏳ 正在策展中...</div>
             </div>
           </div>
@@ -96,7 +123,8 @@
       document.body.appendChild(modal);
 
       modal.addEventListener('click', (e) => {
-        if(e.target === modal || e.target.id === 'addonCloseModalBtn'){
+        /* 整頁版：僅按「← 返回討論牆」才關閉 —— 點空白背景不再關閉（整頁背景即空白） */
+        if(e.target.id === 'addonCloseModalBtn'){
           window.closeCreatorPortfolio();
         }
       });
@@ -108,6 +136,8 @@
     const modal = document.getElementById('addonPortfolioModal');
     modal.classList.remove('hidden');
     modal.classList.add('flex');
+    modal.scrollTop = 0;
+    try { document.body.style.overflow = 'hidden'; } catch(e){}   /* 整頁視窗自行捲動，鎖住底層頁面 */
 
     const copyBtn = document.getElementById('addonCopyLinkBtn');
     if(copyBtn){
@@ -239,7 +269,8 @@
 
   window.closeCreatorPortfolio = function(){
     const modal = document.getElementById('addonPortfolioModal');
-    if(modal){ modal.classList.add('hidden'); modal.classList.remove('flex'); }
+    if(modal){ modal.classList.add('hidden'); modal.classList.remove('flex'); modal.scrollTop = 0; }
+    try { document.body.style.overflow = ''; } catch(e){}
   };
 
   function ensurePortfolioButton(){
