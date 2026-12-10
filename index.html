@@ -31,6 +31,9 @@
   .text-slate-600,.text-gray-600{color:#cbd5e1 !important;}
   .text-slate-500,.text-gray-500{color:#9ca3af !important;}
   .text-slate-400,.text-gray-400{color:#8b95a5 !important;}
+  /* 下拉選單／輸入框：正常情況由外掛轉深色；這裡先套用，避免外掛晚到時露出白底小方塊 */
+  .sel,select,input[type="text"],textarea{background:rgba(9,11,16,.86) !important;
+    border:1px solid rgba(255,255,255,.14) !important;color:#e5e7eb !important;}
   /* 骨架屏：僅針對「由外掛注入、首屏必為空」的容器，避免空白造成版面跳動。
      外掛就緒後會把內容寫進去，骨架自然被覆蓋；1200ms 保底由下方 boot 腳本解鎖。 */
   html.cb-boot #cbColumns:empty::after,

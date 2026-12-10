@@ -10,3 +10,8 @@ _build_qa_report.py
 youtube_promo_pack.md
 _check/_ci_step.sh
 _check/_inline.js
+_check/_f5frames/
+_check/_fouc/
+qa_shots/_diag/
+qa_shots/_fouc/
+qa_shots/_f5frames/
