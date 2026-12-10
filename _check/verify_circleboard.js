@@ -412,7 +412,7 @@ async function main() {
     return JSON.stringify({
       n: document.querySelectorAll('#postList .card[id^="post-"]').length,
       ai_tag: has(ai,'cb4-ai'), ai_copy: (ai.match(/data-cb4-copy=/g)||[]).length,
-      ai_prompt: has(ai,'Prompt 咒語'), ai_blocks: n(ai,'class="cb4-ai"'),
+      ai_prompt: has(ai,'一鍵複製提示詞'), ai_blocks: n(ai,'class="cb4-ai"'),
       mkt_tag: has(mkt,'cb4-market'), mkt_price: has(mkt,'cb4-price'), mkt_loc: has(mkt,'cb4-loc'),
       mkt_blocks: n(mkt,'class="cb4-market"'),
       mkt_val: (mkt.match(/NT\\$[^<]{0,12}/)||[''])[0],
@@ -432,7 +432,7 @@ async function main() {
     return JSON.stringify({ ai: n('p-ai','class="cb4-ai"'), mkt: n('p-mkt','class="cb4-market"'),
       mt: n('p-mt','class="cb4-meetup"'), qa: n('p-qa','class="cb4-qa"') });
   })()`);
-  check('⑭ AI 創作展示：大圖展示區 ＋ 可一鍵複製「✨ Prompt 咒語」膠囊',
+  check('⑭ AI 創作展示：大圖展示區 ＋ 「📋 一鍵複製提示詞」膠囊',
     d.ai_tag && d.ai_copy >= 2 && d.ai_prompt, 'ai_tag=' + d.ai_tag + ' copy=' + d.ai_copy);
   check('⑭b ★ 抗套疊：每張卡「恰好一份」精裝區塊（等 2 個 install() 週期後仍為 1）',
     d.ai_blocks === 1 && d.mkt_blocks === 1 && d.mt_blocks === 1 && d.qa_blocks === 1
@@ -479,6 +479,48 @@ async function main() {
       pill: (function(){ var p=document.getElementById('cbHubPill'); return p? p.getBoundingClientRect().width : 0; })() });
   })()`);
   check('㉒ 手機首頁：無水平溢出、主控台膠囊顯示', m2.docOverflow <= 1 && m2.pill > 0, JSON.stringify(m2));
+
+  /* ============================ G. ★ 防 FOUC 壓力測試 ============================ */
+  console.log('\n─── G. ★ 防 FOUC：故意封鎖所有外掛，首屏仍須為新版深色 ───');
+  await send('Network.enable');
+  await send('Network.setBlockedURLs', { urls: [
+    '*circleboard_v2.js*', '*local_profile_hub.js*', '*addon.js*', '*soul_quiz.js*'
+  ] });
+  const t0 = Date.now();
+  await send('Page.navigate', { url: BASE + '/index.html?fouc=' + Date.now() });
+  await sleep(2500);
+  const f = await J(`(function(){
+    var cs = getComputedStyle(document.body);
+    var nav = document.querySelector('nav');
+    var ai = document.querySelector('.ai-hero');
+    return JSON.stringify({
+      readyState: document.readyState,
+      bgImage: (cs.backgroundImage||'').slice(0,60),
+      bgColor: cs.backgroundColor,
+      bodyColor: cs.color,
+      critical: !!document.getElementById('cbCritical'),
+      bootClass: document.documentElement.classList.contains('cb-boot'),
+      pluginsBlocked: (function(){
+        return performance.getEntriesByType('resource')
+          .filter(function(r){ return /circleboard_v2|local_profile_hub|addon|soul_quiz/.test(r.name); }).length;
+      })(),
+      topBanner: !!ai, topBannerText: ai? ai.textContent.replace(/\\s+/g,' ').trim().slice(0,18) : null,
+      navBg: nav? getComputedStyle(nav).backgroundColor : null,
+      cardBg: (function(){ var c=document.querySelector('.card'); return c? getComputedStyle(c).backgroundImage.slice(0,40) : null; })()
+    });
+  })()`);
+  check('㉔ ★ 防 FOUC：外掛全被阻擋時，首屏仍是「新版深色」（第一幀即新版，不閃舊版白底）',
+    f.critical && /gradient/.test(String(f.bgImage)),
+    'critical=' + f.critical + ' bg=' + String(f.bgImage).slice(0, 46) + ' color=' + f.bodyColor);
+  check('㉕ ★ defer 生效：外掛被阻擋時 readyState 不再卡在 loading（DOMContentLoaded 必觸發）',
+    f.readyState === 'interactive' || f.readyState === 'complete', 'readyState=' + f.readyState);
+  check('㉖ ★ 防 FOUC 期間上方粉紅橫幅仍在（未被防閃爍機制隱藏或縮小）',
+    f.topBanner && /AI 創作無偏見展示基地/.test(String(f.topBannerText)), JSON.stringify({ t: f.topBannerText }));
+  check('㉗ ★ 保底解鎖：1200ms 後 html.cb-boot 已自動移除（防卡死）',
+    f.bootClass === false, 'bootClass=' + f.bootClass);
+  console.log('     （封鎖外掛後導覽列底色 = ' + f.navBg + '；卡片底 = ' + String(f.cardBg).slice(0, 30) + '…；耗時 ' + (Date.now() - t0) + 'ms）');
+  await send('Network.setBlockedURLs', { urls: [] });
+  await goto(BASE + '/index.html', 1280, 900);
 
   /* ============================ F. Console ============================ */
   const errs = await evaluate(`JSON.stringify(window.__errs || [])`);

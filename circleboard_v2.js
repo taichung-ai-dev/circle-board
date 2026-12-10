@@ -1539,28 +1539,30 @@
     var n = parseInt(String(p.price == null ? '' : p.price).replace(/[^\d]/g, ''), 10);
     return isFinite(n) ? 'NT$ ' + n.toLocaleString('en-US') : String(p.price);
   }
-  /* 只從內文擷取「作者自己寫的」成團數字，找不到回 null（誠實鐵律） */
+  /* 只從內文擷取「作者自己寫的」成團數字，找不到回 null（誠實鐵律）
+     ★ 2026-12-11 依創辦人指示：主樣式改為寬鬆的「數字 斜線 數字」，確保內文任何
+       「目前 2/5 人」「3 / 5」「已湊4/6」都能穩定亮出金色成團進度條。 */
   function quota4(txt) {
     var s = String(txt || '');
-    var pats = [
-      /(\d{1,2})\s*\/\s*(\d{1,2})\s*(?:人|名|位)?/,
-      /(?:已湊|已報名|已滿|已收|目前)\s*(\d{1,2})\s*[\/／]\s*(\d{1,2})/,
-      /(?:名額|上限|目標|凑|湊)\s*(\d{1,2})\s*人?/
-    ];
-    var m = s.match(pats[0]);
+    var m = s.match(/(\d+)\s*\/\s*(\d+)/);
     if (m) {
       var a = parseInt(m[1], 10), b = parseInt(m[2], 10);
-      if (a <= b && b > 1 && b <= 60) { return { joined: a, total: b, left: b - a }; }
+      if (isFinite(a) && isFinite(b) && a <= b && b > 1 && b <= 99) {
+        return { joined: a, total: b, left: b - a };
+      }
     }
-    m = s.match(pats[1]);
+    m = s.match(/(?:已湊|已報名|已收|已滿|目前)\s*(\d+)\s*(?:人)?\s*[／/]\s*(\d+)/);
     if (m) {
       var a2 = parseInt(m[1], 10), b2 = parseInt(m[2], 10);
       if (a2 <= b2 && b2 > 1) { return { joined: a2, total: b2, left: b2 - a2 }; }
     }
-    m = s.match(/(?:還差|尚缺|缺)\s*(\d{1,2})\s*人/);
+    m = s.match(/(?:還差|尚缺|缺)\s*(\d+)\s*人/);
     if (m) {
-      var t = s.match(pats[2]);
-      if (t) { var tot = parseInt(t[1], 10), lf = parseInt(m[1], 10); if (tot > lf) { return { joined: tot - lf, total: tot, left: lf }; } }
+      var t = s.match(/(?:名額|上限|目標|凑|湊)\s*(\d+)\s*人?/);
+      if (t) {
+        var tot = parseInt(t[1], 10), lf = parseInt(m[1], 10);
+        if (tot > lf) { return { joined: tot - lf, total: tot, left: lf }; }
+      }
     }
     return null;
   }
@@ -1584,7 +1586,7 @@
         pills += '<button class="cb4-pill cb4-copy" data-cb4-copy="' + kb4(p.tool_name) + '" type="button">🧰 工具：' + e4(p.tool_name) + ' ⧉</button>';
       }
       if (pr) {
-        pills += '<button class="cb4-pill cb4-copy" data-cb4-copy="' + kb4(pr) + '" type="button" title="點一下複製 Prompt">✨ Prompt 咒語 ⧉</button>';
+        pills += '<button class="cb4-pill cb4-copy" data-cb4-copy="' + kb4(pr) + '" type="button" title="點一下複製完整提示詞">📋 一鍵複製提示詞 ⧉</button>';
       }
       if (p.external_url) {
         pills += '<a class="cb4-pill" href="' + e4(p.external_url) + '" target="_blank" rel="noopener">🔗 作品連結</a>';
@@ -1721,11 +1723,25 @@
         /* 於原卡片內插入本類型專屬精裝區塊（保留原卡片全部內容與事件契約） */
         var body = type4Body(p);
         if (!body) { return raw; }
+        /* 首選：插在標題 <h3> 之前 */
         var anchor = '<h3 class="font-bold text-lg text-slate-800 mb-1">';
         var i = raw.indexOf(anchor);
-        if (i < 0) { return raw.replace('<div class="flex flex-wrap items-center gap-2 mb-2">',
-          '<div class="flex flex-wrap items-center gap-2 mb-2">'); }
-        return raw.slice(0, i) + body + raw.slice(i);
+        if (i >= 0) { return raw.slice(0, i) + body + raw.slice(i); }
+        /* ★ 退化保底（2026-12-11）：若標題樣式被改動導致找不到 anchor，
+           改插在「類型 chip 列」之後，確保精裝區塊「一定」會出現（不再靜默略過）。 */
+        var chip = '<div class="flex flex-wrap items-center gap-2 mb-2">';
+        var ci = raw.indexOf(chip);
+        if (ci >= 0) {
+          var close = raw.indexOf('</div>', ci);
+          if (close >= 0) {
+            var at = close + 6;
+            return raw.slice(0, at) + body + raw.slice(at);
+          }
+        }
+        /* 最後手段：插在卡片開頭標籤之後 */
+        var open = raw.indexOf('>', raw.indexOf('<div class="card'));
+        if (open >= 0) { var o = open + 1; return raw.slice(0, o) + body + raw.slice(o); }
+        return raw;
       } catch (e) { return _rp.apply(this, arguments); }
     };
     w.__cb4 = true;
@@ -1750,6 +1766,8 @@
 
   function boot() {
     install();
+    /* ★ 2026-12-11：外掛一就緒就主動解除 <head> 的防閃爍守門（不必等 1200ms 保底） */
+    try { if (typeof window.__cbBootOff === 'function') { window.__cbBootOff(); } } catch (e) {}
     try { runRelay(); } catch (e) {}
     try { applyTypeHint(); } catch (e) {}
     /* 首屏可能在包裝安裝前就已渲染過 → 立即補掃一次，之後併入低頻輪詢 */

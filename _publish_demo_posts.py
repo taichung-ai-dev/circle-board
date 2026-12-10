@@ -41,7 +41,7 @@ def call(method, path, body=None, extra=None):
 
 
 # ── 0) 取得創辦人在板上的顯示名（沿用，不自創） ─────────────────────────
-author_name = "圈圈板官方專欄"
+author_name = "Midnight_Founder"   # ★ 創辦人真實帳號暱稱（2026-12-11 依指示）
 st, txt = call("GET", f"/rest/v1/forum_posts?author_id=eq.{FOUNDER}&select=author_name&limit=20")
 if st == 200:
     names = [r["author_name"] for r in json.loads(txt) if r.get("author_name")]

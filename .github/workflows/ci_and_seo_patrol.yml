@@ -142,7 +142,7 @@ jobs:
             g "$f" "p,li{font-size:16px" "$(basename $f) 內文 16px"
             g "$f" "@media (min-width:1024px){table.food{min-width:0" "$(basename $f) 桌機解除表格最小寬"
             g "$f" 'data-cb-pocket=' "$(basename $f) 口袋收藏按鈕"
-            g "$f" '<script src="../local_profile_hub.js' "$(basename $f) 引入本機主控台外掛"
+            g "$f" '<script defer src="../local_profile_hub.js' "$(basename $f) 引入本機主控台外掛"
           done
           if [ "$n" -ne 10 ]; then echo "::error::posts/ 應為 10 篇，實得 $n"; fail=1; else echo "  ✅ 專欄共 $n 篇全數合格"; fi
 
@@ -166,7 +166,7 @@ jobs:
           ng local_profile_hub.js "createClient" "★ 零名額：不得建立 Supabase client"
           ng local_profile_hub.js "sbClient" "★ 零名額：不得引用 sbClient"
           ng local_profile_hub.js "signInWithOAuth" "★ 不得觸及 OAuth"
-          g index.html "local_profile_hub.js?v=20261210_2" "首頁引入本機主控台"
+          g index.html "local_profile_hub.js?v=20261211_1" "首頁引入本機主控台"
 
           echo "---- (4) 四大核心功能專屬精裝卡片版型 ----"
           g circleboard_v2.js "cb4-ai" "AI 創作展示區塊"
@@ -181,8 +181,8 @@ jobs:
           ng circleboard_v2.js "if (_rp.__cb4) { w.__cb4 = true; }" "wrapRenderPost 不得誤複製 __cb4（會永久跳過 enhancer）"
 
           echo "---- (6) 版本遞增 ＋ OAuth 未受影響 ----"
-          g index.html "circleboard_v2.js?v=20261210_2" "circleboard_v2 版號已遞增"
-          ng index.html "circleboard_v2.js?v=20261209_2" "舊版號已換掉"
+          g index.html "circleboard_v2.js?v=20261211_1" "circleboard_v2 版號已遞增"
+          ng index.html "circleboard_v2.js?v=20261210_2" "舊版號已換掉"
           g index.html "signInWithOAuth" "OAuth 登入仍在（未被干涉）"
 
           echo "---- (7) ★ 上方版面完整保留（創辦人明令：不得拿掉或縮小）----"
@@ -212,6 +212,24 @@ jobs:
           if [ -f _publish_demo_posts.py ]; then echo "  ✅ _publish_demo_posts.py"; else echo "::error::示範帖腳本缺失"; fail=1; fi
           ng _publish_demo_posts.py "eyJ" "腳本不得內嵌 JWT"
           g _publish_demo_posts.py "S[\"service_role_key\"]" "憑證一律自 .secrets.json 讀取"
+          g _publish_demo_posts.py "Midnight_Founder" "示範帖署名 = 創辦人真實暱稱"
+
+          echo "---- (10) ★ 防 FOUC：第一幀即新版深色，不閃舊版白底 ----"
+          g index.html 'id="cbCritical"' "head 內嵌關鍵樣式"
+          g index.html "cbCritical" "防閃爍樣式存在"
+          g index.html "radial-gradient(1200px 600px at 50% -10%,#1b2030" "首屏深色漸層（不依賴外掛）"
+          g index.html "__cbBootOff" "防閃爍守門可解除"
+          g index.html "setTimeout(off, 1200)" "1200ms 保底自動解鎖（防卡死）"
+          g circleboard_v2.js "typeof window.__cbBootOff === 'function'" "外掛就緒提早解鎖"
+          echo "---- (11) ★ defer：慢資源不得阻塞 parser（消滅 readyState 卡在 loading）----"
+          for js in "./addon.js?v=20261211_1" "circleboard_v2.js?v=20261211_1" "soul_quiz.js?v=20261211_1" "local_profile_hub.js?v=20261211_1"; do
+            g index.html "<script defer src=\"$js\"" "defer 載入 $js"
+          done
+          ng index.html '<script src="circleboard_v2.js' "舊同步載入已移除"
+          echo "---- (12) ★ 揪團進度條與 AI 提示詞膠囊 ----"
+          g circleboard_v2.js "寬鬆的「數字 斜線 數字」" "進度條主樣式（寬鬆數字/數字）"
+          g circleboard_v2.js "一鍵複製提示詞" "AI 提示詞一鍵複製膠囊"
+          g circleboard_v2.js "退化保底" "anchor 找不到時的插入保底（不再靜默略過）"
 
           exit ${fail}
 

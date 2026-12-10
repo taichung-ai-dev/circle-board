@@ -56,6 +56,7 @@ const res = []; const check = (n, ok, d) => { res.push({ n, ok });
     return JSON.stringify({
       total: cards.length, demo: cards.filter(function(c){return (c.textContent||'').indexOf('【示範帖】')>-1;}).length,
       ai: !!ai, ai_tag: ai.indexOf('class="cb4-ai"')>-1, ai_copy: n(ai,'data-cb4-copy='),
+      ai_label: ai.indexOf('一鍵複製提示詞')>-1,
       mk: !!mk, mk_price: mk.indexOf('class="cb4-price"')>-1, mk_loc: mk.indexOf('cb4-loc')>-1,
       mk_val: (mk.match(/NT\\$[^<]{0,12}/)||[''])[0],
       mt: !!mt, mt_bar: mt.indexOf('class="cb4-qbar"')>-1, mt_pct: (mt.match(/width:(\\d+)%/g)||[])[0],
@@ -69,6 +70,9 @@ const res = []; const check = (n, ok, d) => { res.push({ n, ok });
       promo: !!document.getElementById('cbPromo'),
       iframe: !!document.querySelector('#cbPromo iframe'),
       hubPill: !!document.getElementById('cbHubPill'),
+      authors: [].slice.call(document.querySelectorAll('#postList .card[id^="post-"]'))
+        .filter(function(c){ return (c.textContent||'').indexOf('【示範帖】')>-1; })
+        .map(function(c){ var a=c.querySelector('.text-xs.text-slate-400.ml-auto'); return a? a.textContent.trim():'?'; }),
       tw: document.documentElement.scrollWidth, vw: window.innerWidth
     });
   })()`);
@@ -76,10 +80,13 @@ const res = []; const check = (n, ok, d) => { res.push({ n, ok });
   check('① 線上首頁載入 4 則創辦人示範帖', d.demo === 4, 'demo=' + d.demo + ' total=' + d.total);
   check('② QA 精裝卡：求助問題標頭 ＋ 精選解答入口', d.qa && d.qa_head && d.qa_ans && d.qaH === 1, 'H=' + d.qaH);
   check('③ MARKET 精裝卡：醒目 NT$ 價格 ＋ 📍 地標膠囊', d.mk && d.mk_price && d.mk_loc && /NT\$/.test(d.mk_val), 'price=' + d.mk_val);
-  check('④ AI_SHOWCASE 精裝卡：可複製 Prompt 咒語膠囊', d.ai && d.ai_tag && d.ai_copy >= 2 && d.aiH === 1, 'copy=' + d.ai_copy);
+  check('④ AI_SHOWCASE 精裝卡：「📋 一鍵複製提示詞」膠囊', d.ai && d.ai_tag && d.ai_copy >= 2 && d.ai_label && d.aiH === 1, 'copy=' + d.ai_copy + ' label=' + d.ai_label);
   check('⑤ MEETUP 精裝卡：成團進度條 2/5 → 40%', d.mt && d.mt_bar && d.mt_pct === 'width:40%', 'pct=' + d.mt_pct + ' txt=' + d.mt_txt);
   check('⑥ ★ 每卡恰好一份（抗套疊）', d.aiH === 1 && d.mkH === 1 && d.mtH === 1 && d.qaH === 1,
     [d.aiH, d.mkH, d.mtH, d.qaH].join('/'));
+  check('⑥b ★ 4 則示範帖作者署名 = Midnight_Founder',
+    Array.isArray(d.authors) && d.authors.length === 4 && d.authors.every(function(a){ return a === 'Midnight_Founder'; }),
+    JSON.stringify(d.authors));
   check('⑦ ★ 上方版面完整保留（粉紅 AI 橫幅／測驗／導覽短片／主控台膠囊）',
     d.topBanner && /AI 創作無偏見展示基地/.test(String(d.topBannerText)) && d.quiz && d.promo && d.iframe && d.hubPill,
     'banner=' + d.topBannerText);
