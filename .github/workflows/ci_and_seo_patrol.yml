@@ -144,7 +144,7 @@ jobs:
             g "$f" 'data-cb-pocket=' "$(basename $f) 口袋收藏按鈕"
             g "$f" '<script defer src="../local_profile_hub.js' "$(basename $f) 引入本機主控台外掛"
           done
-          if [ "$n" -ne 10 ]; then echo "::error::posts/ 應為 10 篇，實得 $n"; fail=1; else echo "  ✅ 專欄共 $n 篇全數合格"; fi
+          if [ "$n" -lt 10 ]; then echo "::error::posts/ 至少應有 10 篇，實得 $n"; fail=1; else echo "  ✅ 專欄共 $n 篇（每篇皆須合規）"; fi
 
           echo "---- (2) 第二批 3 篇專屬圈層色 Favicon ----"
           g posts/taichung-parenting-indoor-guide.html "stroke='%23f43f5e'" "親子→珊瑚紅 #f43f5e"
@@ -181,7 +181,7 @@ jobs:
           ng circleboard_v2.js "if (_rp.__cb4) { w.__cb4 = true; }" "wrapRenderPost 不得誤複製 __cb4（會永久跳過 enhancer）"
 
           echo "---- (6) 版本遞增 ＋ OAuth 未受影響 ----"
-          g index.html "circleboard_v2.js?v=20261211_1" "circleboard_v2 版號已遞增"
+          g index.html "circleboard_v2.js?v=20261211_2" "circleboard_v2 版號已遞增"
           ng index.html "circleboard_v2.js?v=20261210_2" "舊版號已換掉"
           g index.html "signInWithOAuth" "OAuth 登入仍在（未被干涉）"
 
@@ -222,7 +222,7 @@ jobs:
           g index.html "setTimeout(off, 1200)" "1200ms 保底自動解鎖（防卡死）"
           g circleboard_v2.js "typeof window.__cbBootOff === 'function'" "外掛就緒提早解鎖"
           echo "---- (11) ★ defer：慢資源不得阻塞 parser（消滅 readyState 卡在 loading）----"
-          for js in "./addon.js?v=20261211_1" "circleboard_v2.js?v=20261211_1" "soul_quiz.js?v=20261211_1" "local_profile_hub.js?v=20261211_1"; do
+          for js in "./addon.js?v=20261211_2" "circleboard_v2.js?v=20261211_2" "soul_quiz.js?v=20261211_1" "local_profile_hub.js?v=20261211_1"; do
             g index.html "<script defer src=\"$js\"" "defer 載入 $js"
           done
           ng index.html '<script src="circleboard_v2.js' "舊同步載入已移除"
@@ -230,6 +230,15 @@ jobs:
           g circleboard_v2.js "寬鬆的「數字 斜線 數字」" "進度條主樣式（寬鬆數字/數字）"
           g circleboard_v2.js "一鍵複製提示詞" "AI 提示詞一鍵複製膠囊"
           g circleboard_v2.js "退化保底" "anchor 找不到時的插入保底（不再靜默略過）"
+
+          echo "---- (13) ★ 已登入視角缺陷修平（訪客測試抓不到）----"
+          g circleboard_v2.js "__cb4WallRerendered" "外掛包裝成功後立即重繪討論牆（首屏種族競爭）"
+          g addon.js "home_circle" "addon 讀正確圈層欄位 home_circle"
+          g addon.js "Array.isArray(profRaw)" "users_profile 回應正規化（anon 401 非陣列）"
+          g addon.js "Array.isArray(rawPosts)" "forum_posts 回應正規化（400 錯誤物件非陣列）"
+          g addon.js "String(uid) === 'null'" "空 uid 防護（author_id=eq.null → 400）"
+          g addon.js "請先以 Google 登入，才能開啟你的作品集名片" "空 uid 友善提示（非紅字）"
+          if [ -f _check/verify_loggedin.js ]; then echo "  ✅ 雙視角驗收腳本存在"; else echo "::error::缺少 _check/verify_loggedin.js"; fail=1; fi
 
           exit ${fail}
 

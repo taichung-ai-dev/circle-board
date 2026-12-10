@@ -55,6 +55,17 @@
     return auth ? auth.userId : null;
   }
 
+  /* ★ 2026-12-11：把 home_circle 代碼轉成人看得懂的圈層名（找不到就原樣顯示） */
+  function homeCircleLabel(code){
+    if(!code) return '未設定圈層';
+    try{
+      const list = (window.ALL_CIRCLES || []);
+      const hit = list.find(x => x && x.code === code);
+      if(hit) return (hit.icon ? hit.icon + ' ' : '') + (hit.name || code);
+    }catch(e){}
+    return String(code);
+  }
+
   function renderAvatarHtml(name, boardAvatarUrl, sizeClass = 'w-16 h-16') {
     const displayName = (name || '創作者').trim();
     const firstChar = displayName.charAt(0).toUpperCase();
@@ -131,13 +142,27 @@
     }
   }
 
-  window.openCreatorPortfolio = async function(uid){
+  async function openCreatorPortfolio(uid){
     ensurePortfolioModal();
     const modal = document.getElementById('addonPortfolioModal');
     modal.classList.remove('hidden');
     modal.classList.add('flex');
     modal.scrollTop = 0;
     try { document.body.style.overflow = 'hidden'; } catch(e){}   /* 整頁視窗自行捲動，鎖住底層頁面 */
+
+    const nameEl0 = document.getElementById('addonAuthorName');
+    const circleEl0 = document.getElementById('addonAuthorCircle');
+    const gridEl0 = document.getElementById('addonPortfolioGrid');
+
+    /* ★ 2026-12-11 修正：uid 為空時原本會打 author_id=eq.null → PostgREST 400
+       （22P02 invalid input syntax for type uuid）→ 回應是錯誤物件不是陣列 →
+       .filter() TypeError → 被 catch 成紅字「策展載入失敗」。這裡先擋掉。 */
+    if(!uid || String(uid) === 'null' || String(uid) === 'undefined'){
+      if(nameEl0) nameEl0.innerText = '創作者藝術展覽館';
+      if(circleEl0) circleEl0.innerText = '生活圈層：尚未取得帳號';
+      if(gridEl0) gridEl0.innerHTML = '<div class="p-6 text-center text-slate-400 col-span-full">請先以 Google 登入，才能開啟你的作品集名片。</div>';
+      return;
+    }
 
     const copyBtn = document.getElementById('addonCopyLinkBtn');
     if(copyBtn){
@@ -163,15 +188,24 @@
 
     try {
       let nick = '創作者', circle = '未設定圈層', boardAvatarUrl = null;
-      const profResp = await supabaseFetch(`users_profile?id=eq.${uid}&select=*`, {method:'GET'});
-      const profData = await profResp.json();
-      if(profData && profData.length > 0){
+      const profResp = await supabaseFetch(`users_profile?id=eq.${encodeURIComponent(uid)}&select=*`, {method:'GET'});
+      const profRaw = await profResp.json().catch(()=>null);
+      /* ★ 2026-12-11：anon 讀 users_profile 會被 RLS 擋成 401 錯誤物件（不是陣列）。
+         一律先確認是陣列，避免把錯誤物件當資料用。 */
+      const profData = Array.isArray(profRaw) ? profRaw : [];
+      if(profData.length > 0){
         nick = profData[0].nickname || nick;
-        circle = profData[0].circle_code || circle;
+        /* ★ 修正：真實欄名是 home_circle；circle_code 不存在（PostgREST 42703） */
+        circle = profData[0].home_circle || profData[0].circle_code || circle;
         boardAvatarUrl = profData[0].board_avatar_url || null;
+      } else {
+        /* 沒有 profile 時，退回登入者的顯示名稱，避免顯示「創作者」 */
+        const cu = window.currentUser || {};
+        const nm = (cu.user_metadata && cu.user_metadata.full_name) || (cu.email ? String(cu.email).split('@')[0] : '');
+        if(nm) nick = nm;
       }
       nameEl.innerText = nick + ' 的 AI 藝術與應用展覽館';
-      circleEl.innerText = '生活圈層代碼：' + circle;
+      circleEl.innerText = '生活圈層：' + homeCircleLabel(circle);
       avatarContainer.innerHTML = renderAvatarHtml(nick, boardAvatarUrl);
 
       const myId = currentUserId();
@@ -201,10 +235,13 @@
         };
       }
 
-      const resp = await supabaseFetch(`forum_posts?author_id=eq.${uid}&order=created_at.desc`, {method:'GET'});
-      const allPosts = await resp.json();
-      
-      const posts = (allPosts || []).filter(p => {
+      const resp = await supabaseFetch(`forum_posts?author_id=eq.${encodeURIComponent(uid)}&order=created_at.desc`, {method:'GET'});
+      const rawPosts = await resp.json().catch(()=>null);
+      /* ★ 2026-12-11：錯誤時 PostgREST 回傳的是錯誤物件（非陣列）；若直接 .filter 會 TypeError
+         並被外層 catch 成紅字「策展載入失敗」。這裡一律先正規化為陣列。 */
+      const allPosts = Array.isArray(rawPosts) ? rawPosts : [];
+
+      const posts = allPosts.filter(p => {
         const title = (p.title || '').toLowerCase();
         const content = (p.content || '').toLowerCase();
         if(title.includes('taichung') || title.includes('台中') || content.includes('taichung') || content.includes('台中')) {
@@ -265,7 +302,9 @@
     } catch(e){
       grid.innerHTML = '<div class="p-6 text-center text-red-400 col-span-full">策展載入失敗</div>';
     }
-  };
+  }
+  /* ★ 2026-12-11：對外仍以 window.openCreatorPortfolio 暴露（不破壞既有呼叫契約） */
+  window.openCreatorPortfolio = openCreatorPortfolio;
 
   window.closeCreatorPortfolio = function(){
     const modal = document.getElementById('addonPortfolioModal');

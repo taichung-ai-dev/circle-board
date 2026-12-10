@@ -1754,7 +1754,19 @@
       } catch (e) { return _rp.apply(this, arguments); }
     };
     w.__cb4 = true;
-    /* ★★ 同上：保留上游（wrapRenderPost）的 GUIDE_FEEDBACK 過濾旗標，
+    /* ★★ 2026-12-11 依創辦人實測回報（已登入視角抓到）：
+       index.html 的 init() 在「解析階段」就呼叫 loadPosts()，而本外掛是 defer（解析後才執行），
+       因此**首屏那批卡片是用「未包裝」的原生 renderPost 畫的 → 完全沒有精裝區塊**。
+       登入者因連線較快（帶 JWT、連線重用）幾乎必輸，訪客反而偶爾趕上 → 這就是
+       「訪客測試過、創辦人卻看不到金黃進度條與提示詞膠囊」的真正原因。
+       修法：包裝成功的第一次，立即重繪一次討論牆（loadPosts 會用已包裝的 renderPost）。 */
+    if (!window.__cb4WallRerendered) {
+      window.__cb4WallRerendered = true;
+      setTimeout(function () {
+        try { if (typeof window.loadPosts === 'function') { window.loadPosts(); } } catch (e) {}
+      }, 80);
+    }
+    /* ★ 同上：保留上游（wrapRenderPost）的 GUIDE_FEEDBACK 過濾旗標，
        讓兩者的防重入判斷在後續 install() 週期中都保持穩定（杜絕無限套疊）。 */
     if (_rp.__cbFbFilter) { w.__cbFbFilter = true; }
     window.renderPost = w;
