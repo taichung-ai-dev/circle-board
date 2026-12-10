@@ -127,7 +127,66 @@ jobs:
 
           exit ${fail}
 
-  # =====================================================================
+      - name: 單發畢業施工 靜態防呆（980 寬幅雜誌版型／口袋收藏／零名額本機主控台／四大精裝卡片）
+        run: |
+          fail=0
+          g() { if grep -qF "$2" "$1"; then echo "  ✅ $3"; else echo "::error::$3 — 在 $1 找不到「$2」"; fail=1; fi; }
+          ng() { if grep -qF "$2" "$1"; then echo "::error::$3 — $1 仍殘留「$2」"; fail=1; else echo "  ✅ $3"; fi; }
+
+          echo "---- (1) 10 篇專欄：980px 寬幅雜誌版型 ----"
+          n=0
+          for f in posts/*.html; do
+            n=$((n+1))
+            g "$f" ".wrap{max-width:980px" "$(basename $f) 版心 980px"
+            ng "$f" "max-width:760px" "$(basename $f) 舊版心 760px 已移除"
+            g "$f" "p,li{font-size:16px" "$(basename $f) 內文 16px"
+            g "$f" "@media (min-width:1024px){table.food{min-width:0" "$(basename $f) 桌機解除表格最小寬"
+            g "$f" 'data-cb-pocket=' "$(basename $f) 口袋收藏按鈕"
+            g "$f" '<script src="../local_profile_hub.js' "$(basename $f) 引入本機主控台外掛"
+          done
+          if [ "$n" -ne 10 ]; then echo "::error::posts/ 應為 10 篇，實得 $n"; fail=1; else echo "  ✅ 專欄共 $n 篇全數合格"; fi
+
+          echo "---- (2) 第二批 3 篇專屬圈層色 Favicon ----"
+          g posts/taichung-parenting-indoor-guide.html "stroke='%23f43f5e'" "親子→珊瑚紅 #f43f5e"
+          g posts/taichung-indie-music-guide.html "stroke='%238b5cf6'" "獨立音樂→霓虹紫 #8b5cf6"
+          g posts/taichung-cycling-night-ride-guide.html "stroke='%2306b6d4'" "夜騎→疾風青藍 #06b6d4"
+
+          echo "---- (3) 🎮 零名額本機主控台 ----"
+          if [ -f local_profile_hub.js ]; then
+            SZ=$(stat -c%s local_profile_hub.js)
+            if [ "$SZ" -gt 10240 ]; then echo "  ✅ local_profile_hub.js ($SZ bytes)"; else echo "::error::local_profile_hub.js 過小"; fail=1; fi
+          else echo "::error::local_profile_hub.js 不存在"; fail=1; fi
+          g local_profile_hub.js "cb_hub_v1" "本機存檔 key"
+          g local_profile_hub.js "CBHub" "對外 API"
+          g local_profile_hub.js "cb-hub-pill" "導覽列膠囊"
+          g local_profile_hub.js "口袋指南庫" "分頁①口袋"
+          g local_profile_hub.js "角色與圈層檔案" "分頁②角色"
+          g local_profile_hub.js "存檔通行碼" "分頁③通行碼"
+          g local_profile_hub.js "btoa(" "Base64 編碼（換手機繼承）"
+          ng local_profile_hub.js "createClient" "★ 零名額：不得建立 Supabase client"
+          ng local_profile_hub.js "sbClient" "★ 零名額：不得引用 sbClient"
+          ng local_profile_hub.js "signInWithOAuth" "★ 不得觸及 OAuth"
+          g index.html "local_profile_hub.js?v=20261210_1" "首頁引入本機主控台"
+
+          echo "---- (4) 四大核心功能專屬精裝卡片版型 ----"
+          g circleboard_v2.js "cb4-ai" "AI 創作展示區塊"
+          g circleboard_v2.js "data-cb4-copy" "Prompt 咒語一鍵複製膠囊"
+          g circleboard_v2.js "cb4-price" "市集醒目價格"
+          g circleboard_v2.js "cb4-loc" "台中面交地標膠囊"
+          g circleboard_v2.js "cb4-qbar" "揪團成團進度條"
+          g circleboard_v2.js "cb4-qhead" "問答求助問題標頭"
+          g circleboard_v2.js "cb4-answer" "精選實測解答入口"
+          echo "---- (5) ★ 抗套疊：包裝器必須互相保留防重入旗標 ----"
+          g circleboard_v2.js "if (_rp.__cbFbFilter) { w.__cbFbFilter = true; }" "wrapRenderPost4 保留 __cbFbFilter（杜絕無限套疊）"
+          ng circleboard_v2.js "if (_rp.__cb4) { w.__cb4 = true; }" "wrapRenderPost 不得誤複製 __cb4（會永久跳過 enhancer）"
+
+          echo "---- (6) 版本遞增 ＋ OAuth 未受影響 ----"
+          g index.html "circleboard_v2.js?v=20261210_1" "circleboard_v2 版號已遞增"
+          ng index.html "circleboard_v2.js?v=20261209_2" "舊版號已換掉"
+          g index.html "signInWithOAuth" "OAuth 登入仍在（未被干涉）"
+
+          exit ${fail}
+
   # ② sitemap.xml 自動對齊與同步
   #    掃描 posts/ 全部 .html → 確保 100% 收錄 + 自動更新 <lastmod>
   #    （lastmod 取該檔案最後一次 git commit 日期，語意正確且不會每日空轉）

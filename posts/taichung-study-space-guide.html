@@ -33,7 +33,7 @@
 *{box-sizing:border-box;}
 html,body{margin:0;padding:0;}
 body{background:radial-gradient(1200px 600px at 50% -10%,#0a1630 0%,#0b0c10 55%,#050608 100%) fixed;color:var(--text);font-family:'PingFang TC','Microsoft JhengHei','Malgun Gothic',sans-serif;line-height:1.75;}
-.wrap{max-width:760px;margin:0 auto;padding:28px 18px 80px;}
+.wrap{max-width:980px;margin:0 auto;padding:32px 22px 90px;}
 .nav{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:20px;}
 .nav a{color:var(--muted);text-decoration:none;font-size:.85rem;}
 .brand{display:flex;align-items:center;gap:8px;font-weight:800;color:var(--soft);}
@@ -42,7 +42,7 @@ body{background:radial-gradient(1200px 600px at 50% -10%,#0a1630 0%,#0b0c10 55%,
 .hero p{margin:0;font-size:.92rem;opacity:.92;}
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px 18px;margin-bottom:16px;box-shadow:0 12px 32px rgba(0,0,0,.45);}
 h2{font-size:1.15rem;margin:0 0 10px;color:#f8fafc;}
-p,li{font-size:.94rem;color:#d1d5db;}
+p,li{font-size:16px;line-height:1.9;color:#d1d5db;}
 ul{padding-left:20px;margin:8px 0;}
 .tip{border-left:3px solid var(--a1);background:rgba(59,130,246,.10);border-radius:8px;padding:10px 14px;font-size:.88rem;color:#d6e6ff;margin:12px 0;}
 .tbl-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:8px 0 4px;border-radius:12px;}
@@ -65,6 +65,8 @@ table.food .shop{color:#f8fafc;font-weight:800;white-space:nowrap;}
 .foot a.soft-link{color:var(--muted);font-weight:400;}
 .foot{margin-top:26px;text-align:center;font-size:.78rem;color:var(--muted);}
 .foot a{color:var(--soft);text-decoration:none;}
+/* ★ 2026-12-10 寬幅雜誌版型：桌面解除表格最小寬度，消除橫向拉桿；窄螢幕仍保留 min-width 以維持可橫向捲動的完整欄位。 */
+@media (min-width:1024px){table.food{min-width:0 !important;font-size:.88rem;}.tbl-wrap{overflow-x:visible;}}
 </style>
 </head>
 <body>
@@ -78,6 +80,9 @@ table.food .shop{color:#f8fafc;font-weight:800;white-space:nowrap;}
     <h1>📖 台中備考自習空間實測避坑表｜可久坐整天的圖書館自習室與 K 書中心</h1>
     <p>備考像在跑一場沒有終點的迴圈，真正需要的不是「漂亮的咖啡廳」，而是一個能坐整天、有插座、安靜到聽見自己呼吸的定點。</p>
   </div>
+
+  <!-- ⭐ 本機口袋收藏（local_profile_hub.js 接管：零登入、零 Supabase 名額） -->
+  <button class="cb-pocket-btn" type="button" data-cb-pocket="taichung-study-space-guide" data-cb-cname="📖 考試上岸／自由接案備考圈" data-cb-color="#3b82f6" data-cb-title="台中備考自習空間實測避坑表｜可久坐整天的圖書館自習室與 K 書中心">⭐ 收藏進我的口袋主控台</button>
 
   <div class="card">
     <h2>你是不是也這樣？</h2>
@@ -139,8 +144,7 @@ table.food .shop{color:#f8fafc;font-weight:800;white-space:nowrap;}
     </div>
     <div class="tip">⚠️ 避雷提醒：市立圖書館分館<strong>週一及國定假日多休館</strong>（國資圖 B1 自修室為例外，週一有開）；K 書中心<strong>樓層、收費與包月規則請以官方公告為準</strong>；熱門自習室考前一位難求，建議先線上預約或提早到場。</div>
   </div>
-
-  <div class="card">
+<div class="card">
     <h2>5 處實測筆記：備考人秒懂的圈內密語</h2>
 
     <div class="shop-card">
@@ -200,5 +204,6 @@ table.food .shop{color:#f8fafc;font-weight:800;white-space:nowrap;}
   </div>
 </div>
 <script src="../guide_feedback.js?v=20261208_2"></script>
+<script src="../local_profile_hub.js?v=20261210_1"></script>
 </body>
 </html>

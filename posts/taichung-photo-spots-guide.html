@@ -33,7 +33,7 @@
 *{box-sizing:border-box;}
 html,body{margin:0;padding:0;}
 body{background:radial-gradient(1200px 600px at 50% -10%,#1e0a2e 0%,#0b0c10 55%,#050608 100%) fixed;color:var(--text);font-family:'PingFang TC','Microsoft JhengHei','Malgun Gothic',sans-serif;line-height:1.75;}
-.wrap{max-width:760px;margin:0 auto;padding:28px 18px 80px;}
+.wrap{max-width:980px;margin:0 auto;padding:32px 22px 90px;}
 .nav{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:20px;}
 .nav a{color:var(--muted);text-decoration:none;font-size:.85rem;}
 .brand{display:flex;align-items:center;gap:8px;font-weight:800;color:var(--soft);}
@@ -42,7 +42,7 @@ body{background:radial-gradient(1200px 600px at 50% -10%,#1e0a2e 0%,#0b0c10 55%,
 .hero p{margin:0;font-size:.92rem;opacity:.92;}
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px 18px;margin-bottom:16px;box-shadow:0 12px 32px rgba(0,0,0,.45);}
 h2{font-size:1.15rem;margin:0 0 10px;color:#f8fafc;}
-p,li{font-size:.94rem;color:#d1d5db;}
+p,li{font-size:16px;line-height:1.9;color:#d1d5db;}
 ul{padding-left:20px;margin:8px 0;}
 .tip{border-left:3px solid var(--a1);background:rgba(168,85,247,.10);border-radius:8px;padding:10px 14px;font-size:.88rem;color:#efd9ff;margin:12px 0;}
 .tbl-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:8px 0 4px;border-radius:12px;}
@@ -65,6 +65,8 @@ table.food .shop{color:#f8fafc;font-weight:800;white-space:nowrap;}
 .foot a.soft-link{color:var(--muted);font-weight:400;}
 .foot{margin-top:26px;text-align:center;font-size:.78rem;color:var(--muted);}
 .foot a{color:var(--soft);text-decoration:none;}
+/* ★ 2026-12-10 寬幅雜誌版型：桌面解除表格最小寬度，消除橫向拉桿；窄螢幕仍保留 min-width 以維持可橫向捲動的完整欄位。 */
+@media (min-width:1024px){table.food{min-width:0 !important;font-size:.88rem;}.tbl-wrap{overflow-x:visible;}}
 </style>
 </head>
 <body>
@@ -78,6 +80,9 @@ table.food .shop{color:#f8fafc;font-weight:800;white-space:nowrap;}
     <h1>📷 台中免門票街拍夜景機位實測指南｜光影絕佳、可安心架腳架的 5 個點</h1>
     <p>黃昏時分，你需要的不是熱門打卡點，而是一個「不用擔心被保全驅趕、三腳架能放心架起、光線剛好」的地方。</p>
   </div>
+
+  <!-- ⭐ 本機口袋收藏（local_profile_hub.js 接管：零登入、零 Supabase 名額） -->
+  <button class="cb-pocket-btn" type="button" data-cb-pocket="taichung-photo-spots-guide" data-cb-cname="📷 底片攝影／城市街拍藝術圈" data-cb-color="#a855f7" data-cb-title="台中免門票街拍夜景機位實測指南｜光影絕佳、可安心架腳架的 5 個點">⭐ 收藏進我的口袋主控台</button>
 
   <div class="card">
     <h2>你是不是也這樣？</h2>
@@ -139,8 +144,7 @@ table.food .shop{color:#f8fafc;font-weight:800;white-space:nowrap;}
     </div>
     <div class="tip">⚠️ 避雷提醒：<strong>保護區與漁港作業區禁止進入</strong>；高美濕地嚴禁踩踏植被、無人機須申請；各機位開放時間與器材規範請以現場告示與官方公告為準。</div>
   </div>
-
-  <div class="card">
+<div class="card">
     <h2>5 處實測筆記：攝影人秒懂的圈內密語</h2>
 
     <div class="shop-card">
@@ -200,5 +204,6 @@ table.food .shop{color:#f8fafc;font-weight:800;white-space:nowrap;}
   </div>
 </div>
 <script src="../guide_feedback.js?v=20261208_2"></script>
+<script src="../local_profile_hub.js?v=20261210_1"></script>
 </body>
 </html>

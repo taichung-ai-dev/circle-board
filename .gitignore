@@ -1,0 +1,12 @@
+
+# ── 大型衍生資產與本機產物（不進公開倉庫，2026-12-10）
+video_assets/
+qa_shots/
+qa_report_*.html
+report_*.html
+report_*.pdf
+_make_*.py
+_build_qa_report.py
+youtube_promo_pack.md
+_check/_ci_step.sh
+_check/_inline.js

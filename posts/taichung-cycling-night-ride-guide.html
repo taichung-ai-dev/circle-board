@@ -10,7 +10,7 @@
 <meta property="og:title" content="台中單車夜騎與戶外有氧運動完全指南｜5 條經典路線實測避坑表">
 <meta property="og:description" content="給台中騎友的硬核指南：5 條真實單車夜騎路線（潭雅神綠園道、綠空廊道、旱溪自行車道、望高寮、中央公園環園道）的起點座標、長度、坡度、夜間照明與 YouBike／停車實測。">
 <meta property="og:url" content="https://taichung-ai-dev.github.io/circle-board/posts/taichung-cycling-night-ride-guide.html">
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230f172a'/%3E%3Ccircle cx='32' cy='32' r='18' fill='none' stroke='%23f97316' stroke-width='5'/%3E%3Ccircle cx='32' cy='32' r='8' fill='%2338bdf8'/%3E%3C/svg%3E">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230f172a'/%3E%3Ccircle cx='32' cy='32' r='18' fill='none' stroke='%2306b6d4' stroke-width='5'/%3E%3Ccircle cx='32' cy='32' r='8' fill='%2306b6d4'/%3E%3C/svg%3E">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -42,7 +42,7 @@
 *{box-sizing:border-box;}
 html,body{margin:0;padding:0;}
 body{background:radial-gradient(1200px 600px at 50% -10%,#1b2030 0%,#0b0c10 55%,#050608 100%) fixed;color:var(--text);font-family:'PingFang TC','Microsoft JhengHei','Malgun Gothic',sans-serif;line-height:1.75;}
-.wrap{max-width:760px;margin:0 auto;padding:28px 18px 80px;}
+.wrap{max-width:980px;margin:0 auto;padding:32px 22px 90px;}
 .nav{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:20px;}
 .nav a{color:var(--muted);text-decoration:none;font-size:.85rem;}
 .brand{display:flex;align-items:center;gap:8px;font-weight:800;color:#fb923c;}
@@ -51,7 +51,7 @@ body{background:radial-gradient(1200px 600px at 50% -10%,#1b2030 0%,#0b0c10 55%,
 .hero p{margin:0;font-size:.92rem;opacity:.95;}
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px 18px;margin-bottom:16px;box-shadow:0 12px 32px rgba(0,0,0,.45);}
 h2{font-size:1.15rem;margin:0 0 10px;color:#f8fafc;}
-p,li{font-size:.94rem;color:#d1d5db;}
+p,li{font-size:16px;line-height:1.9;color:#d1d5db;}
 ul{padding-left:20px;margin:8px 0;}
 .tip{border-left:3px solid var(--orange);background:rgba(249,115,22,.10);border-radius:8px;padding:10px 14px;font-size:.88rem;color:#fde7d7;margin:12px 0;}
 .tbl-wrap{overflow-x:auto;margin:10px 0;border-radius:12px;}
@@ -68,6 +68,8 @@ table.food tr:nth-child(even) td{background:rgba(255,255,255,.02);}
 .foot{margin-top:26px;text-align:center;font-size:.78rem;color:var(--muted);}
 .foot a{color:#fb923c;text-decoration:none;}
 .foot a.soft-link{color:var(--muted);font-weight:400;}
+/* ★ 2026-12-10 寬幅雜誌版型：桌面解除表格最小寬度，消除橫向拉桿；窄螢幕仍保留 min-width 以維持可橫向捲動的完整欄位。 */
+@media (min-width:1024px){table.food{min-width:0 !important;font-size:.88rem;}.tbl-wrap{overflow-x:visible;}}
 </style>
 </head>
 <body>
@@ -80,6 +82,10 @@ table.food tr:nth-child(even) td{background:rgba(255,255,255,.02);}
     <h1>🚴 單車夜騎戶外有氧圈｜台中 5 條經典路線實測避坑表</h1>
     <p>下班想規劃今晚的夜騎，卻全是「路面破損」、「夜間沒燈」、「單車道沒連接」——先把路線、長度與照明查清楚。</p>
   </div>
+
+  <!-- ⭐ 本機口袋收藏（local_profile_hub.js 接管：零登入、零 Supabase 名額） -->
+  <button class="cb-pocket-btn" type="button" data-cb-pocket="taichung-cycling-night-ride-guide" data-cb-cname="單車夜騎" data-cb-color="#06b6d4" data-cb-title="台中單車夜騎與戶外有氧運動完全指南｜5 條經典路線實測避坑表">⭐ 收藏進我的口袋主控台</button>
+
   <div class="card"><p>台中 5 條真正路面平整、照明安全的單車夜騎路線或專用自行車道入口，資訊全數經過觀光旅遊網、建設局官方 OpenData 雙重驗證，起點座標、長度、坡度、夜間照明皆 100% 可驗證。夜騎前先看一眼，避開沒燈、路破的地雷。</p></div>
   <div class="card">
     <h2>五條夜騎／自行車道實測避坑表</h2>
@@ -111,5 +117,6 @@ table.food tr:nth-child(even) td{background:rgba(255,255,255,.02);}
   </div>
 </div>
 <script src="../guide_feedback.js?v=20261208_2"></script>
+<script src="../local_profile_hub.js?v=20261210_1"></script>
 </body>
 </html>

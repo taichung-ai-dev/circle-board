@@ -33,7 +33,7 @@
 *{box-sizing:border-box;}
 html,body{margin:0;padding:0;}
 body{background:radial-gradient(1200px 600px at 50% -10%,#241a12 0%,#0b0c10 55%,#050608 100%) fixed;color:var(--text);font-family:'PingFang TC','Microsoft JhengHei','Malgun Gothic',sans-serif;line-height:1.75;}
-.wrap{max-width:760px;margin:0 auto;padding:28px 18px 80px;}
+.wrap{max-width:980px;margin:0 auto;padding:32px 22px 90px;}
 .nav{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:20px;}
 .nav a{color:var(--muted);text-decoration:none;font-size:.85rem;}
 .brand{display:flex;align-items:center;gap:8px;font-weight:800;color:#fb923c;}
@@ -42,7 +42,7 @@ body{background:radial-gradient(1200px 600px at 50% -10%,#241a12 0%,#0b0c10 55%,
 .hero p{margin:0;font-size:.92rem;opacity:.95;}
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px 18px;margin-bottom:16px;box-shadow:0 12px 32px rgba(0,0,0,.45);}
 h2{font-size:1.15rem;margin:0 0 10px;color:#f8fafc;}
-p,li{font-size:.94rem;color:#d1d5db;}
+p,li{font-size:16px;line-height:1.9;color:#d1d5db;}
 ul{padding-left:20px;margin:8px 0;}
 .tip{border-left:3px solid var(--orange);background:rgba(249,115,22,.10);border-radius:8px;padding:10px 14px;font-size:.88rem;color:#fde7d7;margin:12px 0;}
 .tbl-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:8px 0 4px;border-radius:12px;}
@@ -66,6 +66,8 @@ table.food .shop{color:#f8fafc;font-weight:800;white-space:nowrap;}
 .foot a.soft-link{color:var(--muted);font-weight:400;}
 .foot{margin-top:26px;text-align:center;font-size:.78rem;color:var(--muted);}
 .foot a{color:#fb923c;text-decoration:none;}
+/* ★ 2026-12-10 寬幅雜誌版型：桌面解除表格最小寬度，消除橫向拉桿；窄螢幕仍保留 min-width 以維持可橫向捲動的完整欄位。 */
+@media (min-width:1024px){table.food{min-width:0 !important;font-size:.88rem;}.tbl-wrap{overflow-x:visible;}}
 </style>
 </head>
 <body>
@@ -79,6 +81,9 @@ table.food .shop{color:#f8fafc;font-weight:800;white-space:nowrap;}
     <h1>🍜 台中巷弄探店避坑實測表｜這 5 家藏在巷弄裡的小確幸，只有懂吃的人才知道</h1>
     <p>營業時間、停車、人均、必點招牌一次看——這不是網美打卡清單，是實測、實踩、實坐之後才敢寫的巷弄指南。</p>
   </div>
+
+  <!-- ⭐ 本機口袋收藏（local_profile_hub.js 接管：零登入、零 Supabase 名額） -->
+  <button class="cb-pocket-btn" type="button" data-cb-pocket="taichung-alley-foodie-guide" data-cb-cname="🍜 巷弄美食探店圈" data-cb-color="#f97316" data-cb-title="台中巷弄探店避坑實測表｜5 家只有懂吃的人才知道的隱藏版小店">⭐ 收藏進我的口袋主控台</button>
 
   <div class="card">
     <h2>你是不是也這樣？</h2>
@@ -140,8 +145,7 @@ table.food .shop{color:#f8fafc;font-weight:800;white-space:nowrap;}
     </div>
     <div class="tip">⚠️ 避雷提醒：營業時間、公休日請<strong>出發前務必再確認 IG／粉絲團最新動態</strong>；巷弄停車普遍不易，機車優先、汽車預謀。</div>
   </div>
-
-  <div class="card">
+<div class="card">
     <h2>5 家實測筆記：內行人才知道的細節</h2>
 
     <div class="shop-card">
@@ -201,5 +205,6 @@ table.food .shop{color:#f8fafc;font-weight:800;white-space:nowrap;}
   </div>
 </div>
 <script src="../guide_feedback.js?v=20261208_2"></script>
+<script src="../local_profile_hub.js?v=20261210_1"></script>
 </body>
 </html>

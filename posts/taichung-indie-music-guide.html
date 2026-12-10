@@ -10,7 +10,7 @@
 <meta property="og:title" content="台中獨立音樂現場完全指南｜5 處 Live House／練團室實測避坑表">
 <meta property="og:description" content="給台中音樂人的硬核指南：5 處真實 Live House 與練團室（Legacy Taichung、迴響、浮現、大鼻子、補給站）的門牌、時段、收費、音響與停車實測，每處附官方來源 URL。">
 <meta property="og:url" content="https://taichung-ai-dev.github.io/circle-board/posts/taichung-indie-music-guide.html">
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230f172a'/%3E%3Ccircle cx='32' cy='32' r='18' fill='none' stroke='%23f97316' stroke-width='5'/%3E%3Ccircle cx='32' cy='32' r='8' fill='%2338bdf8'/%3E%3C/svg%3E">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230f172a'/%3E%3Ccircle cx='32' cy='32' r='18' fill='none' stroke='%238b5cf6' stroke-width='5'/%3E%3Ccircle cx='32' cy='32' r='8' fill='%238b5cf6'/%3E%3C/svg%3E">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -42,7 +42,7 @@
 *{box-sizing:border-box;}
 html,body{margin:0;padding:0;}
 body{background:radial-gradient(1200px 600px at 50% -10%,#1b2030 0%,#0b0c10 55%,#050608 100%) fixed;color:var(--text);font-family:'PingFang TC','Microsoft JhengHei','Malgun Gothic',sans-serif;line-height:1.75;}
-.wrap{max-width:760px;margin:0 auto;padding:28px 18px 80px;}
+.wrap{max-width:980px;margin:0 auto;padding:32px 22px 90px;}
 .nav{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:20px;}
 .nav a{color:var(--muted);text-decoration:none;font-size:.85rem;}
 .brand{display:flex;align-items:center;gap:8px;font-weight:800;color:#fb923c;}
@@ -51,7 +51,7 @@ body{background:radial-gradient(1200px 600px at 50% -10%,#1b2030 0%,#0b0c10 55%,
 .hero p{margin:0;font-size:.92rem;opacity:.95;}
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px 18px;margin-bottom:16px;box-shadow:0 12px 32px rgba(0,0,0,.45);}
 h2{font-size:1.15rem;margin:0 0 10px;color:#f8fafc;}
-p,li{font-size:.94rem;color:#d1d5db;}
+p,li{font-size:16px;line-height:1.9;color:#d1d5db;}
 ul{padding-left:20px;margin:8px 0;}
 .tip{border-left:3px solid var(--orange);background:rgba(249,115,22,.10);border-radius:8px;padding:10px 14px;font-size:.88rem;color:#fde7d7;margin:12px 0;}
 .tbl-wrap{overflow-x:auto;margin:10px 0;border-radius:12px;}
@@ -68,6 +68,8 @@ table.food tr:nth-child(even) td{background:rgba(255,255,255,.02);}
 .foot{margin-top:26px;text-align:center;font-size:.78rem;color:var(--muted);}
 .foot a{color:#fb923c;text-decoration:none;}
 .foot a.soft-link{color:var(--muted);font-weight:400;}
+/* ★ 2026-12-10 寬幅雜誌版型：桌面解除表格最小寬度，消除橫向拉桿；窄螢幕仍保留 min-width 以維持可橫向捲動的完整欄位。 */
+@media (min-width:1024px){table.food{min-width:0 !important;font-size:.88rem;}.tbl-wrap{overflow-x:visible;}}
 </style>
 </head>
 <body>
@@ -80,6 +82,10 @@ table.food tr:nth-child(even) td{background:rgba(255,255,255,.02);}
     <h1>🎵 獨立音樂圈｜台中 5 處 Live House／練團室實測避坑表</h1>
     <p>抱起吉他想找場次，卻發現「全完售完」、「只限 18 歲」、「音響爛到聽不清自己的聲音」——先把地點、收費與時段查清楚。</p>
   </div>
+
+  <!-- ⭐ 本機口袋收藏（local_profile_hub.js 接管：零登入、零 Supabase 名額） -->
+  <button class="cb-pocket-btn" type="button" data-cb-pocket="taichung-indie-music-guide" data-cb-cname="獨立音樂" data-cb-color="#8b5cf6" data-cb-title="台中獨立音樂現場完全指南｜5 處 Live House／練團室實測避坑表">⭐ 收藏進我的口袋主控台</button>
+
   <div class="card"><p>台中 5 處真正能現場開唱、能租練團室的場所，資訊全數經過 Legacy 官網、文化局立案演藝系統、樂器行官網雙重驗證，門牌、時段、收費皆 100% 可驗證。下表按「展演」與「練團」分類，拈出你最需要的那一列。</p></div>
   <div class="card">
     <h2>五處 Live House／練團室實測避坑表</h2>
@@ -111,5 +117,6 @@ table.food tr:nth-child(even) td{background:rgba(255,255,255,.02);}
   </div>
 </div>
 <script src="../guide_feedback.js?v=20261208_2"></script>
+<script src="../local_profile_hub.js?v=20261210_1"></script>
 </body>
 </html>

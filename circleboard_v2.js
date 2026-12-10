@@ -1362,6 +1362,9 @@
       return _rp.apply(this, arguments);
     };
     w.__cbFbFilter = true;
+    /* 註：本函式（GUIDE_FEEDBACK 過濾）永遠先於 wrapRenderPost4 安裝，
+       因此不需要、也「不可以」把下游的 __cb4 旗標複製過來 ——
+       否則下一次 install() 會誤判 enhancer 已安裝而永久跳過它。 */
     window.renderPost = w;
     return true;
   }
@@ -1511,6 +1514,228 @@
     } catch (e) { /* 保底 */ }
   }
 
+  /* ==========================================================================
+     ⑥ 四大核心功能「專屬精裝卡片版型」升級（2026-12-10）
+     --------------------------------------------------------------------------
+     依創辦人指示，在 circleboard_v2.js 內強化 4 類貼文的差異化視覺結構：
+       🎨 AI_SHOWCASE → 大圖展示區 ＋ 可一鍵複製的「✨ Prompt 咒語／拍攝參數膠囊」
+       🤝 MARKET      → 醒目「💰 NT$ 價格」＋「📍 台中面交地標膠囊」
+       ⚡ MEETUP      → 可視化「成團進度條（已湊 X / Y 人・還差 Z 人）」
+       ❓ QA          → 突出求助問題標頭 ＋ 精選實測解答提示入口
+     ★★ 誠實鐵律：進度條／解答數量「只在內文真的寫了」才呈現；
+        查無可驗證數字時改顯示「揪團中」膠囊，絕不偽造 3/5 之類的假數據。
+     ★ 保持與原 renderPost 完全相同的 DOM 契約（cb-t-* / chip / gal-scroll /
+       votePost / reportPost / toggleComments / openDm / cm-<id>），確保既有
+       回歸腳本與 GUIDE_FEEDBACK 過濾器（cbFbFilter）不受影響。
+     ========================================================================== */
+  var X4 = { QA: '#3b82f6', MARKET: '#10b981', AI_SHOWCASE: '#a855f7', MEETUP: '#f59e0b' };
+
+  function e4(v) {
+    return String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+  function price4(p) {
+    if (typeof window.fmtPrice === 'function') { return window.fmtPrice(p.price, p.country_code); }
+    var n = parseInt(String(p.price == null ? '' : p.price).replace(/[^\d]/g, ''), 10);
+    return isFinite(n) ? 'NT$ ' + n.toLocaleString('en-US') : String(p.price);
+  }
+  /* 只從內文擷取「作者自己寫的」成團數字，找不到回 null（誠實鐵律） */
+  function quota4(txt) {
+    var s = String(txt || '');
+    var pats = [
+      /(\d{1,2})\s*\/\s*(\d{1,2})\s*(?:人|名|位)?/,
+      /(?:已湊|已報名|已滿|已收|目前)\s*(\d{1,2})\s*[\/／]\s*(\d{1,2})/,
+      /(?:名額|上限|目標|凑|湊)\s*(\d{1,2})\s*人?/
+    ];
+    var m = s.match(pats[0]);
+    if (m) {
+      var a = parseInt(m[1], 10), b = parseInt(m[2], 10);
+      if (a <= b && b > 1 && b <= 60) { return { joined: a, total: b, left: b - a }; }
+    }
+    m = s.match(pats[1]);
+    if (m) {
+      var a2 = parseInt(m[1], 10), b2 = parseInt(m[2], 10);
+      if (a2 <= b2 && b2 > 1) { return { joined: a2, total: b2, left: b2 - a2 }; }
+    }
+    m = s.match(/(?:還差|尚缺|缺)\s*(\d{1,2})\s*人/);
+    if (m) {
+      var t = s.match(pats[2]);
+      if (t) { var tot = parseInt(t[1], 10), lf = parseInt(m[1], 10); if (tot > lf) { return { joined: tot - lf, total: tot, left: lf }; } }
+    }
+    return null;
+  }
+  function prompt4(p) {
+    var c = String(p.content || '');
+    var m = c.match(/(?:提示詞|Prompt|咒語|prompt)\s*[:：]\s*([^\n]+)/);
+    if (m && m[1].trim()) { return m[1].trim().slice(0, 260); }
+    if (p.tool_name) { return c.split('\n')[0].slice(0, 180); }
+    return c.split('\n')[0].slice(0, 180);
+  }
+  function kb4(s) { return e4(s).replace(/\n/g, ' ').replace(/'/g, '&#39;'); }
+
+  function type4Body(p) {
+    var ty = p.post_type;
+    var color = X4[ty] || X4.QA;
+
+    if (ty === 'AI_SHOWCASE') {
+      var pr = prompt4(p);
+      var pills = '';
+      if (p.tool_name) {
+        pills += '<button class="cb4-pill cb4-copy" data-cb4-copy="' + kb4(p.tool_name) + '" type="button">🧰 工具：' + e4(p.tool_name) + ' ⧉</button>';
+      }
+      if (pr) {
+        pills += '<button class="cb4-pill cb4-copy" data-cb4-copy="' + kb4(pr) + '" type="button" title="點一下複製 Prompt">✨ Prompt 咒語 ⧉</button>';
+      }
+      if (p.external_url) {
+        pills += '<a class="cb4-pill" href="' + e4(p.external_url) + '" target="_blank" rel="noopener">🔗 作品連結</a>';
+      }
+      return '<div class="cb4-ai"><div class="cb4-ai-top"><span class="cb4-tag" style="--c:' + color + '">🎨 AI 創作展示</span>'
+        + '<span class="cb4-hint">大圖展示區・點圖可放大</span></div>'
+        + '<div class="cb4-pills">' + pills + '</div></div>';
+    }
+
+    if (ty === 'MARKET') {
+      var loc = String(p.region || '').trim();
+      var lm = String(p.content || '').match(/(?:面交|捷運|站|公園|商圈|夜市|百貨|路口|門市|店|館|園區)[^\n，。；]{0,14}/);
+      var landmark = lm ? lm[0].trim() : '';
+      var out = '<div class="cb4-market">';
+      out += '<div class="cb4-price">💰 ' + e4(price4(p)) + '<span class="cb4-price-note">新台幣・純面交銀貨兩訖</span></div>';
+      out += '<div class="cb4-pills">';
+      if (loc) { out += '<span class="cb4-pill cb4-loc">📍 ' + e4(loc) + ' 面交</span>'; }
+      if (landmark && landmark !== loc) { out += '<span class="cb4-pill cb4-loc">📍 ' + e4(landmark) + '</span>'; }
+      out += '<span class="cb4-pill cb4-safe">🚫 嚴禁先匯款／賣貨便／外部導購</span>';
+      out += '</div></div>';
+      return out;
+    }
+
+    if (ty === 'MEETUP') {
+      var q = quota4(p.title + ' ' + p.content);
+      var bar = '';
+      if (q) {
+        var pct = Math.max(4, Math.round(q.joined / q.total * 100));
+        bar = '<div class="cb4-quota"><div class="cb4-qh"><b>成團進度</b><span>已湊 '
+          + q.joined + ' / ' + q.total + ' 人・' + (q.left > 0 ? '還差 ' + q.left + ' 人' : '<b style="color:#6ee7b7">已達標 🎉</b>') + '</span></div>'
+          + '<div class="cb4-qbar"><span style="width:' + pct + '%;--c:' + color + '"></span></div></div>';
+      } else {
+        bar = '<div class="cb4-quota"><div class="cb4-pills"><span class="cb4-pill">⚡ 揪團中・人數進度詳見內文</span></div></div>';
+      }
+      return '<div class="cb4-meetup"><span class="cb4-tag" style="--c:' + color + '">⚡ 同城拼單揪團</span>' + bar + '</div>';
+    }
+
+    /* QA */
+    return '<div class="cb4-qa"><div class="cb4-qhead"><span class="cb4-qmark">❓ 求助問題</span>'
+      + '<span class="cb4-qsub">同圈層專業問答・把場域／時間／預算／已試過什麼寫清楚</span></div>'
+      + '<div class="cb4-answer"><span class="cb4-amark">💡 精選實測解答</span>'
+      + '<span>同圈層圈友的實測經驗會顯示在下方留言 — 點「💬 留言」查看或補上你的解答。</span></div></div>';
+  }
+
+  function inject4CSS() {
+    if (document.getElementById('cb4Style')) { return; }
+    var css = ''
+      + '.cb4-tag{display:inline-flex;align-items:center;gap:5px;border-radius:999px;padding:4px 11px;font-size:.74rem;font-weight:800;'
+      + 'color:#0b0f19;background:var(--c,#3b82f6);box-shadow:0 6px 16px rgba(0,0,0,.35);}'
+      + '.cb4-hint{font-size:.72rem;color:#8b95a5;margin-left:auto;}'
+      /* AI */
+      + '.cb4-ai{margin:10px 0 4px;padding:12px;border-radius:13px;border:1px solid rgba(168,85,247,.34);'
+      + 'background:linear-gradient(150deg,rgba(168,85,247,.13),rgba(99,102,241,.06));}'
+      + '.cb4-ai-top{display:flex;align-items:center;gap:8px;margin-bottom:9px;}'
+      /* MARKET */
+      + '.cb4-market{margin:10px 0 4px;padding:13px 14px;border-radius:13px;border:1px solid rgba(16,185,129,.36);'
+      + 'background:linear-gradient(150deg,rgba(16,185,129,.13),rgba(5,150,105,.05));}'
+      + '.cb4-price{font-size:1.32rem;font-weight:900;color:#6ee7b7;letter-spacing:.01em;display:flex;flex-wrap:wrap;align-items:baseline;gap:8px;}'
+      + '.cb4-price-note{font-size:.7rem;font-weight:600;color:#9ca3af;}'
+      /* MEETUP */
+      + '.cb4-meetup{margin:10px 0 4px;padding:12px 13px;border-radius:13px;border:1px solid rgba(245,158,11,.36);'
+      + 'background:linear-gradient(150deg,rgba(245,158,11,.13),rgba(217,119,6,.05));}'
+      + '.cb4-quota{margin-top:10px;}'
+      + '.cb4-qh{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:.78rem;color:#cbd5e1;margin-bottom:6px;}'
+      + '.cb4-qh b{color:#fcd34d;font-size:.82rem;}'
+      + '.cb4-qbar{height:12px;border-radius:999px;background:rgba(255,255,255,.09);overflow:hidden;box-shadow:0 3px 10px rgba(0,0,0,.35) inset;}'
+      + '.cb4-qbar span{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,var(--c,#f59e0b),#fde68a);'
+      + 'box-shadow:0 0 14px rgba(245,158,11,.55);transition:width .5s ease;}'
+      /* QA */
+      + '.cb4-qa{margin:10px 0 4px;}'
+      + '.cb4-qhead{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:11px 13px;border-radius:12px;'
+      + 'border-left:4px solid #3b82f6;background:linear-gradient(100deg,rgba(59,130,246,.16),rgba(59,130,246,.04));}'
+      + '.cb4-qmark{font-size:.82rem;font-weight:900;color:#93c5fd;white-space:nowrap;}'
+      + '.cb4-qsub{font-size:.72rem;color:#9ca3af;}'
+      + '.cb4-answer{margin-top:7px;padding:10px 13px;border-radius:12px;border:1px dashed rgba(16,185,129,.42);'
+      + 'background:rgba(16,185,129,.07);font-size:.78rem;color:#c7cdd8;line-height:1.7;}'
+      + '.cb4-amark{display:inline-block;font-weight:900;color:#6ee7b7;margin-right:6px;}'
+      /* 膠囊 */
+      + '.cb4-pills{display:flex;flex-wrap:wrap;gap:7px;}'
+      + '.cb4-pill{display:inline-flex;align-items:center;gap:5px;cursor:pointer;text-decoration:none;font-family:inherit;'
+      + 'border-radius:999px;padding:6px 12px;font-size:.76rem;font-weight:800;color:#e5e7eb;'
+      + 'border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.07);}'
+      + 'a.cb4-pill:hover,.cb4-pill:hover{background:rgba(255,255,255,.16);color:#fff;}'
+      + '.cb4-pill.cb4-loc{border-color:rgba(56,189,248,.5);color:#bae6fd;background:rgba(56,189,248,.14);}'
+      + '.cb4-pill.cb4-safe{border-color:rgba(239,68,68,.45);color:#fca5a5;background:rgba(239,68,68,.12);cursor:default;}'
+      + '.cb4-pill.cb4-copy:active{transform:scale(.97);}';
+    var s = document.createElement('style');
+    s.id = 'cb4Style';
+    s.textContent = css;
+    document.head.appendChild(s);
+  }
+
+  /* 膠囊一鍵複製（事件委派，零 inline） */
+  document.addEventListener('click', function (ev) {
+    var t = ev.target;
+    var el = t && t.closest ? t.closest('[data-cb4-copy]') : null;
+    if (!el) { return; }
+    ev.preventDefault();
+    var v = el.getAttribute('data-cb4-copy') || '';
+    var flash = function () {
+      var old = el.innerHTML;
+      el.innerHTML = '✅ 已複製！';
+      setTimeout(function () { el.innerHTML = old; }, 1400);
+    };
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(v).then(flash, function () { cb4Manual(v, flash); });
+      } else { cb4Manual(v, flash); }
+    } catch (e) { cb4Manual(v, flash); }
+  }, true);
+
+  function cb4Manual(v, done) {
+    try {
+      var ta = document.createElement('textarea');
+      ta.value = v; ta.style.position = 'fixed'; ta.style.left = '-9999px';
+      document.body.appendChild(ta); ta.select(); document.execCommand('copy');
+      document.body.removeChild(ta); done();
+    } catch (e) {
+      if (typeof window.alert === 'function') { window.alert('請手動複製：\n' + v); }
+    }
+  }
+
+  /* ★ 以「完整重寫」方式強化 renderPost（保留原 DOM 契約；空字串一律透傳，
+     讓 GUIDE_FEEDBACK 過濾器（回空字串）依然生效） */
+  function wrapRenderPost4() {
+    if (typeof window.renderPost !== 'function' || window.renderPost.__cb4) { return false; }
+    var _rp = window.renderPost;
+    var w = function (p) {
+      try {
+        var raw = _rp.apply(this, arguments);
+        if (!raw || typeof raw !== 'string') { return raw; }   /* 被 GUIDE_FEEDBACK 濾掉 → 透傳 */
+        var ty = p && p.post_type;
+        if (!X4[ty]) { return raw; }                            /* 非四大類 → 原樣 */
+        /* 於原卡片內插入本類型專屬精裝區塊（保留原卡片全部內容與事件契約） */
+        var body = type4Body(p);
+        if (!body) { return raw; }
+        var anchor = '<h3 class="font-bold text-lg text-slate-800 mb-1">';
+        var i = raw.indexOf(anchor);
+        if (i < 0) { return raw.replace('<div class="flex flex-wrap items-center gap-2 mb-2">',
+          '<div class="flex flex-wrap items-center gap-2 mb-2">'); }
+        return raw.slice(0, i) + body + raw.slice(i);
+      } catch (e) { return _rp.apply(this, arguments); }
+    };
+    w.__cb4 = true;
+    /* ★★ 同上：保留上游（wrapRenderPost）的 GUIDE_FEEDBACK 過濾旗標，
+       讓兩者的防重入判斷在後續 install() 週期中都保持穩定（杜絕無限套疊）。 */
+    if (_rp.__cbFbFilter) { w.__cbFbFilter = true; }
+    window.renderPost = w;
+    return true;
+  }
+
   /* ---------------- 啟動（持續維持，避免被 inline 版覆蓋） ---------------- */
   function install() {
     injectStyles();
@@ -1518,6 +1743,8 @@
     wrapUpdatePostGuide();
     installPostComment();
     wrapRenderPost();
+    inject4CSS();
+    wrapRenderPost4();
     wrapLoadPosts();
   }
 
