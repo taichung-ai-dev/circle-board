@@ -185,6 +185,34 @@ jobs:
           ng index.html "circleboard_v2.js?v=20261209_2" "舊版號已換掉"
           g index.html "signInWithOAuth" "OAuth 登入仍在（未被干涉）"
 
+          echo "---- (7) ★ 上方版面完整保留（創辦人明令：不得拿掉或縮小）----"
+          g index.html 'class="ai-hero' "AI 創作無偏見展示基地 粉紅橫幅容器"
+          g index.html "AI 創作無偏見展示基地" "粉紅橫幅標題文字"
+          g index.html "linear-gradient(135deg, #a78bfa 0%, #f472b6 100%)" "粉紅漸層原色（未被改色）"
+          g index.html 'id="aiPublishBtn"' "「發表我的 AI 作品」按鈕"
+          g index.html 'data-i18n="heroTitle"' "主標題未被移除"
+          g circleboard_v2.js "id = 'cbPromo'" "官方 1 分鐘導覽短片區塊"
+          g soul_quiz.js "soulQuizEntry" "10 秒靈魂測驗入口"
+          ng index.html "ai-hero hidden" "粉紅橫幅不得被隱藏"
+          ng circleboard_v2.js "cbPromo.*display:none" "導覽短片不得被隱藏"
+
+          echo "---- (8) 整頁大視窗（Full-Page View，1080 版心）----"
+          g local_profile_hub.js ".cb-hub-inner{width:100%;max-width:1080px" "主控台 1080px 版心"
+          g local_profile_hub.js "← 返回討論牆" "主控台返回鈕"
+          g local_profile_hub.js ".cb-hub-grid{display:grid" "主控台多欄網格"
+          ng local_profile_hub.js "max-width:560px" "舊 560px 小彈窗已移除"
+          ng local_profile_hub.js ".cb-hub-x{" "舊彈窗關閉鈕樣式已移除"
+          g addon.js ".addon-folio-inner{width:100%;max-width:1080px" "作品集名片 1080px 版心"
+          g addon.js "← 返回討論牆" "作品集名片返回鈕"
+          ng addon.js "max-w-2xl" "作品集舊「置中小彈窗」樣式已移除"
+          ng addon.js "addon-folio-inner max-w-2xl" "作品集內容不得再被限寬為小彈窗"
+          ng addon.js "e.target === modal" "整頁版不得「點背景即關閉」"
+
+          echo "---- (9) 線上示範帖腳本存在（不得含真實憑證）----"
+          if [ -f _publish_demo_posts.py ]; then echo "  ✅ _publish_demo_posts.py"; else echo "::error::示範帖腳本缺失"; fail=1; fi
+          ng _publish_demo_posts.py "eyJ" "腳本不得內嵌 JWT"
+          g _publish_demo_posts.py "S[\"service_role_key\"]" "憑證一律自 .secrets.json 讀取"
+
           exit ${fail}
 
   # ② sitemap.xml 自動對齊與同步

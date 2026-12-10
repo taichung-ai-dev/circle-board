@@ -91,7 +91,7 @@
       modal = document.createElement('div');
       modal.id = 'addonPortfolioModal';
       /* ★ 2026-12-10 依創辦人指示：整頁大視窗（Full-Page View），寬度對齊 1080px 雜誌版心。
-         取消原本置中 max-w-2xl 小彈窗；改為鋪滿主畫面、頂部附「← 返回討論牆」。 */
+         取消原本「置中小彈窗」寫法；改為鋪滿主畫面、頂部附「← 返回討論牆」。 */
       modal.className = 'fixed inset-0 z-[99999] hidden overflow-y-auto';
       modal.style.background = 'radial-gradient(1200px 600px at 50% -10%,#141a26 0%,#0b0c10 55%,#050608 100%)';
       modal.innerHTML = `
