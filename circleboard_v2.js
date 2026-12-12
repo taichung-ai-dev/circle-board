@@ -618,6 +618,77 @@
   /* 日後新增文章：於此陣列追加 { emoji, href, key }，並在 COL_DICT 各語系補上 key/keyd 文案即可。 */
   var COL_ARTICLES = [ { emoji:'🌙', href:'posts/taichung-night-owl-guide.html', key:'t1' }, { emoji:'🍜', href:'posts/taichung-alley-foodie-guide.html', key:'t2' }, { emoji:'💻', href:'posts/taichung-ctsp-tech-guide.html', key:'t3' }, { emoji:'💪', href:'posts/taichung-fitness-protein-guide.html', key:'t4' }, { emoji:'🐾', href:'posts/taichung-pet-emergency-park-guide.html', key:'t5' }, { emoji:'📖', href:'posts/taichung-study-space-guide.html', key:'t6' }, { emoji:'📷', href:'posts/taichung-photo-spots-guide.html', key:'t7' }, { emoji:'👶', href:'posts/taichung-parenting-indoor-guide.html', key:'t8' }, { emoji:'🎵', href:'posts/taichung-indie-music-guide.html', key:'t9' }, { emoji:'🚴', href:'posts/taichung-cycling-night-ride-guide.html', key:'t10' }, { emoji:'🚗', href:'posts/taichung-free-parking-scenic-guide.html', key:'t11' }, { emoji:'🧘', href:'posts/taichung-dropin-yoga-climbing-guide.html', key:'t12' }, { emoji:'🎲', href:'posts/taichung-boardgame-private-cinema-guide.html', key:'t13' }, { emoji:'🏸', href:'posts/taichung-badminton-tennis-court-guide.html', key:'t14' }, { emoji:'📚', href:'posts/taichung-late-night-bookstore-quiet-guide.html', key:'t15' }, { emoji:'🎨', href:'posts/taichung-handmade-workshop-date-guide.html', key:'t16' }, { emoji:'🐕', href:'posts/taichung-pet-friendly-cafe-guide.html', key:'t17' }, { emoji:'🌙', href:'posts/taichung-24h-laundry-car-wash-guide.html', key:'t18' }, { emoji:'🤝', href:'posts/taichung-volunteer-charity-public-welfare-guide.html', key:'t19' } ];
 
+  /* ---- 城市層（?city= / posts_manifest.json）：manifest 為資料來源，引擎此處過濾 ---- */
+  var CITY_KEYS = ['taichung', 'taipei', 'kaohsiung'];
+  var CITY_LABEL = { taichung: '台中', taipei: '台北', kaohsiung: '高雄' };
+  var CITY_EMOJI = { taichung: '🌆', taipei: '🏙', kaohsiung: '🌃' };
+  var cbManifest = null;
+  function getCity() {
+    try {
+      var sp = new URLSearchParams(location.search || '');
+      var c = (sp.get('city') || '').toLowerCase();
+      if (CITY_KEYS.indexOf(c) !== -1) { return c; }
+    } catch (e) {}
+    return 'taichung';
+  }
+  function cityLabel(c) { return CITY_LABEL[c] || '台中'; }
+  function cityEmoji(c) { return CITY_EMOJI[c] || '🌆'; }
+  function metaByHref() {
+    var m = {};
+    COL_ARTICLES.forEach(function (a) { m[a.href] = a; });
+    return m;
+  }
+  function fetchManifest() {
+    return fetch('posts_manifest.json', { cache: 'no-cache' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .catch(function () { return null; });
+  }
+  function articlesFor(city) {
+    var list = null;
+    if (cbManifest && cbManifest.cities && cbManifest.cities[city] &&
+        Array.isArray(cbManifest.cities[city].articles)) {
+      list = cbManifest.cities[city].articles.map(function (a) { return a.href; });
+    }
+    if (!list) {
+      list = (city === 'taichung') ? COL_ARTICLES.map(function (a) { return a.href; }) : [];
+    }
+    var meta = metaByHref();
+    return list.map(function (href) {
+      return meta[href] || { emoji: '📄', href: href, key: null };
+    });
+  }
+  function ensureCityUI() {
+    if (document.getElementById('cbCityCapsule')) { return; }
+    var wrap = document.getElementById('cbColumns');
+    if (!wrap) { return; }
+    var city = getCity();
+    var bar = document.createElement('div');
+    bar.id = 'cbCityCapsule';
+    bar.setAttribute('role', 'tablist');
+    bar.innerHTML =
+      '<span class="cb-city-label">' + cityEmoji(city) + ' 城市</span>' +
+      CITY_KEYS.map(function (c) {
+        return '<a href="?city=' + c + '" data-city="' + c + '" role="tab" ' +
+          (c === city ? 'aria-selected="true"' : 'aria-selected="false"') + '>' +
+          cityEmoji(c) + ' ' + cityLabel(c) + '</a>';
+      }).join('') +
+      '<span id="cbCityBadge" class="cb-city-badge">' + cityEmoji(city) + ' ' + cityLabel(city) + ' 版</span>';
+    wrap.parentNode.insertBefore(bar, wrap);
+    var style = document.createElement('style');
+    style.id = 'cbCityStyle';
+    style.textContent =
+      '.cb-city-capsule{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 12px;}' +
+      '.cb-city-label,.cb-city-badge{font-size:.8rem;color:#9ca3af;font-weight:700;}' +
+      '.cb-city-capsule a{display:inline-block;padding:6px 12px;border-radius:999px;'
+      + 'background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);'
+      + 'color:#cbd5e1;text-decoration:none;font-size:.82rem;font-weight:700;transition:.15s;}' +
+      '.cb-city-capsule a:hover{border-color:rgba(249,115,22,.55);color:#fdba74;}' +
+      '.cb-city-capsule a[aria-selected="true"]{background:rgba(249,115,22,.16);'
+      + 'border-color:rgba(249,115,22,.6);color:#fdba74;}';
+    document.head.appendChild(style);
+    document.title = 'Circle Board · ' + cityLabel(city) + ' | 全球多語分圈生活佈告欄';
+  }
+
   function esc2(s) {
     if (typeof window.esc === 'function') { return window.esc(s); }
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (m) {
@@ -653,17 +724,32 @@
     var wrap = document.getElementById('cbColumns');
     if (!wrap) { return; }
     var lang = colLang();
-    if (!force && wrap.getAttribute('data-lang') === lang) { return; }
-    wrap.setAttribute('data-lang', lang);
+    var city = getCity();
+    var sig = lang + '|' + city;
+    if (!force && wrap.getAttribute('data-lang') === sig) { return; }
+    wrap.setAttribute('data-lang', sig);
+    ensureCityUI();
     var d = COL_DICT[lang] || COL_DICT['zh-TW'];
-    var cards = COL_ARTICLES.map(function (a) {
-      return '<a class="cb-col-card" href="' + esc2(a.href) + '">' +
-        '<span class="cb-col-emoji">' + a.emoji + '</span>' +
-        '<span class="cb-col-main"><b>' + esc2(d[a.key]) + '</b>' +
-        '<span class="cb-col-desc">' + esc2(d[a.key + 'd']) + '</span>' +
-        '<span class="cb-col-go">' + esc2(d.read) + '</span></span>' +
-      '</a>';
-    }).join('');
+    var arts = articlesFor(city);
+    var badgeEl = document.getElementById('cbCityBadge');
+    if (badgeEl) { badgeEl.textContent = cityEmoji(city) + ' ' + cityLabel(city) + ' 版' + (arts.length ? ' · ' + arts.length + ' 篇' : ' · 即將上線'); }
+    var cards = arts.length
+      ? arts.map(function (a) {
+          if (!a.key) {
+            return '<a class="cb-col-card" href="' + esc2(a.href) + '">' +
+              '<span class="cb-col-emoji">' + a.emoji + '</span>' +
+              '<span class="cb-col-main"><b>' + esc2(cityLabel(city) + ' 專欄') + '</b>' +
+              '<span class="cb-col-desc">' + esc2('即將上線') + '</span>' +
+              '<span class="cb-col-go">' + esc2(d.read) + '</span></span></a>';
+          }
+          return '<a class="cb-col-card" href="' + esc2(a.href) + '">' +
+            '<span class="cb-col-emoji">' + a.emoji + '</span>' +
+            '<span class="cb-col-main"><b>' + esc2(d[a.key]) + '</b>' +
+            '<span class="cb-col-desc">' + esc2(d[a.key + 'd']) + '</span>' +
+            '<span class="cb-col-go">' + esc2(d.read) + '</span></span>' +
+          '</a>';
+        }).join('')
+      : '<p class="cb-cols-sub">' + esc2('此城市專欄暫無內容，將陸續上線。') + '</p>';
     wrap.innerHTML =
       '<h3 class="cb-cols-title">' + esc2(d.head) + '</h3>' +
       '<p class="cb-cols-sub">' + esc2(d.sub) + '</p>' +
@@ -692,6 +778,7 @@
     bridge();
     injectStyles();
     buildColumns();
+    fetchManifest().then(function (m) { cbManifest = m; renderColumns(true); });
     var ls = document.getElementById('langSelect');
     if (ls && !ls.__cbColLang) {
       ls.__cbColLang = true;

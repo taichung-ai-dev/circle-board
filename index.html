@@ -377,6 +377,8 @@ async function initAuth(){
     }
 }
 
+function currentCity(){ try{ var sp=new URLSearchParams(location.search||''); var c=(sp.get('city')||'').toLowerCase(); return ['taichung','taipei','kaohsiung'].indexOf(c)!==-1?c:'taichung'; }catch(e){ return 'taichung'; } }
+function cityLabel2(c){ return c==='taipei'?'台北':c==='kaohsiung'?'高雄':c==='taichung'?'台中':(c||'—'); }
 async function submitPost(){
     if(!currentUser) return alert('請先 Google 登入（Lv.1+）才能發文');
     const title = document.getElementById('postTitle').value.trim();
@@ -395,6 +397,7 @@ async function submitPost(){
         region: document.getElementById('regionSelect').value,
         domain_id: document.getElementById('domainSelect').value || null,
         circle_code: currentCircle() || null,
+        city_code: currentCity(),
         post_type: ty,
         title, content,
         price: document.getElementById('postPrice').value.trim() || null,
@@ -403,8 +406,18 @@ async function submitPost(){
         tool_name: document.getElementById('postTool').value.trim() || null,
         upvotes: 0, reports: 0, is_hidden: false
     };
-    const { error } = await sbClient.from('forum_posts').insert(payload);
-    if(error) return alert('發文失敗（資料表可能尚未建立）：' + error.message);
+    const { error: err1 } = await sbClient.from('forum_posts').insert(payload);
+    let droppedCity = false;
+    if(err1 && /city_code|schema cache|pgrst/i.test(err1.message || '')){
+      /* city_code 欄位尚未建立：平滑相容（不帶 city_code 重試）＋提示 */
+      const payloadNoCity = Object.fromEntries(Object.entries(payload).filter(([k]) => k !== 'city_code'));
+      const { error: err2 } = await sbClient.from('forum_posts').insert(payloadNoCity);
+      if(err2) return alert('發文失敗：' + err2.message);
+      droppedCity = true;
+    } else if(err1) {
+      return alert('發文失敗（資料表可能尚未建立）：' + err1.message);
+    }
+    if(droppedCity) alert('⚠ 資料表尚無 city_code 欄位，本篇已發文但未標城市。創辦人請執行：ALTER TABLE forum_posts ADD COLUMN IF NOT EXISTS city_code text;');
     ['postTitle','postContent','postPrice','postImage','postExternal','postTool'].forEach(id => document.getElementById(id).value = '');
     loadPosts();
 }
@@ -469,6 +482,7 @@ function renderPost(p){
         <div class="flex flex-wrap items-center gap-2 mb-2">
             ${typeChip(p.post_type)}
             <span class="chip chip-circle">${esc(circleLabel(p.circle_code))}</span>
+            ${p.city_code ? '<span class="chip">🌆 ' + esc(cityLabel2(p.city_code)) + '</span>' : ''}
             <span class="text-xs text-slate-400">${esc(p.region || '')} · ${esc(p.lang_code || '')}</span>
         </div>
         <h3 class="font-bold text-lg text-slate-800 mb-1">${esc(p.title)}</h3>

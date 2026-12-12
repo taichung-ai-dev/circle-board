@@ -1,0 +1,41 @@
+{
+  "version": "20261211_1",
+  "default_city": "taichung",
+  "cities": {
+    "taichung": {
+      "label": "台中",
+      "path": "",
+      "articles": [
+        {"city": "taichung", "href": "posts/taichung-alley-foodie-guide.html"},
+        {"city": "taichung", "href": "posts/taichung-badminton-tennis-court-guide.html"},
+        {"city": "taichung", "href": "posts/taichung-boardgame-private-cinema-guide.html"},
+        {"city": "taichung", "href": "posts/taichung-ctsp-tech-guide.html"},
+        {"city": "taichung", "href": "posts/taichung-cycling-night-ride-guide.html"},
+        {"city": "taichung", "href": "posts/taichung-dropin-yoga-climbing-guide.html"},
+        {"city": "taichung", "href": "posts/taichung-fitness-protein-guide.html"},
+        {"city": "taichung", "href": "posts/taichung-free-parking-scenic-guide.html"},
+        {"city": "taichung", "href": "posts/taichung-handmade-workshop-date-guide.html"},
+        {"city": "taichung", "href": "posts/taichung-indie-music-guide.html"},
+        {"city": "taichung", "href": "posts/taichung-late-night-bookstore-quiet-guide.html"},
+        {"city": "taichung", "href": "posts/taichung-night-owl-guide.html"},
+        {"city": "taichung", "href": "posts/taichung-parenting-indoor-guide.html"},
+        {"city": "taichung", "href": "posts/taichung-pet-emergency-park-guide.html"},
+        {"city": "taichung", "href": "posts/taichung-photo-spots-guide.html"},
+        {"city": "taichung", "href": "posts/taichung-study-space-guide.html"},
+        {"city": "taichung", "href": "posts/taichung-pet-friendly-cafe-guide.html"},
+        {"city": "taichung", "href": "posts/taichung-24h-laundry-car-wash-guide.html"},
+        {"city": "taichung", "href": "posts/taichung-volunteer-charity-public-welfare-guide.html"}
+      ]
+    },
+    "taipei": {
+      "label": "台北",
+      "path": "taipei",
+      "articles": []
+    },
+    "kaohsiung": {
+      "label": "高雄",
+      "path": "kaohsiung",
+      "articles": []
+    }
+  }
+}
