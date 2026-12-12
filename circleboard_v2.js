@@ -638,6 +638,16 @@
     COL_ARTICLES.forEach(function (a) { m[a.href] = a; });
     return m;
   }
+  function manifestArticlesByHref() {
+    var m = {};
+    if (cbManifest && cbManifest.cities) {
+      Object.keys(cbManifest.cities).forEach(function (c) {
+        var arr = cbManifest.cities[c].articles || [];
+        arr.forEach(function (a) { if (a && a.href) { m[a.href] = a; } });
+      });
+    }
+    return m;
+  }
   function fetchManifest() {
     return fetch('posts_manifest.json', { cache: 'no-cache' })
       .then(function (r) { return r.ok ? r.json() : null; })
@@ -653,7 +663,12 @@
       list = (city === 'taichung') ? COL_ARTICLES.map(function (a) { return a.href; }) : [];
     }
     var meta = metaByHref();
+    var mByHref = manifestArticlesByHref();
     return list.map(function (href) {
+      var man = mByHref[href];
+      if (man && (man.title || man.subtitle)) {
+        return { emoji: man.emoji || '📄', href: href, key: null, title: man.title, subtitle: man.subtitle };
+      }
       return meta[href] || { emoji: '📄', href: href, key: null };
     });
   }
@@ -735,13 +750,20 @@
     if (badgeEl) { badgeEl.textContent = cityEmoji(city) + ' ' + cityLabel(city) + ' 版' + (arts.length ? ' · ' + arts.length + ' 篇' : ' · 即將上線'); }
     var cards = arts.length
       ? arts.map(function (a) {
-          if (!a.key) {
-            return '<a class="cb-col-card" href="' + esc2(a.href) + '">' +
-              '<span class="cb-col-emoji">' + a.emoji + '</span>' +
-              '<span class="cb-col-main"><b>' + esc2(cityLabel(city) + ' 專欄') + '</b>' +
-              '<span class="cb-col-desc">' + esc2('即將上線') + '</span>' +
-              '<span class="cb-col-go">' + esc2(d.read) + '</span></span></a>';
-          }
+        if (a.title) {
+          return '<a class="cb-col-card" href="' + esc2(a.href) + '">' +
+            '<span class="cb-col-emoji">' + (a.emoji || '📄') + '</span>' +
+            '<span class="cb-col-main"><b>' + esc2(a.title) + '</b>' +
+            '<span class="cb-col-desc">' + esc2(a.subtitle || '') + '</span>' +
+            '<span class="cb-col-go">' + esc2(d.read) + '</span></span></a>';
+        }
+        if (!a.key) {
+          return '<a class="cb-col-card" href="' + esc2(a.href) + '">' +
+            '<span class="cb-col-emoji">' + a.emoji + '</span>' +
+            '<span class="cb-col-main"><b>' + esc2(cityLabel(city) + ' 專欄') + '</b>' +
+            '<span class="cb-col-desc">' + esc2('即將上線') + '</span>' +
+            '<span class="cb-col-go">' + esc2(d.read) + '</span></span></a>';
+        }
           return '<a class="cb-col-card" href="' + esc2(a.href) + '">' +
             '<span class="cb-col-emoji">' + a.emoji + '</span>' +
             '<span class="cb-col-main"><b>' + esc2(d[a.key]) + '</b>' +

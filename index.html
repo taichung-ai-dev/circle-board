@@ -605,7 +605,17 @@ function init(){
         onDomainFilterChange();
         document.getElementById('circleSelect').value = c;
     }
-    applyI18n(); renderRegions(); renderDomainFilter(); updateSummary();
+    applyI18n(); renderRegions(); renderDomainFilter();
+    // 由 ?city= 預選城市篩選（台中/台北/高雄 → 對應 region 選項）
+    var cityParam = new URLSearchParams(window.location.search).get('city');
+    var cityRegion = { taichung:'台中市', taipei:'台北市', kaohsiung:'高雄市' };
+    if (cityParam && cityRegion[cityParam]) {
+        var rs = document.getElementById('regionSelect');
+        if (rs && Array.prototype.some.call(rs.options, function (o) { return o.value === cityRegion[cityParam]; })) {
+            rs.value = cityRegion[cityParam];
+        }
+    }
+    updateSummary();
     initAuth(); loadPosts(); loadAds();
 }
 init();
