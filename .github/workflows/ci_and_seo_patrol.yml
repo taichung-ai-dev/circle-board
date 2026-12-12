@@ -287,6 +287,13 @@ jobs:
               loc = BASE + p.replace(os.sep, "/")
               rows.append((loc, git_date(p), "monthly", "0.8"))
 
+          # 城市跳板頁（taipei/、kaohsiung/）不在 posts/ 底下，但必須被收錄。
+          # 少了這段，本 workflow 每次重生 sitemap 都會把它們刪掉（專案站的城市入口就消失）。
+          for city in ("taipei", "kaohsiung"):
+              idx = os.path.join(city, "index.html")
+              if os.path.exists(idx):
+                  rows.append((BASE + city + "/", git_date(idx), "weekly", "0.9"))
+
           lines = ['<?xml version="1.0" encoding="UTF-8"?>',
                    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
           for loc, lastmod, freq, pri in rows:
