@@ -39,7 +39,11 @@
     "kaohsiung": {
       "label": "高雄",
       "path": "kaohsiung",
-      "articles": []
+      "articles": [
+        {"city": "kaohsiung", "href": "posts/kaohsiung-emergency-vet-24h-guide.html", "emoji": "🐾", "title": "高雄毛孩半夜急診救命地圖｜實測 4 家夜間與 24H 動物醫院避雷指南", "subtitle": "給高雄毛孩家長的硬核指南：4 家夜間與 24H 動物醫院（順心、卡布、梅西、聯盟仁武），營業時間、急診掛號截止、門牌、官方來源全數五步核實。"},
+        {"city": "kaohsiung", "href": "posts/kaohsiung-unlimited-time-coffee-socket-guide.html", "emoji": "☕", "title": "高雄深夜咖啡廳不踩雷清單｜4 家營業至凌晨與 24H 實測據點", "subtitle": "給高雄夜貓自由工作者的硬核指南：4 家深夜與 24H 咖啡廳（新銳鼎中、無畏、古德曼、多那之一心），營業時間、插座、Wi-Fi、門牌、官方來源全數五步核實。"},
+        {"city": "kaohsiung", "href": "posts/kaohsiung-parenting-indoor-guide.html", "emoji": "👶", "title": "高雄免費室內／半室內親子放電指南｜3 大公立館舍預約與避雷攻略", "subtitle": "給高雄新手爸媽的硬核指南：3 大免費公立親子館（鳳山親子遊樂園區、三民兒福、前鎮愛群），開放時段、休館日、預約規則、著襪規定、門牌、官方來源全數五步核實。"}
+      ]
     }
   }
 }
