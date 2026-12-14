@@ -1,5 +1,5 @@
 {
-  "version": "20261214_3",
+  "version": "20261214_4",
   "default_city": "taichung",
   "cities": {
     "taichung": {
@@ -61,6 +61,24 @@
         {"city": "taoyuan", "href": "posts/taoyuan-emergency-vet-24h-guide.html", "emoji": "🐾", "title": "桃園毛孩半夜急診救命地圖｜實測 4 家夜間與 24H 動物醫院避雷指南", "subtitle": "給桃園毛孩家長的硬核指南：4 家夜間與 24H 動物醫院（品湛總院、青谷中壢、磨鼻子中壢、元氣三民），營業時間、急診掛號截止、門牌、官方來源全數五步核實。"},
         {"city": "taoyuan", "href": "posts/taoyuan-unlimited-time-coffee-socket-guide.html", "emoji": "☕", "title": "桃園與中壢深夜不限時插座咖啡廳不踩雷清單｜3 家營業至深夜與不限時實測據點", "subtitle": "給桃園與中壢夜貓自由工作者的硬核指南：3 家深夜與不限時咖啡廳（流石咖啡中壢、B咖珈琲中壢、玩逗樹中壢），營業時間、插座、Wi-Fi、門牌、官方來源全數五步核實。"},
         {"city": "taoyuan", "href": "posts/taoyuan-parenting-indoor-guide.html", "emoji": "👶", "title": "桃園免費室內親子放電指南｜3 大公立親子館預約與避雷攻略", "subtitle": "給桃園新手爸媽的硬核指南：3 大免費公立親子館（中壢五權、八德北青、桃園親子館），開放時段、休館日、預約規則、著襪規定、門牌、官方來源全數五步核實。"}
+      ]
+    },
+    "tainan": {
+      "label": "台南",
+      "path": "tainan",
+      "articles": [
+        {"city": "tainan", "href": "posts/tainan-emergency-vet-24h-guide.html", "emoji": "🐾", "title": "台南毛孩半夜急診救命地圖｜實測 4 家夜間與 24H 動物醫院避雷指南", "subtitle": "給台南毛孩家長的硬核指南：4 家夜間與 24H 動物醫院（慈愛總院、全國分院、諾亞、凱旋），營業時間、急診掛號截止、門牌、官方來源全數五步核實。"},
+        {"city": "tainan", "href": "posts/tainan-unlimited-time-coffee-socket-guide.html", "emoji": "☕", "title": "台南不限時插座咖啡廳不踩雷清單｜4 家營業至深夜與不限時實測據點", "subtitle": "給台南夜貓自由工作者的硬核指南：4 家深夜與不限時咖啡廳（深作、THNN LEH、BELONGINN、勝曼公園門市），營業時間、插座、Wi-Fi、門牌、官方來源全數五步核實。"},
+        {"city": "tainan", "href": "posts/tainan-parenting-indoor-guide.html", "emoji": "👶", "title": "台南免費室內親子放電指南｜3 大公立親子悠遊館預約與避雷攻略", "subtitle": "給台南新手爸媽的硬核指南：3 大免費公立親子悠遊館（南瀛新營、歸仁、仁德），開放時段、休館日、預約規則、著襪規定、門牌、官方來源全數五步核實。"}
+      ]
+    },
+    "newtaipei": {
+      "label": "新北",
+      "path": "newtaipei",
+      "articles": [
+        {"city": "newtaipei", "href": "posts/newtaipei-emergency-vet-24h-guide.html", "emoji": "🐾", "title": "新北毛孩半夜急診救命地圖｜實測 4 家夜間與 24H 動物醫院避雷指南", "subtitle": "給新北毛孩家長的硬核指南：4 家夜間與 24H 動物醫院（上弦板橋、中日中和、亞東中和、牧村板橋），營業時間、急診掛號截止、門牌、官方來源全數五步核實。"},
+        {"city": "newtaipei", "href": "posts/newtaipei-unlimited-time-coffee-socket-guide.html", "emoji": "☕", "title": "新北板橋與中永和深夜不限時插座咖啡廳不踩雷清單｜4 家營業至深夜與不限時實測據點", "subtitle": "給新北板橋與中永和夜貓自由工作者的硬核指南：4 家深夜與不限時咖啡廳（棲木板橋、自由溫室永和、咖啡梟永和、點滴二三室板橋），營業時間、插座、Wi-Fi、門牌、官方來源全數五步核實。"},
+        {"city": "newtaipei", "href": "posts/newtaipei-parenting-indoor-guide.html", "emoji": "👶", "title": "新北市免費室內親子放電指南｜4 大公立親子館預約與避雷攻略", "subtitle": "給新北新手爸媽的硬核指南：4 大免費公立親子館（板橋國光、新莊中港、板橋新板、三重重新），開放時段、休館日、預約規則、著襪規定、門牌、官方來源全數五步核實。"}
       ]
     }
   }
