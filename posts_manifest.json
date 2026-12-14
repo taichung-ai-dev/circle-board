@@ -1,5 +1,5 @@
 {
-  "version": "20261211_1",
+  "version": "20261214_2",
   "default_city": "taichung",
   "cities": {
     "taichung": {
@@ -43,6 +43,15 @@
         {"city": "kaohsiung", "href": "posts/kaohsiung-emergency-vet-24h-guide.html", "emoji": "🐾", "title": "高雄毛孩半夜急診救命地圖｜實測 4 家夜間與 24H 動物醫院避雷指南", "subtitle": "給高雄毛孩家長的硬核指南：4 家夜間與 24H 動物醫院（順心、卡布、梅西、聯盟仁武），營業時間、急診掛號截止、門牌、官方來源全數五步核實。"},
         {"city": "kaohsiung", "href": "posts/kaohsiung-unlimited-time-coffee-socket-guide.html", "emoji": "☕", "title": "高雄深夜咖啡廳不踩雷清單｜4 家營業至凌晨與 24H 實測據點", "subtitle": "給高雄夜貓自由工作者的硬核指南：4 家深夜與 24H 咖啡廳（新銳鼎中、無畏、古德曼、多那之一心），營業時間、插座、Wi-Fi、門牌、官方來源全數五步核實。"},
         {"city": "kaohsiung", "href": "posts/kaohsiung-parenting-indoor-guide.html", "emoji": "👶", "title": "高雄免費室內／半室內親子放電指南｜3 大公立館舍預約與避雷攻略", "subtitle": "給高雄新手爸媽的硬核指南：3 大免費公立親子館（鳳山親子遊樂園區、三民兒福、前鎮愛群），開放時段、休館日、預約規則、著襪規定、門牌、官方來源全數五步核實。"}
+      ]
+    },
+    "tainan": {
+      "label": "台南",
+      "path": "tainan",
+      "articles": [
+        {"city": "tainan", "href": "posts/tainan-emergency-vet-24h-guide.html", "emoji": "🐾", "title": "台南毛孩半夜急診救命地圖｜實測 4 家夜間與 24H 動物醫院避雷指南", "subtitle": "給台南毛孩家長的硬核指南：4 家夜間與 24H 動物醫院（慈愛總院、全國分院、諾亞、凱旋），營業時間、急診掛號截止、門牌、官方來源全數五步核實。"},
+        {"city": "tainan", "href": "posts/tainan-unlimited-time-coffee-socket-guide.html", "emoji": "☕", "title": "台南不限時插座咖啡廳不踩雷清單｜4 家營業至深夜與不限時實測據點", "subtitle": "給台南夜貓自由工作者的硬核指南：4 家深夜與不限時咖啡廳（深作、THNN LEH、BELONGINN、勝曼公園門市），營業時間、插座、Wi-Fi、門牌、官方來源全數五步核實。"},
+        {"city": "tainan", "href": "posts/tainan-parenting-indoor-guide.html", "emoji": "👶", "title": "台南免費室內親子放電指南｜3 大公立親子悠遊館預約與避雷攻略", "subtitle": "給台南新手爸媽的硬核指南：3 大免費公立親子悠遊館（南瀛新營、歸仁、仁德），開放時段、休館日、預約規則、著襪規定、門牌、官方來源全數五步核實。"}
       ]
     }
   }
