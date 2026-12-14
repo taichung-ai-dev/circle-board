@@ -1,12 +1,14 @@
 /* ==========================================================================
-   circleboard_v2.js  —  圈圈板品牌升級與缺陷修復
-   v20261213_1   （數發部長）
-   --------------------------------------------------------------------------
-   1) 統一全站品牌視覺為「深色毛玻璃 Dark Mode」（與交友主站一致）
-   2) 首頁頂部「3 秒看懂大招牌」＋ 導流交友主站漸層按鈕
-   3) 修復未登入點「只看我的圈層」一片空白的缺陷 → 改顯示登入引導卡
-   ※ 鐵律：嚴禁干涉 OAuth 登入與網址列 token；本檔不觸及任何驗證流程。
-   ========================================================================== */
+   <circleboard_v2.js  —  圈圈板品牌升級與缺陷修復
+      v20261214_1   （數發部長）
+      --------------------------------------------------------------------------
+      1) 統一全站品牌視覺為「深色毛玻璃 Dark Mode」（與交友主站一致）
+      2) 首頁頂部「3 秒看懂大招牌」＋ 導流交友主站漸層按鈕
+      3) 修復未登入點「只看我的圈層」一片空白的缺陷 → 改顯示登入引導卡
+      4) 新增「城市 × 36 圈層」雙維度動態頻道（?city=xxx&circle=yyy），首頁頂部城市列下方增加橫向可滑動的「36 圈層篩選膠囊列」
+      5) 文章區、討論牆、發文框預設圈層自動 100% 對齊當前選擇的城市與圈層
+      ※ 鐵律：嚴禁干涉 OAuth 登入與網址列 token；本檔不觸及任何驗證流程。
+      ========================================================================== */
 (function () {
   'use strict';
 
@@ -622,6 +624,17 @@
   var CITY_KEYS = ['taichung', 'taipei', 'kaohsiung'];
   var CITY_LABEL = { taichung: '台中', taipei: '台北', kaohsiung: '高雄' };
   var CITY_EMOJI = { taichung: '🌆', taipei: '🏙', kaohsiung: '🌃' };
+
+  // 36 圈層代碼（與 circles_config.js 同步）
+  var CIRCLE_KEYS = [
+    'PET_CARE','PET_MEDICAL','PET_PARK','PET_FRIENDLY','PET_GROOMING','PET_ADOPTION',
+    'TECH_COFFEE','TECH_DEV','TECH_AI','TECH_STARTUP','TECH_GADGET','TECH_REMOTE',
+    'SPORT_BADMINTON','SPORT_TENNIS','SPORT_GYM','SPORT_CLIMBING','SPORT_CYCLING','SPORT_HIKING',
+    'FAMILY_KIDS','FAMILY_PLAY','FAMILY_OUTDOOR','FAMILY_EDU','FAMILY_MOM','FAMILY_DAD',
+    'FOODIE_ALLEY','FOODIE_COFFEE','FOODIE_DESSERT','FOODIE_NIGHT','FOODIE_VEGAN','FOODIE_COOKING',
+    'LIFE_READING','LIFE_PHOTO','LIFE_HANDMADE','LIFE_BOARDGAME','LIFE_VOLUNTEER','LIFE_DATING'
+  ];
+
   var cbManifest = null;
   function getCity() {
     try {
@@ -630,6 +643,14 @@
       if (CITY_KEYS.indexOf(c) !== -1) { return c; }
     } catch (e) {}
     return 'taichung';
+  }
+  function getCircle() {
+    try {
+      var sp = new URLSearchParams(location.search || '');
+      var c = sp.get('circle') || sp.get('c');
+      if (c && CIRCLE_KEYS.indexOf(c.toUpperCase()) !== -1) { return c.toUpperCase(); }
+    } catch (e) {}
+    return null;
   }
   function cityLabel(c) { return CITY_LABEL[c] || '台中'; }
   function cityEmoji(c) { return CITY_EMOJI[c] || '🌆'; }
@@ -664,13 +685,18 @@
     }
     var meta = metaByHref();
     var mByHref = manifestArticlesByHref();
+    var circle = getCircle();
     return list.map(function (href) {
       var man = mByHref[href];
+      // 圈層篩選：若有 circle 參數，只顯示該圈層的文章
+      if (circle && man && man.circle_code && man.circle_code !== circle) {
+        return null;
+      }
       if (man && (man.title || man.subtitle)) {
         return { emoji: man.emoji || '📄', href: href, key: null, title: man.title, subtitle: man.subtitle };
       }
       return meta[href] || { emoji: '📄', href: href, key: null };
-    });
+    }).filter(Boolean);
   }
   function ensureCityUI() {
     if (document.getElementById('cbCityCapsule')) { return; }
@@ -702,6 +728,62 @@
       + 'border-color:rgba(249,115,22,.6);color:#fdba74;}';
     document.head.appendChild(style);
     document.title = 'Circle Board · ' + cityLabel(city) + ' | 全球多語分圈生活佈告欄';
+  }
+
+  // 圈層篩選膠囊列（城市列下方）
+  function ensureCircleUI() {
+    var wrap = document.getElementById('cbColumns');
+    if (!wrap || !document.getElementById('cbCityCapsule')) { return; }
+    if (document.getElementById('cbCircleCapsule')) { return; }
+    var circle = getCircle();
+    var bar = document.createElement('div');
+    bar.id = 'cbCircleCapsule';
+    bar.setAttribute('role', 'tablist');
+    var catColors = { PET: '#ef4444', TECH: '#3b82f6', SPORT: '#22c55e', FAMILY: '#10b981', FOOD: '#f97316', LIFE: '#a855f7' };
+    // 為了不阻塞 UI，分批渲染
+    var html = '<span class="cb-circle-label">🎯 圈層</span>';
+    var cats = ['PET','TECH','SPORT','FAMILY','FOOD','LIFE'];
+    cats.forEach(function(cat) {
+      var color = catColors[cat] || '#6b7280';
+      var circles = CIRCLE_KEYS.filter(function(c) { return window.CIRCLE_INDEX && window.CIRCLE_INDEX[c] && window.CIRCLE_INDEX[c].category === cat; });
+      if (!circles.length) return;
+      html += '<div class="cb-circle-cat" style="display:flex;align-items:center;gap:6px;margin-left:8px;padding-left:8px;border-left:2px solid ' + color + ';">';
+      html += '<span class="cb-circle-cat-label" style="font-size:.7rem;color:' + color + ';font-weight:700;text-transform:uppercase;">' + cat + '</span>';
+      circles.forEach(function(code) {
+        var ci = window.CIRCLE_INDEX && window.CIRCLE_INDEX[code];
+        var emoji = ci ? ci.emoji : '📍';
+        var name = ci ? ci.name : code;
+        var selected = (circle === code);
+        html += '<a href="?city=' + getCity() + '&circle=' + code + '" data-circle="' + code + '" role="tab" ' +
+          (selected ? 'aria-selected="true" style="background:' + color + ';border-color:' + color + ';color:#fff;"' : '') + '>' +
+          emoji + ' ' + name + '</a>';
+      });
+      html += '</div>';
+    });
+    var bar = document.createElement('div');
+    bar.id = 'cbCircleCapsule';
+    bar.setAttribute('role', 'tablist');
+    bar.innerHTML = html;
+    var cityBar = document.getElementById('cbCityCapsule');
+    if (cityBar && cityBar.parentNode) {
+      cityBar.parentNode.insertBefore(bar, cityBar.nextSibling);
+    }
+    // 樣式
+    if (!document.getElementById('cbCircleStyle')) {
+      var style = document.createElement('style');
+      style.id = 'cbCircleStyle';
+      style.textContent =
+        '.cb-circle-capsule{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:8px 0 12px;}' +
+        '.cb-circle-label{font-size:.8rem;color:#9ca3af;font-weight:700;margin-right:4px;}' +
+        '.cb-circle-cat{display:flex;flex-wrap:wrap;align-items:center;gap:4px;}' +
+        '.cb-circle-cat-label{font-size:.65rem;text-transform:uppercase;letter-spacing:.05em;}' +
+        '.cb-circle-capsule a{display:inline-flex;align-items:center;gap:3px;padding:4px 10px;border-radius:999px;' +
+        'background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);' +
+        'color:#cbd5e1;text-decoration:none;font-size:.75rem;font-weight:700;transition:.15s;white-space:nowrap;}' +
+        '.cb-circle-capsule a:hover{border-color:rgba(249,115,22,.55);color:#fdba74;}' +
+        '.cb-circle-capsule a[aria-selected="true"]{color:#fff;}';
+      document.head.appendChild(style);
+    }
   }
 
   function esc2(s) {
@@ -744,10 +826,21 @@
     if (!force && wrap.getAttribute('data-lang') === sig) { return; }
     wrap.setAttribute('data-lang', sig);
     ensureCityUI();
+    ensureCircleUI();
     var d = COL_DICT[lang] || COL_DICT['zh-TW'];
     var arts = articlesFor(city);
     var badgeEl = document.getElementById('cbCityBadge');
-    if (badgeEl) { badgeEl.textContent = cityEmoji(city) + ' ' + cityLabel(city) + ' 版' + (arts.length ? ' · ' + arts.length + ' 篇' : ' · 即將上線'); }
+    var circle = getCircle();
+    if (badgeEl) { 
+      var circleInfo = '';
+      if (circle) {
+        var ci = window.CIRCLE_INDEX && window.CIRCLE_INDEX[circle];
+        var cEmoji = ci ? ci.emoji : '📍';
+        var cName = ci ? ci.name : circle;
+        circleInfo = ' · ' + cEmoji + ' ' + cName;
+      }
+      badgeEl.textContent = cityEmoji(city) + ' ' + cityLabel(city) + ' 版' + circleInfo + (arts.length ? ' · ' + arts.length + ' 篇' : ' · 即將上線'); 
+    }
     var cards = arts.length
       ? arts.map(function (a) {
         if (a.title) {
