@@ -1,6 +1,6 @@
 /* ==========================================================================
    local_profile_hub.js  —  🎮 遊戲角色面板風・零名額本機個人圈層主控台
-   v20261214_2   （數發部長）
+   v20261214_3   （數發部長）
    ----------------------------------------------------------------------
    設計鐵律（《創辦人總憲法》＋ 兩階段定位）：
      1) **嚴格消耗 0 個 Supabase 會員名額** —— 完全基於瀏覽器 LocalStorage，
@@ -21,7 +21,7 @@
   'use strict';
 
   var KEY = 'cb_hub_v1';
-  var SRC = 'local_profile_hub.js?v=20261214_2';
+  var SRC = 'local_profile_hub.js?v=20261214_3';
 
   /* ---------------- 存檔模型 ---------------- */
   var DEFAULT = {
@@ -66,6 +66,22 @@
     var acc = 0;
     while (xp >= acc + need && L < 99) { acc += need; L++; need = Math.round(need * 1.35); }
     return { lv: L, title: TITLES[Math.min(L - 1, TITLES.length - 1)], cur: xp - acc, need: need };
+  }
+
+  // 依頭像 emoji 取得「【領域】完整圈層名稱」標籤
+  function getCurrentAvatarLabel(emoji) {
+    if (!emoji) { return '—'; }
+    var found = null;
+    Object.keys(CIRCLES_CONFIG).forEach(function(key) {
+      var circle = CIRCLES_CONFIG[key];
+      if (circle && circle.emoji === emoji) {
+        found = circle;
+      }
+    });
+    if (found) {
+      return '【' + CIRCLES_CONFIG.CATEGORY_NAMES[found.category] + '】' + found.name;
+    }
+    return emoji;
   }
 
   /* ---------------- ① 頂部導覽列：🎮 我的主控台 膠囊 ---------------- */
@@ -152,12 +168,15 @@
   }
 
   /* ---------------- ③ HUD 樣式 ---------------- */
-  // 36 圈層專屬頭像（與 circles_config.js 同步）
+  // 36 圈層專屬頭像（與 circles_config.js 同步，直接遍歷 CIRCLES_CONFIG）
   var CIRCLE_AVATARS = {};
+  var CIRCLE_SHORT_NAMES = {};
   Object.keys(CIRCLES_CONFIG).forEach(function(key) {
     var circle = CIRCLES_CONFIG[key];
     if (circle && circle.code && circle.emoji) {
       CIRCLE_AVATARS[circle.code] = circle.emoji;
+      // 4 字短名：取前 4 個字元
+      CIRCLE_SHORT_NAMES[circle.code] = (circle.name || '').slice(0, 4);
     }
   });
   var AVATARS = Object.values(CIRCLE_AVATARS);
@@ -250,9 +269,13 @@
       + '@media (max-width:1200px){.cb-hub-avs{grid-template-columns:repeat(4,1fr);}}'
       + '@media (max-width:800px){.cb-hub-avs{grid-template-columns:repeat(3,1fr);}}'
       + '@media (max-width:500px){.cb-hub-avs{grid-template-columns:repeat(2,1fr);}}'
+      + '.cb-hub-av-hint{display:flex;align-items:center;gap:8px;margin:0 0 12px;padding:10px 14px;border-radius:10px;'
+      + 'background:rgba(56,189,248,.12);border:1px solid rgba(56,189,248,.35);color:#e0f2fe;font-size:.82rem;font-weight:700;}'
+      + '.cb-hub-av-hint .cat{color:#22d3ee;}'
+      + '.cb-hub-av-hint .name{color:#fde68a;}'
       + '.cb-hub-avc{cursor:pointer;aspect-ratio:1;border-radius:13px;display:flex;flex-direction:column;align-items:center;justify-content:center;'
       + 'font-size:1.5rem;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);padding:8px 4px;}'
-      + '.cb-hub-avc .cb-hub-av-name{font-size:.55rem;color:#9ca3af;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;}'
+      + '.cb-hub-avc .cb-hub-av-name{font-size:.7rem;color:#cbd5e1;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;line-height:1.2;}'
       + '.cb-hub-avc.on{border-color:rgba(56,189,248,.75);background:linear-gradient(140deg,rgba(56,189,248,.24),rgba(168,85,247,.20));'
       + 'box-shadow:0 0 18px rgba(56,189,248,.4);}'
       + '.cb-hub-in{width:100%;background:rgba(9,11,16,.85);border:1px solid rgba(255,255,255,.14);border-radius:11px;'
@@ -367,16 +390,27 @@
     },
     char: function () {
       var d = load();
+      // 建立 36 圈層頭像網格，直接遍歷 CIRCLES_CONFIG
+      var avatarHtml = '';
+      var categories = ['PET', 'TECH', 'SPORT', 'FAMILY', 'FOOD', 'LIFE'];
+      categories.forEach(function(cat) {
+        var circles = CIRCLES_CONFIG.getByCategory(cat);
+        Object.keys(circles).forEach(function(key) {
+          var circle = circles[key];
+          var emoji = circle.emoji;
+          var shortName = CIRCLE_SHORT_NAMES[circle.code] || circle.name.slice(0, 4);
+          var isSelected = d.avatar === emoji;
+          avatarHtml += '<div class="cb-hub-avc' + (isSelected ? ' on' : '') + '" data-cb-av="' + esc(emoji) + '" title="' + esc(cat + '｜' + circle.name) + '">'
+            + esc(emoji)
+            + '<span class="cb-hub-av-name">' + esc(shortName) + '</span></div>';
+        });
+      });
+
       return '<div class="cb-hub-2col">'
-        + '<div class="cb-hub-panel"><div class="cb-hub-sec">挑一個代表你的生活圈頭像</div>'
-        + '<div class="cb-hub-avs">' + (window.CIRCLE_AVATARS ? Object.entries(window.CIRCLE_AVATARS).map(function (kv) {
-          var code = kv[0], emoji = kv[1];
-          var ci = window.CIRCLE_INDEX && window.CIRCLE_INDEX[code];
-          var name = ci ? ci.name : code;
-          return '<div class="cb-hub-avc' + (d.avatar === emoji ? ' on' : '') + '" data-cb-av="' + esc(emoji) + '" title="' + esc(name) + '">' + esc(emoji) + '<span class="cb-hub-av-name">' + esc(name) + '</span></div>';
-        }).join('') : AVATARS.map(function (a) {
-          return '<div class="cb-hub-avc' + (d.avatar === a ? ' on' : '') + '" data-cb-av="' + esc(a) + '">' + esc(a) + '</div>';
-        }).join('')) + '</div>'
+        + '<div class="cb-hub-panel">'
+        + '<div class="cb-hub-sec">挑一個代表你的生活圈頭像</div>'
+        + '<div class="cb-hub-av-hint"><span class="cat">目前代表圈層：</span><span class="name" id="cbHubAvHintName">' + esc(getCurrentAvatarLabel(d.avatar)) + '</span></div>'
+        + '<div class="cb-hub-avs">' + avatarHtml + '</div>'
         + '<div class="cb-hub-sec" style="margin-top:18px;">顯示暱稱</div>'
         + '<input class="cb-hub-in" id="cbHubNickIn" maxlength="16" value="' + esc(d.nick) + '" placeholder="輸入你的暱稱">'
         + '<button class="cb-hub-bt" id="cbHubNickSave" type="button">儲存暱稱</button></div>'
@@ -426,6 +460,9 @@
       avs[i].onclick = function () {
         d.avatar = this.getAttribute('data-cb-av');
         save(d); renderHub(); refreshPill();
+        // 更新動態提示條
+        var hint = document.getElementById('cbHubAvHintName');
+        if (hint) { hint.textContent = getCurrentAvatarLabel(d.avatar); }
         toast('已套用新頭像 ' + d.avatar);
       };
     }

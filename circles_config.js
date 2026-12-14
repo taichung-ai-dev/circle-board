@@ -1,59 +1,60 @@
 /* ==========================================================================
-   circles_config.js  —  36 生活圈層統一總字典 (v20261214_2)
+   circles_config.js  —  36 生活圈層統一總字典 (v20261214_3)
    -----------------------------------------------------------------------
    36 個生活圈層的統一定義：英文代碼、中文名稱、專屬 Emoji、所屬大領域、顏色
    供 circleboard_v2.js、local_profile_hub.js、index.html 共用
    嚴禁修改既有結構，新增圈層只在這裡新增一行即可
+   36 個 Emoji 必須 100% 互不重複，與首頁 (circleboard_v2.js) 顯示的 36 個圈層名稱與圖示完全一致
    ========================================================================== */
 
 var CIRCLES_CONFIG = {
   // 寵物關懷領域 (PET) - 紅色系
-  PET_CARE:       { code: 'PET_CARE',       name: '毛孩急診救護',       emoji: '🏥', category: 'PET', color: '#ef4444' },
-  PET_MEDICAL:    { code: 'PET_MEDICAL',    name: '寵物醫療專科',       emoji: '🏥', category: 'PET', color: '#ef4444' },
-  PET_PARK:       { code: 'PET_PARK',       name: '毛孩公園放電',       emoji: '🌳', category: 'PET', color: '#ef4444' },
-  PET_FRIENDLY:   { code: 'PET_FRIENDLY',   name: '寵物友善餐廳',       emoji: '🍽', category: 'PET', color: '#ef4444' },
-  PET_GROOMING:   { code: 'PET_GROOMING',   name: '寵物美容造型',       emoji: '🛁', category: 'PET', color: '#ef4444' },
-  PET_ADOPTION:   { code: 'PET_ADOPTION',   name: '領養代替購買',       emoji: '🤝', category: 'PET', color: '#ef4444' },
+  PET_DAILY:     { code: 'PET_DAILY',     name: '毛孩日常',       emoji: '🐾', category: 'PET', color: '#ef4444' },
+  PET_MEDICAL:   { code: 'PET_MEDICAL',   name: '醫療急救',       emoji: '🏥', category: 'PET', color: '#ef4444' },
+  PET_PARK:      { code: 'PET_PARK',      name: '公園放電',       emoji: '🌳', category: 'PET', color: '#ef4444' },
+  PET_FRIENDLY:  { code: 'PET_FRIENDLY',  name: '友善住宿',       emoji: '🏨', category: 'PET', color: '#ef4444' },
+  PET_GROOMING:  { code: 'PET_GROOMING',  name: '美容洗澡',       emoji: '✂️', category: 'PET', color: '#ef4444' },
+  PET_ADOPTION:  { code: 'PET_ADOPTION',  name: '浪浪公益',       emoji: '🧡', category: 'PET', color: '#ef4444' },
 
   // 科技咖啡領域 (TECH) - 藍色系
-  TECH_COFFEE:    { code: 'TECH_COFFEE',    name: '不限時插座咖啡',      emoji: '☕', category: 'TECH', color: '#3b82f6' },
-  TECH_DEV:       { code: 'TECH_DEV',       name: '科技爆肝研發圈',       emoji: '💻', category: 'TECH', color: '#3b82f6' },
-  TECH_AI:        { code: 'TECH_AI',        name: 'AI 應用與提示詞',     emoji: '🎨', category: 'TECH', color: '#3b82f6' },
-  TECH_STARTUP:   { code: 'TECH_STARTUP',   name: '創業與側專案',       emoji: '🚀', category: 'TECH', color: '#3b82f6' },
-  TECH_GADGET:    { code: 'TECH_GADGET',    name: '3C 裝備與評測',       emoji: '📱', category: 'TECH', color: '#3b82f6' },
-  TECH_REMOTE:    { code: 'TECH_REMOTE',    name: '遠端工作數位遊牧',     emoji: '🌍', category: 'TECH', color: '#3b82f6' },
+  TECH_FREELANCE: { code: 'TECH_FREELANCE', name: '自由工作',     emoji: '🦉', category: 'TECH', color: '#3b82f6' },
+  TECH_CAFE:      { code: 'TECH_CAFE',      name: '充電地圖',     emoji: '💻', category: 'TECH', color: '#3b82f6' },
+  TECH_AI:        { code: 'TECH_AI',        name: 'AI 創作',      emoji: '🤖', category: 'TECH', color: '#3b82f6' },
+  TECH_STARTUP:   { code: 'TECH_STARTUP',   name: '創業實戰',     emoji: '🚀', category: 'TECH', color: '#3b82f6' },
+  TECH_GADGET:    { code: 'TECH_GADGET',    name: '3C 評測',      emoji: '📱', category: 'TECH', color: '#3b82f6' },
+  TECH_NOMAD:     { code: 'TECH_NOMAD',     name: '數位遊牧',     emoji: '✈️', category: 'TECH', color: '#3b82f6' },
 
   // 運動健身領域 (SPORT) - 綠色系
-  SPORT_BADMINTON: { code: 'SPORT_BADMINTON', name: '羽球揪團找場',      emoji: '🏸', category: 'SPORT', color: '#22c55e' },
-  SPORT_TENNIS:    { code: 'SPORT_TENNIS',    name: '網球約打找場',       emoji: '🎾', category: 'SPORT', color: '#22c55e' },
-  SPORT_GYM:       { code: 'SPORT_GYM',       name: '健身房舉鐵',       emoji: '💪', category: 'SPORT', color: '#22c55e' },
-  SPORT_CLIMBING:  { code: 'SPORT_CLIMBING',  name: '攀岩抱石揪團',       emoji: '🧗', category: 'SPORT', color: '#22c55e' },
-  SPORT_CYCLING:   { code: 'SPORT_CYCLING',   name: '單車夜騎路線',       emoji: '🚴', category: 'SPORT', color: '#22c55e' },
-  SPORT_HIKING:    { code: 'SPORT_HIKING',    name: '登山健行踏青',       emoji: '🥾', category: 'SPORT', color: '#22c55e' },
+  SPORT_BADMINTON: { code: 'SPORT_BADMINTON', name: '羽球夥伴',   emoji: '🏸', category: 'SPORT', color: '#22c55e' },
+  SPORT_TENNIS:    { code: 'SPORT_TENNIS',    name: '網球約打',   emoji: '🎾', category: 'SPORT', color: '#22c55e' },
+  SPORT_GYM:       { code: 'SPORT_GYM',       name: '健身早鳥',   emoji: '💪', category: 'SPORT', color: '#22c55e' },
+  SPORT_CLIMBING:  { code: 'SPORT_CLIMBING',  name: '攀岩抱石',   emoji: '🧗', category: 'SPORT', color: '#22c55e' },
+  SPORT_CYCLING:   { code: 'SPORT_CYCLING',   name: '夜騎路線',   emoji: '🚴', category: 'SPORT', color: '#22c55e' },
+  SPORT_HIKING:    { code: 'SPORT_HIKING',    name: '山林健行',   emoji: '🥾', category: 'SPORT', color: '#22c55e' },
 
   // 親子家庭領域 (FAMILY) - 綠松石色系
-  FAMILY_KIDS:    { code: 'FAMILY_KIDS',    name: '親子共讀陪伴',       emoji: '👶', category: 'FAMILY', color: '#10b981' },
-  FAMILY_PLAY:    { code: 'FAMILY_PLAY',    name: '親子館室內樂園',     emoji: '🏰', category: 'FAMILY', color: '#10b981' },
-  FAMILY_OUTDOOR: { code: 'FAMILY_OUTDOOR', name: '親子戶外踏青',       emoji: '🌈', category: 'FAMILY', color: '#10b981' },
-  FAMILY_EDU:     { code: 'FAMILY_EDU',     name: '啟蒙教育資源',       emoji: '📚', category: 'FAMILY', color: '#10b981' },
-  FAMILY_MOM:     { code: 'FAMILY_MOM',     name: '媽媽圈互助',         emoji: '🤱', category: 'FAMILY', color: '#10b981' },
-  FAMILY_DAD:     { code: 'FAMILY_DAD',     name: '爸爸團互助',         emoji: '👨‍👧', category: 'FAMILY', color: '#10b981' },
+  FAMILY_NEW:      { code: 'FAMILY_NEW',      name: '新手爸媽',   emoji: '👶', category: 'FAMILY', color: '#10b981' },
+  FAMILY_INDOOR:   { code: 'FAMILY_INDOOR',   name: '室內樂園',   emoji: '🎪', category: 'FAMILY', color: '#10b981' },
+  FAMILY_CAMPING:  { code: 'FAMILY_CAMPING',  name: '戶外露營',   emoji: '⛺', category: 'FAMILY', color: '#10b981' },
+  FAMILY_EDU:      { code: 'FAMILY_EDU',      name: '育兒交流',   emoji: '📚', category: 'FAMILY', color: '#10b981' },
+  FAMILY_MOM:      { code: 'FAMILY_MOM',      name: '孕媽互助',   emoji: '🤰', category: 'FAMILY', color: '#10b981' },
+  FAMILY_GRAND:    { code: 'FAMILY_GRAND',    name: '爺奶帶娃',   emoji: '👵', category: 'FAMILY', color: '#10b981' },
 
   // 美食探店領域 (FOOD) - 橙色系
-  FOODIE_ALLEY:   { code: 'FOODIE_ALLEY',   name: '巷弄隱藏美食',       emoji: '🍜', category: 'FOOD', color: '#f97316' },
-  FOODIE_COFFEE:  { code: 'FOODIE_COFFEE',  name: '精品咖啡慢活',       emoji: '☕', category: 'FOOD', color: '#f97316' },
-  FOODIE_DESSERT: { code: 'FOODIE_DESSERT', name: '甜點下午茶',         emoji: '🍰', category: 'FOOD', color: '#f97316' },
-  FOODIE_NIGHT:   { code: 'FOODIE_NIGHT',   name: '夜市宵夜探店',       emoji: '🍻', category: 'FOOD', color: '#f97316' },
-  FOODIE_VEGAN:   { code: 'FOODIE_VEGAN',   name: '植物基飲食',         emoji: '🌱', category: 'FOOD', color: '#f97316' },
-  FOODIE_COOKING: { code: 'FOODIE_COOKING', name: '居家料理分享',       emoji: '🍳', category: 'FOOD', color: '#f97316' },
+  FOOD_ALLEY:     { code: 'FOOD_ALLEY',     name: '巷弄美食',   emoji: '🍜', category: 'FOOD', color: '#f97316' },
+  FOOD_COFFEE:    { code: 'FOOD_COFFEE',    name: '精品咖啡',   emoji: '☕', category: 'FOOD', color: '#f97316' },
+  FOOD_DESERT:   { code: 'FOOD_DESERT',   name: '甜點午茶',   emoji: '🍰', category: 'FOOD', color: '#f97316' },
+  FOOD_NIGHT:     { code: 'FOOD_NIGHT',     name: '深夜食堂',   emoji: '🍻', category: 'FOOD', color: '#f97316' },
+  FOOD_VEGAN:     { code: 'FOOD_VEGAN',     name: '植物飲食',   emoji: '🥗', category: 'FOOD', color: '#f97316' },
+  FOOD_COOKING:   { code: 'FOOD_COOKING',   name: '居家料理',   emoji: '🍳', category: 'FOOD', color: '#f97316' },
 
   // 生活風格領域 (LIFE) - 紫色系
-  LIFE_READING:   { code: 'LIFE_READING',   name: '深夜閱讀靜心',       emoji: '📖', category: 'LIFE', color: '#a855f7' },
-  LIFE_PHOTO:     { code: 'LIFE_PHOTO',     name: '街拍城市漫遊',       emoji: '📷', category: 'LIFE', color: '#a855f7' },
-  LIFE_HANDMADE:  { code: 'LIFE_HANDMADE',  name: '手作體驗工坊',       emoji: '🎨', category: 'LIFE', color: '#a855f7' },
-  LIFE_BOARDGAME: { code: 'LIFE_BOARDGAME', name: '桌遊劇本殺',         emoji: '🎲', category: 'LIFE', color: '#a855f7' },
-  LIFE_VOLUNTEER: { code: 'LIFE_VOLUNTEER', name: '公益志工服務',       emoji: '🤝', category: 'LIFE', color: '#a855f7' },
-  LIFE_DATING:    { code: 'LIFE_DATING',    name: '破冰約會破圈',       emoji: '💘', category: 'LIFE', color: '#a855f7' },
+  LIFE_READING:   { code: 'LIFE_READING',   name: '深夜閱讀',   emoji: '📖', category: 'LIFE', color: '#a855f7' },
+  LIFE_PHOTO:     { code: 'LIFE_PHOTO',     name: '街拍夜景',   emoji: '📷', category: 'LIFE', color: '#a855f7' },
+  LIFE_HANDMADE:  { code: 'LIFE_HANDMADE',  name: '手作體驗',   emoji: '🎨', category: 'LIFE', color: '#a855f7' },
+  LIFE_BOARDGAME: { code: 'LIFE_BOARDGAME', name: '桌遊劇本',   emoji: '🎲', category: 'LIFE', color: '#a855f7' },
+  LIFE_VOLUNTEER: { code: 'LIFE_VOLUNTEER', name: '志工夥伴',   emoji: '🤝', category: 'LIFE', color: '#a855f7' },
+  LIFE_MEETUP:    { code: 'LIFE_MEETUP',    name: '同城揪團',   emoji: '🎬', category: 'LIFE', color: '#a855f7' },
 
   // 分類顏色對照表（供 UI 使用）
   CATEGORY_COLORS: {
