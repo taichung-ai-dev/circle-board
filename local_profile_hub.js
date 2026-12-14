@@ -1,14 +1,15 @@
 /* ==========================================================================
    local_profile_hub.js  —  🎮 遊戲角色面板風・零名額本機個人圈層主控台
-   v20261214_1   （數發部長）
-   --------------------------------------------------------------------------
+   v20261214_2   （數發部長）
+   ----------------------------------------------------------------------
    設計鐵律（《創辦人總憲法》＋ 兩階段定位）：
      1) **嚴格消耗 0 個 Supabase 會員名額** —— 完全基於瀏覽器 LocalStorage，
         完全開放的訪客在 0 秒內即自動開通，不需要任何登入。
      2) **嚴禁干涉 OAuth 登入與網址列 token** —— 本檔不呼叫、不包裝、不讀寫
         任何 Supabase 驗證流程；與全站登入狀態、資料庫客戶端完全無關。
      3) 任何 Supabase 壞掉、離線、未登入都必須正常運作（純本機、零依賴）。
-   --------------------------------------------------------------------------
+     4) 讀取 circles_config.js 統一 36 圈層總字典，頭像網格升級為 6×6 響應式網格
+   ----------------------------------------------------------------------
    對外 API（window.CBHub）：
      CBHub.data()                 取得目前存檔
      CBHub.pocketAdd({id,title,url,cname,color})
@@ -20,7 +21,7 @@
   'use strict';
 
   var KEY = 'cb_hub_v1';
-  var SRC = 'local_profile_hub.js?v=20261214_1';
+  var SRC = 'local_profile_hub.js?v=20261214_2';
 
   /* ---------------- 存檔模型 ---------------- */
   var DEFAULT = {
@@ -152,14 +153,13 @@
 
   /* ---------------- ③ HUD 樣式 ---------------- */
   // 36 圈層專屬頭像（與 circles_config.js 同步）
-  var CIRCLE_AVATARS = {
-    PET_CARE: '🐾', PET_MEDICAL: '🏥', PET_PARK: '🌳', PET_FRIENDLY: '🍽', PET_GROOMING: '🛁', PET_ADOPTION: '🤝',
-    TECH_COFFEE: '☕', TECH_DEV: '💻', TECH_AI: '🎨', TECH_STARTUP: '🚀', TECH_GADGET: '📱', TECH_REMOTE: '🌍',
-    SPORT_BADMINTON: '🏸', SPORT_TENNIS: '🎾', SPORT_GYM: '💪', SPORT_CLIMBING: '🧗', SPORT_CYCLING: '🚴', SPORT_HIKING: '🥾',
-    FAMILY_KIDS: '👶', FAMILY_PLAY: '🏰', FAMILY_OUTDOOR: '🌈', FAMILY_EDU: '📚', FAMILY_MOM: '🤱', FAMILY_DAD: '👨‍👧',
-    FOODIE_ALLEY: '🍜', FOODIE_COFFEE: '☕', FOODIE_DESSERT: '🍰', FOODIE_NIGHT: '🍻', FOODIE_VEGAN: '🌱', FOODIE_COOKING: '🍳',
-    LIFE_READING: '📖', LIFE_PHOTO: '📷', LIFE_HANDMADE: '🎨', LIFE_BOARDGAME: '🎲', LIFE_VOLUNTEER: '🤝', LIFE_DATING: '💘'
-  };
+  var CIRCLE_AVATARS = {};
+  Object.keys(CIRCLES_CONFIG).forEach(function(key) {
+    var circle = CIRCLES_CONFIG[key];
+    if (circle && circle.code && circle.emoji) {
+      CIRCLE_AVATARS[circle.code] = circle.emoji;
+    }
+  });
   var AVATARS = Object.values(CIRCLE_AVATARS);
 
   function injectCSS() {
@@ -247,8 +247,11 @@
       + '@media (min-width:900px){.cb-hub-2col{grid-template-columns:1.15fr .85fr;}}'
       + '.cb-hub-panel{padding:18px;border-radius:16px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.10);}'
       + '.cb-hub-avs{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;}'
+      + '@media (max-width:1200px){.cb-hub-avs{grid-template-columns:repeat(4,1fr);}}'
+      + '@media (max-width:800px){.cb-hub-avs{grid-template-columns:repeat(3,1fr);}}'
+      + '@media (max-width:500px){.cb-hub-avs{grid-template-columns:repeat(2,1fr);}}'
       + '.cb-hub-avc{cursor:pointer;aspect-ratio:1;border-radius:13px;display:flex;flex-direction:column;align-items:center;justify-content:center;'
-      + 'font-size:1.5rem;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);padding:8px 4px;}' 
+      + 'font-size:1.5rem;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);padding:8px 4px;}'
       + '.cb-hub-avc .cb-hub-av-name{font-size:.55rem;color:#9ca3af;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;}'
       + '.cb-hub-avc.on{border-color:rgba(56,189,248,.75);background:linear-gradient(140deg,rgba(56,189,248,.24),rgba(168,85,247,.20));'
       + 'box-shadow:0 0 18px rgba(56,189,248,.4);}'

@@ -1,14 +1,15 @@
 /* ==========================================================================
-   <circleboard_v2.js  —  圈圈板品牌升級與缺陷修復
-      v20261214_1   （數發部長）
-      --------------------------------------------------------------------------
-      1) 統一全站品牌視覺為「深色毛玻璃 Dark Mode」（與交友主站一致）
-      2) 首頁頂部「3 秒看懂大招牌」＋ 導流交友主站漸層按鈕
-      3) 修復未登入點「只看我的圈層」一片空白的缺陷 → 改顯示登入引導卡
-      4) 新增「城市 × 36 圈層」雙維度動態頻道（?city=xxx&circle=yyy），首頁頂部城市列下方增加橫向可滑動的「36 圈層篩選膠囊列」
-      5) 文章區、討論牆、發文框預設圈層自動 100% 對齊當前選擇的城市與圈層
-      ※ 鐵律：嚴禁干涉 OAuth 登入與網址列 token；本檔不觸及任何驗證流程。
-      ========================================================================== */
+   circleboard_v2.js  —  圈圈板品牌升級與缺陷修復
+   v20261214_2   （數發部長）
+   ----------------------------------------------------------------------
+   1) 統一全站品牌視覺為「深色毛玻璃 Dark Mode」（與交友主站一致）
+   2) 首頁頂部「3 秒看懂大招牌」＋ 導流交友主站漸層按鈕
+   3) 修復未登入點「只看我的圈層」一片空白的缺陷 → 改顯示登入引導卡
+   4) 新增「城市 × 36 圈層」雙維度動態頻道（?city=xxx&circle=yyy），首頁頂部城市列下方增加橫向可滑動的「36 圈層篩選膠囊列」
+   5) 文章區、討論牆、發文框預設圈層自動 100% 對齊當前選擇的城市與圈層
+   6) 載入 circles_config.js 統一 36 圈層總字典
+   ※ 鐵律：嚴禁干涉 OAuth 登入與網址列 token；本檔不觸及任何驗證流程。
+   ========================================================================== */
 (function () {
   'use strict';
 
@@ -730,7 +731,7 @@
     document.title = 'Circle Board · ' + cityLabel(city) + ' | 全球多語分圈生活佈告欄';
   }
 
-  // 圈層篩選膠囊列（城市列下方）
+  // 圈層篩選膠囊列（城市列下方）—— 36 圈層雙維度頻道
   function ensureCircleUI() {
     var wrap = document.getElementById('cbColumns');
     if (!wrap || !document.getElementById('cbCityCapsule')) { return; }
@@ -739,18 +740,24 @@
     var bar = document.createElement('div');
     bar.id = 'cbCircleCapsule';
     bar.setAttribute('role', 'tablist');
-    var catColors = { PET: '#ef4444', TECH: '#3b82f6', SPORT: '#22c55e', FAMILY: '#10b981', FOOD: '#f97316', LIFE: '#a855f7' };
+    var catColors = CIRCLES_CONFIG.CATEGORY_COLORS;
+    var catNames = CIRCLES_CONFIG.CATEGORY_NAMES;
+    var catIcons = CIRCLES_CONFIG.CATEGORY_ICONS;
+    var catOrder = CIRCLES_CONFIG.getCategories();
+
     // 為了不阻塞 UI，分批渲染
     var html = '<span class="cb-circle-label">🎯 圈層</span>';
-    var cats = ['PET','TECH','SPORT','FAMILY','FOOD','LIFE'];
-    cats.forEach(function(cat) {
-      var color = catColors[cat] || '#6b7280';
-      var circles = CIRCLE_KEYS.filter(function(c) { return window.CIRCLE_INDEX && window.CIRCLE_INDEX[c] && window.CIRCLE_INDEX[c].category === cat; });
-      if (!circles.length) return;
+    catOrder.forEach(function(cat) {
+      var color = CIRCLES_CONFIG.CATEGORY_COLORS[cat] || '#6b7280';
+      var catIcon = CIRCLES_CONFIG.CATEGORY_ICONS[cat] || '📍';
+      var catName = CIRCLES_CONFIG.CATEGORY_NAMES[cat] || cat;
+      var circles = CIRCLES_CONFIG.getByCategory(cat);
+      var codes = Object.keys(circles);
+      if (!codes.length) return;
       html += '<div class="cb-circle-cat" style="display:flex;align-items:center;gap:6px;margin-left:8px;padding-left:8px;border-left:2px solid ' + color + ';">';
-      html += '<span class="cb-circle-cat-label" style="font-size:.7rem;color:' + color + ';font-weight:700;text-transform:uppercase;">' + cat + '</span>';
-      circles.forEach(function(code) {
-        var ci = window.CIRCLE_INDEX && window.CIRCLE_INDEX[code];
+      html += '<span class="cb-circle-cat-label" style="font-size:.7rem;color:' + color + ';font-weight:700;text-transform:uppercase;">' + catIcon + ' ' + catName + '</span>';
+      codes.forEach(function(code) {
+        var ci = CIRCLES_CONFIG.get(code);
         var emoji = ci ? ci.emoji : '📍';
         var name = ci ? ci.name : code;
         var selected = (circle === code);
