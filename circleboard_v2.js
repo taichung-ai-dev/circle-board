@@ -1,6 +1,6 @@
 /* ==========================================================================
    circleboard_v2.js  —  圈圈板品牌升級與缺陷修復
-   v20261214_9   （數發部長）
+   v20261215_1   （數發部長）
    ----------------------------------------------------------------------
    1) 統一全站品牌視覺為「深色毛玻璃 Dark Mode」（與交友主站一致）
    2) 首頁頂部「3 秒看懂大招牌」＋ 導流交友主站漸層按鈕
@@ -14,6 +14,8 @@
    10) 城市導航列改為動態讀取 posts_manifest.json，六都全部亮燈，響應式 flex-wrap 自動換行
    11) 六大直轄市專屬地標建築 SVG 向量小圖示（16×16px, stroke=currentColor，跟隨按鈕高亮自動變色）
    12) 總架構師陸奇精準手寫極簡幾何建築 SVG 替換，去除 Emoji，橫向並排樣式修正
+   13) 恢復「🌆 城市」標題、強制精緻彩色圓角膠囊橫排、各城專屬建築主題色、選中高亮發光
+   14) 修正台北 101 為真正倒梯形竹節（上寬下窄 `_/\\_` 斗笠狀），其餘五都維持精準幾何
    ※ 鐵律：嚴禁干涉 OAuth 登入與網址列 token；本檔不觸及任何驗證流程。
    ========================================================================== */
 (function () {
@@ -630,35 +632,42 @@
   /* ---- 城市層（?city= / posts_manifest.json）：manifest 為資料來源，引擎此處過濾 ---- */
   // CITY_CONFIG：六大直轄市完整配置（依序：台中、台北、新北、桃園、台南、高雄）
   // 總架構師陸奇精準手寫極簡幾何建築 SVG（16×16px, viewBox="0 0 24 24", stroke="currentColor", fill="none", stroke-width="1.8"）
+  // 每城含專屬建築主題色（未選中時 SVG 顯示此色，選中時統一變白 #fff）
   var CITY_CONFIG = [
     {
       key: 'taichung',
       label: '台中',
+      color: '#fbbf24', // 暖金（台中國家歌劇院金黃曲牆）
       svg: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:16px;height:16px;flex-shrink:0;" aria-hidden="true"><path d="M3 20h18"/><path d="M4 20V8c0-2 2-4 4-4s3 3 4 3 2-3 4-3 4 2 4 4v12"/><path d="M7 20v-6a2 2 0 0 1 4 0v6"/><path d="M13 20v-6a2 2 0 0 1 4 0v6"/></svg>'
     },
     {
       key: 'taipei',
       label: '台北',
-      svg: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:16px;height:16px;flex-shrink:0;" aria-hidden="true"><path d="M12 2v4"/><path d="M9 6h6l-1 4h-4z"/><path d="M8 10h8l-1 4H9z"/><path d="M7 14h10l-1 6H8z"/><path d="M5 20h14"/></svg>'
+      color: '#38bdf8', // 天空藍（台北 101 竹節高塔）
+      svg: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:16px;height:16px;flex-shrink:0;" aria-hidden="true"><path d="M12 1.5v3.5"/><path d="M10.5 5h3l-.5 2h-2z"/><path d="M8.5 7h7l-1 3h-5z"/><path d="M8.5 10h7l-1 3h-5z"/><path d="M8.5 13h7l-1 3h-5z"/><path d="M8 16h8l1 5H7z"/><path d="M5 21h14"/></svg>'
     },
     {
       key: 'newtaipei',
       label: '新北',
+      color: '#a78bfa', // 紫羅蘭（女建築大師 Zaha Hadid 淡江大橋斜張塔）
       svg: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:16px;height:16px;flex-shrink:0;" aria-hidden="true"><path d="M2 18h20"/><path d="M10 21L13 4"/><path d="M12.6 6L4 18"/><path d="M12.2 9L7 18"/><path d="M13 6l8 12"/><path d="M12.7 10l5 8"/></svg>'
     },
     {
       key: 'taoyuan',
       label: '桃園',
+      color: '#34d399', // 翡翠綠（桃園國際機場展翼航廈）
       svg: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:16px;height:16px;flex-shrink:0;" aria-hidden="true"><path d="M2 11c4-4 7-4 10-1 3-3 6-3 10 1"/><path d="M5 11v8"/><path d="M19 11v8"/><path d="M9 14v5"/><path d="M15 14v5"/><path d="M3 19h18"/></svg>'
     },
     {
       key: 'tainan',
       label: '台南',
+      color: '#fb7185', // 古都紅（赤崁樓雙層燕尾飛簷）
       svg: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:16px;height:16px;flex-shrink:0;" aria-hidden="true"><path d="M3 8c4 1 6 0 9-3 3 3 5 4 9 3"/><path d="M5 13c3 1 5 0 7-2 2 2 4 3 7 2"/><path d="M7 13v7"/><path d="M17 13v7"/><path d="M4 20h16"/></svg>'
     },
     {
       key: 'kaohsiung',
       label: '高雄',
+      color: '#22d3ee', // 海洋青（高雄流行音樂中心三連六角蜂巢）
       svg: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:16px;height:16px;flex-shrink:0;" aria-hidden="true"><polygon points="8 4 12 6.5 12 11.5 8 14 4 11.5 4 6.5"/><polygon points="16 4 20 6.5 20 11.5 16 14 12 11.5 12 6.5"/><polygon points="12 11.5 16 14 16 19 12 21.5 8 19 8 14"/></svg>'
     }
   ];
@@ -671,9 +680,11 @@
   var CITY_KEYS_FALLBACK = CITY_CONFIG.map(function (c) { return c.key; });
   var CITY_LABEL_FALLBACK = {};
   var CITY_SVG_FALLBACK = {};
+  var CITY_COLOR_FALLBACK = {};
   CITY_CONFIG.forEach(function (c) {
     CITY_LABEL_FALLBACK[c.key] = c.label;
     CITY_SVG_FALLBACK[c.key] = c.svg;
+    CITY_COLOR_FALLBACK[c.key] = c.color;
   });
 
   // 動態取得城市鍵值（優先從 manifest，未載入則用 fallback）
@@ -695,6 +706,10 @@
   // 動態取得城市 SVG 圖示
   function getCitySVG(c) {
     return CITY_SVG_FALLBACK[c] || '';
+  }
+  // 動態取得城市主題色
+  function getCityColor(c) {
+    return CITY_COLOR_FALLBACK[c] || '#94a3b8';
   }
   // 相容舊代碼（已移除 Emoji，保留空物件供參考）
   var CITY_KEYS = CITY_KEYS_FALLBACK;
@@ -782,28 +797,30 @@
     var bar = document.createElement('div');
     bar.id = 'cbCityCapsule';
     bar.setAttribute('role', 'tablist');
-    bar.innerHTML =
-      '<span class="cb-city-label">' + getCitySVG(city) + cityLabel(city) + '</span>' +
-      getCityKeys().map(function (c) {
-        return '<a href="?city=' + c + '" data-city="' + c + '" role="tab" ' +
-          (c === city ? 'aria-selected="true"' : 'aria-selected="false"') + '>' +
-          getCitySVG(c) + cityLabel(c) + '</a>';
-      }).join('') +
-      '<span id="cbCityBadge" class="cb-city-badge">' + getCitySVG(city) + cityLabel(city) + ' 版</span>';
+    // 容器行內樣式：橫向彈性、自動換行、置中、間距
+    bar.style.cssText = 'display:flex; flex-direction:row; flex-wrap:wrap; align-items:center; gap:8px; margin-bottom:10px;';
+    // 最前面恢復「🌆 城市」標題
+    var titleHtml = '<span style="color:#94a3b8;font-size:13px;font-weight:700;white-space:nowrap;display:inline-flex;align-items:center;gap:5px;">🌆 城市</span>';
+    // 六都按鈕：強制彩色圓角膠囊，各城專屬建築主題色
+    var btnHtml = getCityKeys().map(function (c) {
+      var isSel = (c === city);
+      var themeColor = getCityColor(c);
+      var svgColor = isSel ? '#ffffff' : themeColor;
+      var svgHtml = getCitySVG(c).replace('stroke="currentColor"', 'stroke="' + svgColor + '"');
+      var baseStyle = 'display:inline-flex; flex-direction:row; align-items:center; gap:6px; white-space:nowrap; padding:6px 12px; border-radius:999px; font-size:13px; font-weight:600; cursor:pointer; text-decoration:none; transition:.15s;';
+      var style = isSel
+        ? baseStyle + ' background:linear-gradient(135deg,#ec4899,#8b5cf6); border:1px solid #f472b6; color:#ffffff; box-shadow:0 2px 10px rgba(236,72,153,0.35);'
+        : baseStyle + ' background:rgba(30,41,59,0.85); border:1px solid rgba(148,163,184,0.28); color:#e2e8f0;';
+      return '<a href="?city=' + c + '" data-city="' + c + '" role="tab" ' +
+        (isSel ? 'aria-selected="true"' : 'aria-selected="false"') +
+        ' style="' + style + '">' +
+        svgHtml + cityLabel(c) + '</a>';
+    }).join('');
+    // 右側徽章
+    var badgeSvg = getCitySVG(city).replace('stroke="currentColor"', 'stroke="#ffffff"');
+    var badgeHtml = '<span id="cbCityBadge" style="display:inline-flex;align-items:center;gap:5px;color:#94a3b8;font-size:13px;font-weight:700;white-space:nowrap;">' + badgeSvg + cityLabel(city) + ' 版</span>';
+    bar.innerHTML = titleHtml + btnHtml + badgeHtml;
     wrap.parentNode.insertBefore(bar, wrap);
-    var style = document.createElement('style');
-    style.id = 'cbCityStyle';
-    style.textContent =
-      '.cb-city-capsule{display:flex;flex-direction:row;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 12px;}' +
-      '.cb-city-label,.cb-city-badge{font-size:.8rem;color:#9ca3af;font-weight:700;display:inline-flex;align-items:center;gap:5px;}' +
-      '.cb-city-capsule a{display:inline-flex;flex-direction:row;align-items:center;gap:5px;white-space:nowrap;padding:5px 11px;border-radius:999px;' +
-      'background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);' +
-      'color:#cbd5e1;text-decoration:none;font-size:.82rem;font-weight:700;transition:.15s;}' +
-      '.cb-city-capsule a:hover{border-color:rgba(249,115,22,.55);color:#fdba74;}' +
-      '.cb-city-capsule a[aria-selected="true"]{background:rgba(249,115,22,.16);' +
-      'border-color:rgba(249,115,22,.6);color:#fdba74;}' +
-      '.cb-city-capsule a svg{flex-shrink:0;}';
-    document.head.appendChild(style);
     document.title = 'Circle Board · ' + cityLabel(city) + ' | 全球多語分圈生活佈告欄';
   }
 
