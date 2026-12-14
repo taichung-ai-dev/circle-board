@@ -1,6 +1,6 @@
 /* ==========================================================================
    circleboard_v2.js  —  圈圈板品牌升級與缺陷修復
-   v20261214_6   （數發部長）
+   v20261214_7   （數發部長）
    ----------------------------------------------------------------------
    1) 統一全站品牌視覺為「深色毛玻璃 Dark Mode」（與交友主站一致）
    2) 首頁頂部「3 秒看懂大招牌」＋ 導流交友主站漸層按鈕
@@ -11,6 +11,7 @@
    7) 新增台南市（tainan）城市支援，3 篇首發指南上線
    8) 新增桃園市（taoyuan）城市支援，3 篇首發指南上線
    9) 新增新北市（newtaipei）城市支援，3 篇首發指南上線
+   10) 城市導航列改為動態讀取 posts_manifest.json，六都全部亮燈，響應式 flex-wrap 自動換行
    ※ 鐵律：嚴禁干涉 OAuth 登入與網址列 token；本檔不觸及任何驗證流程。
    ========================================================================== */
 (function () {
@@ -625,9 +626,35 @@
   var COL_ARTICLES = [ { emoji:'🌙', href:'posts/taichung-night-owl-guide.html', key:'t1' }, { emoji:'🍜', href:'posts/taichung-alley-foodie-guide.html', key:'t2' }, { emoji:'💻', href:'posts/taichung-ctsp-tech-guide.html', key:'t3' }, { emoji:'💪', href:'posts/taichung-fitness-protein-guide.html', key:'t4' }, { emoji:'🐾', href:'posts/taichung-pet-emergency-park-guide.html', key:'t5' }, { emoji:'📖', href:'posts/taichung-study-space-guide.html', key:'t6' }, { emoji:'📷', href:'posts/taichung-photo-spots-guide.html', key:'t7' }, { emoji:'👶', href:'posts/taichung-parenting-indoor-guide.html', key:'t8' }, { emoji:'🎵', href:'posts/taichung-indie-music-guide.html', key:'t9' }, { emoji:'🚴', href:'posts/taichung-cycling-night-ride-guide.html', key:'t10' }, { emoji:'🚗', href:'posts/taichung-free-parking-scenic-guide.html', key:'t11' }, { emoji:'🧘', href:'posts/taichung-dropin-yoga-climbing-guide.html', key:'t12' }, { emoji:'🎲', href:'posts/taichung-boardgame-private-cinema-guide.html', key:'t13' }, { emoji:'🏸', href:'posts/taichung-badminton-tennis-court-guide.html', key:'t14' }, { emoji:'📚', href:'posts/taichung-late-night-bookstore-quiet-guide.html', key:'t15' }, { emoji:'🎨', href:'posts/taichung-handmade-workshop-date-guide.html', key:'t16' }, { emoji:'🐕', href:'posts/taichung-pet-friendly-cafe-guide.html', key:'t17' }, { emoji:'🌙', href:'posts/taichung-24h-laundry-car-wash-guide.html', key:'t18' }, { emoji:'🤝', href:'posts/taichung-volunteer-charity-public-welfare-guide.html', key:'t19' } ];
 
   /* ---- 城市層（?city= / posts_manifest.json）：manifest 為資料來源，引擎此處過濾 ---- */
-  var CITY_KEYS = ['taichung', 'taipei', 'kaohsiung'];
-  var CITY_LABEL = { taichung: '台中', taipei: '台北', kaohsiung: '高雄' };
-  var CITY_EMOJI = { taichung: '🌆', taipei: '🏙', kaohsiung: '🌃' };
+  // 城市 Emoji 映射（靜態 fallback，manifest 載入後以 manifest 為準）
+  var CITY_EMOJI_FALLBACK = { taichung: '🌆', taipei: '🏙', kaohsiung: '🌃', tainan: '🏛️', taoyuan: '✈️', newtaipei: '🌉' };
+  // 靜態 fallback（manifest 未載入時使用）
+  var CITY_KEYS_FALLBACK = ['taichung', 'taipei', 'kaohsiung', 'tainan', 'taoyuan', 'newtaipei'];
+  var CITY_LABEL_FALLBACK = { taichung: '台中', taipei: '台北', kaohsiung: '高雄', tainan: '台南', taoyuan: '桃園', newtaipei: '新北' };
+
+  // 動態取得城市鍵值（優先從 manifest，未載入則用 fallback）
+  function getCityKeys() {
+    if (cbManifest && cbManifest.cities) {
+      return Object.keys(cbManifest.cities);
+    }
+    return CITY_KEYS_FALLBACK;
+  }
+  // 動態取得城市標籤
+  function getCityLabel(c) {
+    if (cbManifest && cbManifest.cities && cbManifest.cities[c] && cbManifest.cities[c].label) {
+      return cbManifest.cities[c].label;
+    }
+    return CITY_LABEL_FALLBACK[c] || '台中';
+  }
+  // 動態取得城市 Emoji
+  function getCityEmoji(c) {
+    // manifest 目前無 emoji 欄位，使用 fallback 映射
+    return CITY_EMOJI_FALLBACK[c] || '🌆';
+  }
+  // 相容舊代碼：CITY_KEYS、CITY_LABEL、CITY_EMOJI 仍可作為 fallback 參考
+  var CITY_KEYS = CITY_KEYS_FALLBACK;
+  var CITY_LABEL = CITY_LABEL_FALLBACK;
+  var CITY_EMOJI = CITY_EMOJI_FALLBACK;
 
   // 36 圈層代碼（與 circles_config.js 同步）
   var CIRCLE_KEYS = [
@@ -644,7 +671,7 @@
     try {
       var sp = new URLSearchParams(location.search || '');
       var c = (sp.get('city') || '').toLowerCase();
-      if (CITY_KEYS.indexOf(c) !== -1) { return c; }
+      if (getCityKeys().indexOf(c) !== -1) { return c; }
     } catch (e) {}
     return 'taichung';
   }
@@ -656,8 +683,8 @@
     } catch (e) {}
     return null;
   }
-  function cityLabel(c) { return CITY_LABEL[c] || '台中'; }
-  function cityEmoji(c) { return CITY_EMOJI[c] || '🌆'; }
+  function cityLabel(c) { return getCityLabel(c); }
+  function cityEmoji(c) { return getCityEmoji(c); }
   function metaByHref() {
     var m = {};
     COL_ARTICLES.forEach(function (a) { m[a.href] = a; });
@@ -712,7 +739,7 @@
     bar.setAttribute('role', 'tablist');
     bar.innerHTML =
       '<span class="cb-city-label">' + cityEmoji(city) + ' 城市</span>' +
-      CITY_KEYS.map(function (c) {
+      getCityKeys().map(function (c) {
         return '<a href="?city=' + c + '" data-city="' + c + '" role="tab" ' +
           (c === city ? 'aria-selected="true"' : 'aria-selected="false"') + '>' +
           cityEmoji(c) + ' ' + cityLabel(c) + '</a>';
@@ -724,12 +751,12 @@
     style.textContent =
       '.cb-city-capsule{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 12px;}' +
       '.cb-city-label,.cb-city-badge{font-size:.8rem;color:#9ca3af;font-weight:700;}' +
-      '.cb-city-capsule a{display:inline-block;padding:6px 12px;border-radius:999px;'
-      + 'background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);'
-      + 'color:#cbd5e1;text-decoration:none;font-size:.82rem;font-weight:700;transition:.15s;}' +
+      '.cb-city-capsule a{display:inline-block;padding:6px 12px;border-radius:999px;' +
+      'background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);' +
+      'color:#cbd5e1;text-decoration:none;font-size:.82rem;font-weight:700;transition:.15s;}' +
       '.cb-city-capsule a:hover{border-color:rgba(249,115,22,.55);color:#fdba74;}' +
-      '.cb-city-capsule a[aria-selected="true"]{background:rgba(249,115,22,.16);'
-      + 'border-color:rgba(249,115,22,.6);color:#fdba74;}';
+      '.cb-city-capsule a[aria-selected="true"]{background:rgba(249,115,22,.16);' +
+      'border-color:rgba(249,115,22,.6);color:#fdba74;}';
     document.head.appendChild(style);
     document.title = 'Circle Board · ' + cityLabel(city) + ' | 全球多語分圈生活佈告欄';
   }
