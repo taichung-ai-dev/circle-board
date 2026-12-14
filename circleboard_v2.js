@@ -1,6 +1,6 @@
 /* ==========================================================================
    circleboard_v2.js  —  圈圈板品牌升級與缺陷修復
-   v20261214_8   （數發部長）
+   v20261214_9   （數發部長）
    ----------------------------------------------------------------------
    1) 統一全站品牌視覺為「深色毛玻璃 Dark Mode」（與交友主站一致）
    2) 首頁頂部「3 秒看懂大招牌」＋ 導流交友主站漸層按鈕
@@ -13,6 +13,7 @@
    9) 新增新北市（newtaipei）城市支援，3 篇首發指南上線
    10) 城市導航列改為動態讀取 posts_manifest.json，六都全部亮燈，響應式 flex-wrap 自動換行
    11) 六大直轄市專屬地標建築 SVG 向量小圖示（16×16px, stroke=currentColor，跟隨按鈕高亮自動變色）
+   12) 總架構師陸奇精準手寫極簡幾何建築 SVG 替換，去除 Emoji，橫向並排樣式修正
    ※ 鐵律：嚴禁干涉 OAuth 登入與網址列 token；本檔不觸及任何驗證流程。
    ========================================================================== */
 (function () {
@@ -628,43 +629,37 @@
 
   /* ---- 城市層（?city= / posts_manifest.json）：manifest 為資料來源，引擎此處過濾 ---- */
   // CITY_CONFIG：六大直轄市完整配置（依序：台中、台北、新北、桃園、台南、高雄）
-  // 每項包含：key、label、emoji、svg（16×16px inline SVG, viewBox="0 0 24 24", stroke="currentColor", fill="none"）
+  // 總架構師陸奇精準手寫極簡幾何建築 SVG（16×16px, viewBox="0 0 24 24", stroke="currentColor", fill="none", stroke-width="1.8"）
   var CITY_CONFIG = [
     {
       key: 'taichung',
       label: '台中',
-      emoji: '🌆',
-      svg: '<svg viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.5" style="width:16px;height:16px;vertical-align:middle;margin-right:4px;" aria-hidden="true"><path d="M4 20h16M7 20c0-4 3-6 6-6s6 2 6 6M11 12c0-2.5 2-4 4-4s4 1.5 4 4"/></svg>'
+      svg: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:16px;height:16px;flex-shrink:0;" aria-hidden="true"><path d="M3 20h18"/><path d="M4 20V8c0-2 2-4 4-4s3 3 4 3 2-3 4-3 4 2 4 4v12"/><path d="M7 20v-6a2 2 0 0 1 4 0v6"/><path d="M13 20v-6a2 2 0 0 1 4 0v6"/></svg>'
     },
     {
       key: 'taipei',
       label: '台北',
-      emoji: '🏙',
-      svg: '<svg viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.5" style="width:16px;height:16px;vertical-align:middle;margin-right:4px;" aria-hidden="true"><path d="M12 3v18M8 7h8M8 11h8M8 15h8M10 3l-2 3h4l-2 3"/></svg>'
+      svg: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:16px;height:16px;flex-shrink:0;" aria-hidden="true"><path d="M12 2v4"/><path d="M9 6h6l-1 4h-4z"/><path d="M8 10h8l-1 4H9z"/><path d="M7 14h10l-1 6H8z"/><path d="M5 20h14"/></svg>'
     },
     {
       key: 'newtaipei',
       label: '新北',
-      emoji: '🌉',
-      svg: '<svg viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.5" style="width:16px;height:16px;vertical-align:middle;margin-right:4px;" aria-hidden="true"><path d="M12 3L5 18h14L12 3zM12 8v8M9 12h6"/></svg>'
+      svg: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:16px;height:16px;flex-shrink:0;" aria-hidden="true"><path d="M2 18h20"/><path d="M10 21L13 4"/><path d="M12.6 6L4 18"/><path d="M12.2 9L7 18"/><path d="M13 6l8 12"/><path d="M12.7 10l5 8"/></svg>'
     },
     {
       key: 'taoyuan',
       label: '桃園',
-      emoji: '✈️',
-      svg: '<svg viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.5" style="width:16px;height:16px;vertical-align:middle;margin-right:4px;" aria-hidden="true"><path d="M3 16h18M5 16c0-4 4-6 8-6s8 2 8 6M12 4v12M9 16v-6m6 6v-6"/></svg>'
+      svg: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:16px;height:16px;flex-shrink:0;" aria-hidden="true"><path d="M2 11c4-4 7-4 10-1 3-3 6-3 10 1"/><path d="M5 11v8"/><path d="M19 11v8"/><path d="M9 14v5"/><path d="M15 14v5"/><path d="M3 19h18"/></svg>'
     },
     {
       key: 'tainan',
       label: '台南',
-      emoji: '🏛️',
-      svg: '<svg viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.5" style="width:16px;height:16px;vertical-align:middle;margin-right:4px;" aria-hidden="true"><path d="M4 18h16M4 18c0-3 2-5 5-5s5 2 5 5M9 18v-8m6 8v-8M7 10l3-3 3 3M14 10l-3-3 3 3"/></svg>'
+      svg: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:16px;height:16px;flex-shrink:0;" aria-hidden="true"><path d="M3 8c4 1 6 0 9-3 3 3 5 4 9 3"/><path d="M5 13c3 1 5 0 7-2 2 2 4 3 7 2"/><path d="M7 13v7"/><path d="M17 13v7"/><path d="M4 20h16"/></svg>'
     },
     {
       key: 'kaohsiung',
       label: '高雄',
-      emoji: '🌃',
-      svg: '<svg viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.5" style="width:16px;height:16px;vertical-align:middle;margin-right:4px;" aria-hidden="true"><path d="M12 2l5 3v6l-5 3-5-3v-6l5-3zm0 2v16M7 8l5 3 5-3M7 16l5 3 5-3"/></svg>'
+      svg: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:16px;height:16px;flex-shrink:0;" aria-hidden="true"><polygon points="8 4 12 6.5 12 11.5 8 14 4 11.5 4 6.5"/><polygon points="16 4 20 6.5 20 11.5 16 14 12 11.5 12 6.5"/><polygon points="12 11.5 16 14 16 19 12 21.5 8 19 8 14"/></svg>'
     }
   ];
 
@@ -675,11 +670,9 @@
   // 預設排序鍵（CITY_CONFIG 依序）
   var CITY_KEYS_FALLBACK = CITY_CONFIG.map(function (c) { return c.key; });
   var CITY_LABEL_FALLBACK = {};
-  var CITY_EMOJI_FALLBACK = {};
   var CITY_SVG_FALLBACK = {};
   CITY_CONFIG.forEach(function (c) {
     CITY_LABEL_FALLBACK[c.key] = c.label;
-    CITY_EMOJI_FALLBACK[c.key] = c.emoji;
     CITY_SVG_FALLBACK[c.key] = c.svg;
   });
 
@@ -699,18 +692,14 @@
     }
     return CITY_LABEL_FALLBACK[c] || '台中';
   }
-  // 動態取得城市 Emoji
-  function getCityEmoji(c) {
-    return CITY_EMOJI_FALLBACK[c] || '🌆';
-  }
   // 動態取得城市 SVG 圖示
   function getCitySVG(c) {
     return CITY_SVG_FALLBACK[c] || '';
   }
-  // 相容舊代碼
+  // 相容舊代碼（已移除 Emoji，保留空物件供參考）
   var CITY_KEYS = CITY_KEYS_FALLBACK;
   var CITY_LABEL = CITY_LABEL_FALLBACK;
-  var CITY_EMOJI = CITY_EMOJI_FALLBACK;
+  var CITY_EMOJI = {};
 
   // 36 圈層代碼（與 circles_config.js 同步）
   var CIRCLE_KEYS = [
@@ -794,20 +783,20 @@
     bar.id = 'cbCityCapsule';
     bar.setAttribute('role', 'tablist');
     bar.innerHTML =
-      '<span class="cb-city-label">' + getCitySVG(city) + cityEmoji(city) + ' 城市</span>' +
+      '<span class="cb-city-label">' + getCitySVG(city) + cityLabel(city) + '</span>' +
       getCityKeys().map(function (c) {
         return '<a href="?city=' + c + '" data-city="' + c + '" role="tab" ' +
           (c === city ? 'aria-selected="true"' : 'aria-selected="false"') + '>' +
-          getCitySVG(c) + cityEmoji(c) + ' ' + cityLabel(c) + '</a>';
+          getCitySVG(c) + cityLabel(c) + '</a>';
       }).join('') +
-      '<span id="cbCityBadge" class="cb-city-badge">' + getCitySVG(city) + cityEmoji(city) + ' ' + cityLabel(city) + ' 版</span>';
+      '<span id="cbCityBadge" class="cb-city-badge">' + getCitySVG(city) + cityLabel(city) + ' 版</span>';
     wrap.parentNode.insertBefore(bar, wrap);
     var style = document.createElement('style');
     style.id = 'cbCityStyle';
     style.textContent =
-      '.cb-city-capsule{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 12px;}' +
-      '.cb-city-label,.cb-city-badge{font-size:.8rem;color:#9ca3af;font-weight:700;}' +
-      '.cb-city-capsule a{display:inline-flex;align-items:center;padding:6px 12px;border-radius:999px;' +
+      '.cb-city-capsule{display:flex;flex-direction:row;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 12px;}' +
+      '.cb-city-label,.cb-city-badge{font-size:.8rem;color:#9ca3af;font-weight:700;display:inline-flex;align-items:center;gap:5px;}' +
+      '.cb-city-capsule a{display:inline-flex;flex-direction:row;align-items:center;gap:5px;white-space:nowrap;padding:5px 11px;border-radius:999px;' +
       'background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);' +
       'color:#cbd5e1;text-decoration:none;font-size:.82rem;font-weight:700;transition:.15s;}' +
       '.cb-city-capsule a:hover{border-color:rgba(249,115,22,.55);color:#fdba74;}' +
