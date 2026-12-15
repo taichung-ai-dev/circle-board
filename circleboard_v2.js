@@ -659,8 +659,8 @@
     {
       key: 'taoyuan',
       label: '桃園',
-      color: '#34d399', // 翡翠綠（桃園國際機場展翼航廈）
-      svg: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:16px;height:16px;flex-shrink:0;" aria-hidden="true"><path d="M2 11c4-4 7-4 10-1 3-3 6-3 10 1" fill="none"/><path d="M5 11v8" fill="none"/><path d="M19 11v8" fill="none"/><path d="M9 14v5" fill="none"/><path d="M15 14v5" fill="none"/><path d="M3 19h18" fill="none"/></svg>'
+      color: '#34d399', // 翡翠綠（華泰名品城聖誕村）
+      svg: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="width:16px;height:16px;flex-shrink:0;" aria-hidden="true"><path d="M12 1.5v3M10.5 3h3" fill="none"/><path d="M10.5 5.5Q6 9 2 10.5" fill="none"/><path d="M13.5 5.5Q18 9 22 10.5" fill="none"/><path d="M12 5L8.5 10.5h7L12 5z" fill="none"/><path d="M10 10.5L7 15h10l-3-4.5" fill="none"/><path d="M8.5 15L5.5 19.5h13L15.5 15" fill="none"/><path d="M10.5 19.5v2h3v-2M4 21.5h16" fill="none"/></svg>'
     },
     {
       key: 'tainan',
