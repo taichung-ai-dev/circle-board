@@ -85,7 +85,8 @@
       "label": "新竹",
       "path": "hsinchu",
       "articles": [
-        {"city": "hsinchu", "href": "posts/hsinchu-emergency-vet-24h-guide.html", "emoji": "🐾", "title": "新竹與竹北毛孩半夜急診救命地圖｜2 家夜間與 24H 動物醫院避雷指南", "subtitle": "給新竹竹北毛孩家長的硬核指南：2 家夜間與 24H 動物醫院（全天候、築心），附精準門牌、急診時段、收犬貓與特寵、收費規範與官方來源。"}
+        {"city": "hsinchu", "href": "posts/hsinchu-emergency-vet-24h-guide.html", "emoji": "🐾", "title": "新竹與竹北毛孩半夜急診救命地圖｜2 家夜間與 24H 動物醫院避雷指南", "subtitle": "給新竹竹北毛孩家長的硬核指南：2 家夜間與 24H 動物醫院（全天候、築心），附精準門牌、急診時段、收犬貓與特寵、收費規範與官方來源。"},
+        {"city": "hsinchu", "href": "posts/hsinchu-unlimited-time-coffee-socket-guide.html", "emoji": "☕", "title": "新竹與竹北深夜不限時插座咖啡廳實測避雷指南｜4 家營業至深夜與不限時實測據點", "subtitle": "給新竹竹北夜貓自由工作者的硬核指南：4 家不限時、有插座、營業至深夜的咖啡廳（九慕、光粼、inBush、洞心），附精準門牌、營業時段、插座/Wi-Fi、低消與官方來源。"}
       ]
     }
   }
