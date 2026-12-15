@@ -647,8 +647,8 @@
     {
       key: 'taipei',
       label: '台北',
-      color: '#38bdf8', // 天空藍（台北 101 竹節高塔）
-      svg: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:16px;height:16px;flex-shrink:0;" aria-hidden="true"><path d="M12 1.5v3.5" fill="none"/><path d="M10.5 5h3l-.5 2h-2z" fill="none"/><path d="M8.5 7h7l-1 3h-5z" fill="none"/><path d="M8.5 10h7l-1 3h-5z" fill="none"/><path d="M8.5 13h7l-1 3h-5z" fill="none"/><path d="M8 16h8l1 5H7z" fill="none"/><path d="M5 21h14" fill="none"/></svg>'
+      color: '#38bdf8', // 天空藍（台北 101：修長高聳 ＋ 雙層塔剎 ＋ 四層斗笠竹節 ＋ 底部古錢幣徽章與裙樓）
+      svg: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" style="width:16px;height:16px;flex-shrink:0;" aria-hidden="true"><path d="M12 1v2.5" fill="none"/><path d="M11 3.5h2v1.8h-2z" fill="none"/><path d="M10.2 5.3h3.6v1.7h-3.6z" fill="none"/><path d="M9.2 7h5.6l-.5 2.3H9.7z" fill="none"/><path d="M9.2 9.3h5.6l-.5 2.3H9.7z" fill="none"/><path d="M9.2 11.6h5.6l-.5 2.3H9.7z" fill="none"/><path d="M9.2 13.9h5.6l-.5 2.3H9.7z" fill="none"/><path d="M9.3 16.2h5.4l.8 5.8H8.5z" fill="none"/><circle cx="12" cy="18" r="1.1" fill="none"/><path d="M5 19h3.8M15.2 19H19M4 22h16" fill="none"/></svg>'
     },
     {
       key: 'newtaipei',
