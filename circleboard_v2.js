@@ -1,6 +1,6 @@
 /* ==========================================================================
    circleboard_v2.js  —  圈圈板品牌升級與缺陷修復
-   v20261215_3   （數發部長）
+   v20261215_4   （數發部長）
    ----------------------------------------------------------------------
    1) 統一全站品牌視覺為「深色毛玻璃 Dark Mode」（與交友主站一致）
    2) 首頁頂部「3 秒看懂大招牌」＋ 導流交友主站漸層按鈕
@@ -17,6 +17,7 @@
    13) 恢復「🌆 城市」標題、強制精緻彩色圓角膠囊橫排、各城專屬建築主題色、選中高亮發光
    14) 修正台北 101 為真正倒梯形竹節（上寬下窄 `_/\\_` 斗笠狀），其餘五都維持精準幾何
    15) 修復 getCityEmoji 缺失導致 ReferenceError、全 6 都建築 SVG 子元素補 fill="none"、台中歌劇院與高雄蜂巢中心重繪
+   16) 高雄建築 SVG 依白底實景照校準：緊密立體蜂巢六角高塔 ＋ 右側斜向幾何海音館
    ※ 鐵律：嚴禁干涉 OAuth 登入與網址列 token；本檔不觸及任何驗證流程。
    ========================================================================== */
 (function () {
@@ -668,8 +669,8 @@
     {
       key: 'kaohsiung',
       label: '高雄',
-      color: '#22d3ee', // 海洋青（高雄流行音樂中心左高蜂巢六角高塔＋右低海浪幾何主館）
-      svg: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:16px;height:16px;flex-shrink:0;" aria-hidden="true"><path d="M2 20h20" fill="none"/><polygon points="6 3 9 5 9 8.5 6 10.5 3 8.5 3 5" fill="none"/><polygon points="8 9 11 11 11 14.5 8 16.5 5 14.5 5 11" fill="none"/><path d="M3 14.5L5 14.5v5.5H3z" fill="none"/><polygon points="11 14 16 12 22 14.5 21 20 11 20" fill="none"/><path d="M14 13l2 7M18 13.5l-1 6.5" fill="none"/></svg>'
+      color: '#22d3ee', // 海洋青（高雄流行音樂中心：緊密立體蜂巢六角高塔 ＋ 右側斜向幾何海音館）
+      svg: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="width:16px;height:16px;flex-shrink:0;" aria-hidden="true"><path d="M1.5 20.5h21" fill="none"/><polygon points="8.5 2.5 11.8 4.4 11.8 8.2 8.5 10.1 5.2 8.2 5.2 4.4" fill="none"/><polygon points="10.2 8.2 13.5 10.1 13.5 13.9 10.2 15.8 6.9 13.9 6.9 10.1" fill="none"/><polygon points="5.5 11.2 8.5 13 8.5 16.6 5.5 18.4 2.5 16.6 2.5 13" fill="none"/><path d="M3.5 17.5v3M8.5 16.6v3.9" fill="none"/><polyline points="13.5 12.8 18 12 22 13.6 21.5 20.5" fill="none"/><polyline points="12.5 15 15.2 20.5 18 14.5 20.5 20.5" fill="none"/></svg>'
     }
   ];
 
