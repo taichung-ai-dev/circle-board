@@ -18,3 +18,11 @@ qa_shots/_f5frames/
 _check/_folio.log
 _check/_2v.log
 _check/_2v_online.log
+
+# ── 內部稽核與驗收報告（永久排除，2026-12-15）
+*_audit_report.md
+*_verification_table.md
+qa_report_*.html
+report_*.html
+report_*.pdf
+youtube_promo_pack.md
