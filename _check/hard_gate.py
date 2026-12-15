@@ -101,7 +101,7 @@ async def check_external_links(html: str, base_url: str = '') -> list:
         try:
             resp = requests.get(href, timeout=timeout_sec, allow_redirects=True, headers={
                 'User-Agent': 'Mozilla/5.0 (compatible; CircleBoardHardGate/1.0)'
-            })
+            }, verify=False)
             # 軟錯誤關鍵字檢查
             soft_error_keywords = ['Request Rejected', 'Access Denied', '404 Not Found', '403 Forbidden', '500 Internal Server Error', 'The requested URL was not found']
             content_text = resp.text[:5000]  # 只檢查前 5000 字

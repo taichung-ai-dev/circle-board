@@ -80,6 +80,13 @@
         {"city": "newtaipei", "href": "posts/newtaipei-unlimited-time-coffee-socket-guide.html", "emoji": "☕", "title": "新北板橋與中永和深夜不限時插座咖啡廳不踩雷清單｜4 家營業至深夜與不限時實測據點", "subtitle": "給新北板橋與中永和夜貓自由工作者的硬核指南：4 家深夜與不限時咖啡廳（棲木板橋、自由溫室永和、咖啡梟永和、點滴二三室板橋），營業時間、插座、Wi-Fi、門牌、官方來源全數五步核實。"},
         {"city": "newtaipei", "href": "posts/newtaipei-parenting-indoor-guide.html", "emoji": "👶", "title": "新北市免費室內親子放電指南｜4 大公立親子館預約與避雷攻略", "subtitle": "給新北新手爸媽的硬核指南：4 大免費公立親子館（板橋國光、新莊中港、板橋新板、三重重新），開放時段、休館日、預約規則、著襪規定、門牌、官方來源全數五步核實。"}
       ]
+    },
+    "hsinchu": {
+      "label": "新竹",
+      "path": "hsinchu",
+      "articles": [
+        {"city": "hsinchu", "href": "posts/hsinchu-emergency-vet-24h-guide.html", "emoji": "🐾", "title": "新竹與竹北毛孩半夜急診救命地圖｜2 家夜間與 24H 動物醫院避雷指南", "subtitle": "給新竹竹北毛孩家長的硬核指南：2 家夜間與 24H 動物醫院（全天候、築心），附精準門牌、急診時段、收犬貓與特寵、收費規範與官方來源。"}
+      ]
     }
   }
 }
