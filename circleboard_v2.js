@@ -1,6 +1,6 @@
 /* ==========================================================================
    circleboard_v2.js  —  圈圈板品牌升級與缺陷修復
-   v20261215_6   （數發部長）
+   v20261215_7   （數發部長）
    ----------------------------------------------------------------------
    1) 統一全站品牌視覺為「深色毛玻璃 Dark Mode」（與交友主站一致）
    2) 首頁頂部「3 秒看懂大招牌」＋ 導流交友主站漸層按鈕
@@ -19,6 +19,7 @@
    15) 修復 getCityEmoji 缺失導致 ReferenceError、全 6 都建築 SVG 子元素補 fill="none"、台中歌劇院與高雄蜂巢中心重繪
    16) 高雄建築 SVG 依白底實景照校準：緊密立體蜂巢六角高塔 ＋ 右側斜向幾何海音館
    17) 新增新竹市（hsinchu）城市支援：首發急診指南上線、竹塹城迎曦門雙層城樓剪影 SVG、主題色琥珀金
+   18) 新竹迎曦門 SVG 依實景正面照校準：高聳城台＋水平女兒牆橫帶＋大圓拱門＋重簷雙層飛簷
    ※ 鐵律：嚴禁干涉 OAuth 登入與網址列 token；本檔不觸及任何驗證流程。
    ========================================================================== */
 (function () {
@@ -676,8 +677,8 @@
     {
       key: 'hsinchu',
       label: '新竹',
-      color: '#f59e0b', // 琥珀金（竹塹城迎曦門雙層城樓）
-      svg: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:16px;height:16px;flex-shrink:0;" aria-hidden="true"><path d="M12 3v6" fill="none"/><path d="M6 6h12" fill="none"/><path d="M4 9h16" fill="none"/><path d="M8 9v11h8V9" fill="none"/><path d="M6 9h12" fill="none"/><path d="M7 14h10" fill="none"/><path d="M9 17h6" fill="none"/></svg>'
+      color: '#f59e0b', // 琥珀金（竹塹城迎曦門：高聳城台＋水平女兒牆橫帶＋大圓拱門＋重簷雙層飛簷）
+      svg: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="width:16px;height:16px;flex-shrink:0;" aria-hidden="true"><path d="M2 21.5h20" fill="none"/><path d="M4 21.5V12.5h16v9" fill="none"/><path d="M3.5 14h17" fill="none"/><path d="M9.5 21.5v-3.5a2.5 2.5 0 0 1 5 0v3.5" fill="none"/><path d="M2 9.5c3.5 1.3 6.5 1.5 10 1.5s6.5-.2 10-1.5" fill="none"/><path d="M6.5 10.8v1.7M17.5 10.8v1.7" fill="none"/><path d="M5 5.2c2.5 1.3 4.5 1.6 7 1.6s4.5-.3 7-1.6" fill="none"/><path d="M7.5 4.2c1.5.5 3 .6 4.5.6s3-.1 4.5-.6" fill="none"/><path d="M8 6.8v2.7M16 6.8v2.7" fill="none"/></svg>'
     }
   ];
 
