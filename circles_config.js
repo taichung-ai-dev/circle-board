@@ -1,9 +1,9 @@
 /* ==========================================================================
-   circles_config.js  --  40 生活圈層統一總字典 (v20261215_4)
+   circles_config.js  --  44 生活圈層統一總字典 (v20261215_5)
    ------------------------------------------------------------------------
    Core active circles: 36 (frontend primary display)
-   Reserve circles: 4 (permanent code retention, not shown in primary menu)
-   Total: 40 circles
+   Reserve circles: 8 (permanent code retention, not shown in primary menu)
+   Total: 44 circles
    Shared by circleboard_v2.js, local_profile_hub.js, index.html, Dating_MVP
    ========================================================================== */
 
@@ -33,10 +33,10 @@ var CIRCLES_CONFIG = {
   SPORT_HIKING:    { code: 'SPORT_HIKING',    name: '山林健行',   emoji: '🥾', category: 'SPORT', color: '#22c55e', reserve: false },
 
   // FAMILY - Teal
-  FAMILY_NEW:      { code: 'FAMILY_NEW',      name: '新手爸媽',   emoji: '👶', category: 'FAMILY', color: '#10b981', reserve: false },
-  FAMILY_INDOOR:   { code: 'FAMILY_INDOOR',   name: '室內樂園',   emoji: '🎪', category: 'FAMILY', color: '#10b981', reserve: false },
+  FAMILY_NEW:      { code: 'FAMILY_NEW',      name: '新手爸媽',   emoji: '👶', category: 'FAMILY', color: '#10b981', reserve: true },
+  FAMILY_INDOOR:   { code: 'FAMILY_INDOOR',   name: '室內樂園',   emoji: '🎪', category: 'FAMILY', color: '#10b981', reserve: true },
   FAMILY_CAMPING:  { code: 'FAMILY_CAMPING',  name: '戶外露營',   emoji: '⛺', category: 'FAMILY', color: '#10b981', reserve: false },
-  FAMILY_EDU:      { code: 'FAMILY_EDU',      name: '育兒交流',   emoji: '📚', category: 'FAMILY', color: '#10b981', reserve: false },
+  FAMILY_EDU:      { code: 'FAMILY_EDU',      name: '育兒交流',   emoji: '📚', category: 'FAMILY', color: '#10b981', reserve: true },
   FAMILY_MOM:      { code: 'FAMILY_MOM',      name: '孕媽互助',   emoji: '🤰', category: 'FAMILY', color: '#10b981', reserve: true },
   FAMILY_GRAND:    { code: 'FAMILY_GRAND',    name: '爺奶帶娃',   emoji: '👵', category: 'FAMILY', color: '#10b981', reserve: true },
 
@@ -61,6 +61,12 @@ var CIRCLES_CONFIG = {
   GRAD_RESEARCH:  { code: 'GRAD_RESEARCH',  name: '碩博研究',   emoji: '📚', category: 'LIFE', color: '#a855f7', reserve: false },
   EXAM_STUDY:     { code: 'EXAM_STUDY',     name: '備考充電',   emoji: '✍️', category: 'LIFE', color: '#a855f7', reserve: false },
   CAREER_SHIFT:   { code: 'CAREER_SHIFT',   name: '轉職探索',   emoji: '🧭', category: 'LIFE', color: '#a855f7', reserve: false },
+
+  // 新增四大影音核心圈層 - 4-char format, reserve: false
+  MOVIE_DRAMA:    { code: 'MOVIE_DRAMA',    name: '電影追劇',   emoji: '🎬', category: 'LIFE', color: '#a855f7', reserve: false },
+  INDIE_MUSIC:    { code: 'INDIE_MUSIC',    name: '聽團音樂',   emoji: '🎸', category: 'LIFE', color: '#a855f7', reserve: false },
+  ACG_GAMING:     { code: 'ACG_GAMING',     name: '動漫電玩',   emoji: '🎮', category: 'LIFE', color: '#a855f7', reserve: false },
+  PODCAST_TALK:   { code: 'PODCAST_TALK',   name: '說書聊天',   emoji: '🎙️', category: 'LIFE', color: '#a855f7', reserve: false },
 
   // Category colors
   CATEGORY_COLORS: {
