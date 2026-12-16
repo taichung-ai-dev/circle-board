@@ -916,14 +916,16 @@
       html += '<div class="cb-circle-cat" style="display:flex;align-items:center;gap:6px;margin-left:8px;padding-left:8px;border-left:2px solid ' + color + ';">';
       html += '<span class="cb-circle-cat-label" style="font-size:.7rem;color:' + color + ';font-weight:700;text-transform:uppercase;">' + catIcon + ' ' + catName + '</span>';
       codes.forEach(function(code) {
-        var ci = CIRCLES_CONFIG.get(code);
-        var emoji = ci ? ci.emoji : '📍';
-        var name = ci ? ci.name : code;
-        var selected = (circle === code);
-        html += '<a href="?city=' + getCity() + '&circle=' + code + '" data-circle="' + code + '" role="tab" ' +
-          (selected ? 'aria-selected="true" style="background:' + color + ';border-color:' + color + ';color:#fff;"' : '') + '>' +
-          emoji + ' ' + name + '</a>';
-      });
+          var ci = CIRCLES_CONFIG.get(code);
+          // 僅顯示核心活躍圈層（reserve: false），後備圈層不顯示於前台主要選單
+          if (ci && ci.reserve === true) { return; }
+          var emoji = ci ? ci.emoji : '📍';
+          var name = ci ? ci.name : code;
+          var selected = (circle === code);
+          html += '<a href="?city=' + getCity() + '&circle=' + code + '" data-circle="' + code + '" role="tab" ' +
+            (selected ? 'aria-selected="true" style="background:' + color + ';border-color:' + color + ';color:#fff;"' : '') + '>' +
+            emoji + ' ' + name + '</a>';
+        });
       html += '</div>';
     });
     var bar = document.createElement('div');
