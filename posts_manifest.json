@@ -1,93 +1,286 @@
 {
-  "version": "20261214_4",
+  "version": "20261215_3",
   "default_city": "taichung",
   "cities": {
     "taichung": {
       "label": "台中",
       "path": "",
       "articles": [
-        {"city": "taichung", "href": "posts/taichung-alley-foodie-guide.html"},
-        {"city": "taichung", "href": "posts/taichung-badminton-tennis-court-guide.html"},
-        {"city": "taichung", "href": "posts/taichung-boardgame-private-cinema-guide.html"},
-        {"city": "taichung", "href": "posts/taichung-ctsp-tech-guide.html"},
-        {"city": "taichung", "href": "posts/taichung-cycling-night-ride-guide.html"},
-        {"city": "taichung", "href": "posts/taichung-dropin-yoga-climbing-guide.html"},
-        {"city": "taichung", "href": "posts/taichung-fitness-protein-guide.html"},
-        {"city": "taichung", "href": "posts/taichung-free-parking-scenic-guide.html"},
-        {"city": "taichung", "href": "posts/taichung-handmade-workshop-date-guide.html"},
-        {"city": "taichung", "href": "posts/taichung-indie-music-guide.html"},
-        {"city": "taichung", "href": "posts/taichung-late-night-bookstore-quiet-guide.html"},
-        {"city": "taichung", "href": "posts/taichung-night-owl-guide.html"},
-        {"city": "taichung", "href": "posts/taichung-parenting-indoor-guide.html"},
-        {"city": "taichung", "href": "posts/taichung-pet-emergency-park-guide.html"},
-        {"city": "taichung", "href": "posts/taichung-photo-spots-guide.html"},
-        {"city": "taichung", "href": "posts/taichung-study-space-guide.html"},
-        {"city": "taichung", "href": "posts/taichung-pet-friendly-cafe-guide.html"},
-        {"city": "taichung", "href": "posts/taichung-24h-laundry-car-wash-guide.html"},
-        {"city": "taichung", "href": "posts/taichung-volunteer-charity-public-welfare-guide.html"}
+        {
+          "city": "taichung",
+          "href": "posts/taichung-alley-foodie-guide.html",
+          "circle_code": "FOOD_ALLEY"
+        },
+        {
+          "city": "taichung",
+          "href": "posts/taichung-badminton-tennis-court-guide.html",
+          "circle_code": "SPORT_BADMINTON"
+        },
+        {
+          "city": "taichung",
+          "href": "posts/taichung-boardgame-private-cinema-guide.html",
+          "circle_code": "LIFE_BOARDGAME"
+        },
+        {
+          "city": "taichung",
+          "href": "posts/taichung-ctsp-tech-guide.html",
+          "circle_code": "TECH_FREELANCE"
+        },
+        {
+          "city": "taichung",
+          "href": "posts/taichung-cycling-night-ride-guide.html",
+          "circle_code": "SPORT_CYCLING"
+        },
+        {
+          "city": "taichung",
+          "href": "posts/taichung-dropin-yoga-climbing-guide.html",
+          "circle_code": "SPORT_CLIMBING"
+        },
+        {
+          "city": "taichung",
+          "href": "posts/taichung-fitness-protein-guide.html",
+          "circle_code": "SPORT_GYM"
+        },
+        {
+          "city": "taichung",
+          "href": "posts/taichung-free-parking-scenic-guide.html",
+          "circle_code": "NIGHT_OWL"
+        },
+        {
+          "city": "taichung",
+          "href": "posts/taichung-handmade-workshop-date-guide.html",
+          "circle_code": "LIFE_HANDMADE"
+        },
+        {
+          "city": "taichung",
+          "href": "posts/taichung-indie-music-guide.html",
+          "circle_code": "LIFE_MEETUP"
+        },
+        {
+          "city": "taichung",
+          "href": "posts/taichung-late-night-bookstore-quiet-guide.html",
+          "circle_code": "NIGHT_OWL"
+        },
+        {
+          "city": "taichung",
+          "href": "posts/taichung-night-owl-guide.html",
+          "circle_code": "NIGHT_OWL"
+        },
+        {
+          "city": "taichung",
+          "href": "posts/taichung-parenting-indoor-guide.html",
+          "circle_code": "FAMILY_INDOOR"
+        },
+        {
+          "city": "taichung",
+          "href": "posts/taichung-pet-emergency-park-guide.html",
+          "circle_code": "PET_MEDICAL"
+        },
+        {
+          "city": "taichung",
+          "href": "posts/taichung-photo-spots-guide.html",
+          "circle_code": "LIFE_PHOTO"
+        },
+        {
+          "city": "taichung",
+          "href": "posts/taichung-study-space-guide.html",
+          "circle_code": "TECH_CAFE"
+        },
+        {
+          "city": "taichung",
+          "href": "posts/taichung-pet-friendly-cafe-guide.html",
+          "circle_code": "PET_FRIENDLY"
+        },
+        {
+          "city": "taichung",
+          "href": "posts/taichung-24h-laundry-car-wash-guide.html",
+          "circle_code": "NIGHT_OWL"
+        },
+        {
+          "city": "taichung",
+          "href": "posts/taichung-volunteer-charity-public-welfare-guide.html",
+          "circle_code": "LIFE_VOLUNTEER"
+        }
       ]
     },
     "taipei": {
       "label": "台北",
       "path": "taipei",
       "articles": [
-        {"city": "taipei", "href": "posts/taipei-emergency-vet-24h-guide.html", "emoji": "🐕", "title": "台北 24 小時夜間急診獸醫實測避坑表｜6 間半夜真有醫生在、免盲目跑空、公開收費規範醫院", "subtitle": "給台北毛孩家長的硬核指南：6 間真實 24H 夜間急診獸醫醫院（大安動物醫院、全國動物醫院內湖分院、大群動物醫院、杜克動物醫院、太僕龍江院、太僕南京院），營業時間、門牌、官方來源全數驗證。"},
-        {"city": "taipei", "href": "posts/taipei-unlimited-time-coffee-socket-guide.html", "emoji": "☕", "title": "台北不限時插座咖啡廳與深夜工作空間實測表｜5 處 Wi-Fi 穩定、座位寬敞、不趕人好去處", "subtitle": "給台北夜型工作者的硬核指南：5 間真實不限時、插座足夠、Wi-Fi 穩定、深深夜不趕人的咖啡廳（here work&coffee、pLats、Block & Cafe.、瑤池墮宮、抹 more），營業時間、門牌、官方來源全數驗證。"},
-        {"city": "taipei", "href": "posts/taipei-24h-self-car-wash-guide.html", "emoji": "🚗", "title": "台北與新北 24H 自助洗車場實測避坑表｜5 處高壓水柱夠強、燈光明亮、半夜好停洗車據點", "subtitle": "給雙北夜貓車主的硬核指南：5 處真實 24H 自助洗車場（特麗雲端濱江場、Karl Wash 內湖、XMOTO 汐止/新莊、Cartisans 林口），高壓水柱、夜間照明、停車便利度全數實測驗證。"}
+        {
+          "city": "taipei",
+          "href": "posts/taipei-emergency-vet-24h-guide.html",
+          "emoji": "🐕",
+          "title": "台北 24 小時夜間急診獸醫實測避坑表｜6 間半夜真有醫生在、免盲目跑空、公開收費規範醫院",
+          "subtitle": "給台北毛孩家長的硬核指南：6 間真實 24H 夜間急診獸醫醫院（大安動物醫院、全國動物醫院內湖分院、大群動物醫院、杜克動物醫院、太僕龍江院、太僕南京院），營業時間、門牌、官方來源全數驗證。",
+          "circle_code": "PET_MEDICAL"
+        },
+        {
+          "city": "taipei",
+          "href": "posts/taipei-unlimited-time-coffee-socket-guide.html",
+          "emoji": "☕",
+          "title": "台北不限時插座咖啡廳與深夜工作空間實測表｜5 處 Wi-Fi 穩定、座位寬敞、不趕人好去處",
+          "subtitle": "給台北夜型工作者的硬核指南：5 間真實不限時、插座足夠、Wi-Fi 穩定、深深夜不趕人的咖啡廳（here work&coffee、pLats、Block & Cafe.、瑤池墮宮、抹 more），營業時間、門牌、官方來源全數驗證。",
+          "circle_code": "TECH_CAFE"
+        },
+        {
+          "city": "taipei",
+          "href": "posts/taipei-24h-self-car-wash-guide.html",
+          "emoji": "🚗",
+          "title": "台北與新北 24H 自助洗車場實測避坑表｜5 處高壓水柱夠強、燈光明亮、半夜好停洗車據點",
+          "subtitle": "給雙北夜貓車主的硬核指南：5 處真實 24H 自助洗車場（特麗雲端濱江場、Karl Wash 內湖、XMOTO 汐止/新莊、Cartisans 林口），高壓水柱、夜間照明、停車便利度全數實測驗證。",
+          "circle_code": "NIGHT_OWL"
+        }
       ]
     },
     "kaohsiung": {
       "label": "高雄",
       "path": "kaohsiung",
       "articles": [
-        {"city": "kaohsiung", "href": "posts/kaohsiung-emergency-vet-24h-guide.html", "emoji": "🐾", "title": "高雄毛孩半夜急診救命地圖｜實測 4 家夜間與 24H 動物醫院避雷指南", "subtitle": "給高雄毛孩家長的硬核指南：4 家夜間與 24H 動物醫院（順心、卡布、梅西、聯盟仁武），營業時間、急診掛號截止、門牌、官方來源全數五步核實。"},
-        {"city": "kaohsiung", "href": "posts/kaohsiung-unlimited-time-coffee-socket-guide.html", "emoji": "☕", "title": "高雄深夜咖啡廳不踩雷清單｜4 家營業至凌晨與 24H 實測據點", "subtitle": "給高雄夜貓自由工作者的硬核指南：4 家深夜與 24H 咖啡廳（新銳鼎中、無畏、古德曼、多那之一心），營業時間、插座、Wi-Fi、門牌、官方來源全數五步核實。"},
-        {"city": "kaohsiung", "href": "posts/kaohsiung-parenting-indoor-guide.html", "emoji": "👶", "title": "高雄免費室內／半室內親子放電指南｜3 大公立館舍預約與避雷攻略", "subtitle": "給高雄新手爸媽的硬核指南：3 大免費公立親子館（鳳山親子遊樂園區、三民兒福、前鎮愛群），開放時段、休館日、預約規則、著襪規定、門牌、官方來源全數五步核實。"}
+        {
+          "city": "kaohsiung",
+          "href": "posts/kaohsiung-emergency-vet-24h-guide.html",
+          "emoji": "🐾",
+          "title": "高雄毛孩半夜急診救命地圖｜實測 4 家夜間與 24H 動物醫院避雷指南",
+          "subtitle": "給高雄毛孩家長的硬核指南：4 家夜間與 24H 動物醫院（順心、卡布、梅西、聯盟仁武），營業時間、急診掛號截止、門牌、官方來源全數五步核實。",
+          "circle_code": "PET_MEDICAL"
+        },
+        {
+          "city": "kaohsiung",
+          "href": "posts/kaohsiung-unlimited-time-coffee-socket-guide.html",
+          "emoji": "☕",
+          "title": "高雄深夜咖啡廳不踩雷清單｜4 家營業至凌晨與 24H 實測據點",
+          "subtitle": "給高雄夜貓自由工作者的硬核指南：4 家深夜與 24H 咖啡廳（新銳鼎中、無畏、古德曼、多那之一心），營業時間、插座、Wi-Fi、門牌、官方來源全數五步核實。",
+          "circle_code": "TECH_CAFE"
+        },
+        {
+          "city": "kaohsiung",
+          "href": "posts/kaohsiung-parenting-indoor-guide.html",
+          "emoji": "👶",
+          "title": "高雄免費室內／半室內親子放電指南｜3 大公立館舍預約與避雷攻略",
+          "subtitle": "給高雄新手爸媽的硬核指南：3 大免費公立親子館（鳳山親子遊樂園區、三民兒福、前鎮愛群），開放時段、休館日、預約規則、著襪規定、門牌、官方來源全數五步核實。",
+          "circle_code": "FAMILY_INDOOR"
+        }
       ]
     },
     "tainan": {
       "label": "台南",
       "path": "tainan",
       "articles": [
-        {"city": "tainan", "href": "posts/tainan-emergency-vet-24h-guide.html", "emoji": "🐾", "title": "台南毛孩半夜急診救命地圖｜實測 4 家夜間與 24H 動物醫院避雷指南", "subtitle": "給台南毛孩家長的硬核指南：4 家夜間與 24H 動物醫院（慈愛總院、全國分院、諾亞、凱旋），營業時間、急診掛號截止、門牌、官方來源全數五步核實。"},
-        {"city": "tainan", "href": "posts/tainan-unlimited-time-coffee-socket-guide.html", "emoji": "☕", "title": "台南不限時插座咖啡廳不踩雷清單｜4 家營業至深夜與不限時實測據點", "subtitle": "給台南夜貓自由工作者的硬核指南：4 家深夜與不限時咖啡廳（深作、THNN LEH、BELONGINN、勝曼公園門市），營業時間、插座、Wi-Fi、門牌、官方來源全數五步核實。"},
-        {"city": "tainan", "href": "posts/tainan-parenting-indoor-guide.html", "emoji": "👶", "title": "台南免費室內親子放電指南｜3 大公立親子悠遊館預約與避雷攻略", "subtitle": "給台南新手爸媽的硬核指南：3 大免費公立親子悠遊館（南瀛新營、歸仁、仁德），開放時段、休館日、預約規則、著襪規定、門牌、官方來源全數五步核實。"}
+        {
+          "city": "tainan",
+          "href": "posts/tainan-emergency-vet-24h-guide.html",
+          "emoji": "🐾",
+          "title": "台南毛孩半夜急診救命地圖｜實測 4 家夜間與 24H 動物醫院避雷指南",
+          "subtitle": "給台南毛孩家長的硬核指南：4 家夜間與 24H 動物醫院（慈愛總院、全國分院、諾亞、凱旋），營業時間、急診掛號截止、門牌、官方來源全數五步核實。",
+          "circle_code": "PET_MEDICAL"
+        },
+        {
+          "city": "tainan",
+          "href": "posts/tainan-unlimited-time-coffee-socket-guide.html",
+          "emoji": "☕",
+          "title": "台南不限時插座咖啡廳不踩雷清單｜4 家營業至深夜與不限時實測據點",
+          "subtitle": "給台南夜貓自由工作者的硬核指南：4 家深夜與不限時咖啡廳（深作、THNN LEH、BELONGINN、勝曼公園門市），營業時間、插座、Wi-Fi、門牌、官方來源全數五步核實。",
+          "circle_code": "TECH_CAFE"
+        },
+        {
+          "city": "tainan",
+          "href": "posts/tainan-parenting-indoor-guide.html",
+          "emoji": "👶",
+          "title": "台南免費室內親子放電指南｜3 大公立親子悠遊館預約與避雷攻略",
+          "subtitle": "給台南新手爸媽的硬核指南：3 大免費公立親子悠遊館（南瀛新營、歸仁、仁德），開放時段、休館日、預約規則、著襪規定、門牌、官方來源全數五步核實。",
+          "circle_code": "FAMILY_INDOOR"
+        }
       ]
     },
     "taoyuan": {
       "label": "桃園",
       "path": "taoyuan",
       "articles": [
-        {"city": "taoyuan", "href": "posts/taoyuan-emergency-vet-24h-guide.html", "emoji": "🐾", "title": "桃園毛孩半夜急診救命地圖｜實測 4 家夜間與 24H 動物醫院避雷指南", "subtitle": "給桃園毛孩家長的硬核指南：4 家夜間與 24H 動物醫院（品湛總院、青谷中壢、磨鼻子中壢、元氣三民），營業時間、急診掛號截止、門牌、官方來源全數五步核實。"},
-        {"city": "taoyuan", "href": "posts/taoyuan-unlimited-time-coffee-socket-guide.html", "emoji": "☕", "title": "桃園與中壢深夜不限時插座咖啡廳不踩雷清單｜3 家營業至深夜與不限時實測據點", "subtitle": "給桃園與中壢夜貓自由工作者的硬核指南：3 家深夜與不限時咖啡廳（流石咖啡中壢、B咖珈琲中壢、玩逗樹中壢），營業時間、插座、Wi-Fi、門牌、官方來源全數五步核實。"},
-        {"city": "taoyuan", "href": "posts/taoyuan-parenting-indoor-guide.html", "emoji": "👶", "title": "桃園免費室內親子放電指南｜3 大公立親子館預約與避雷攻略", "subtitle": "給桃園新手爸媽的硬核指南：3 大免費公立親子館（中壢五權、八德北青、桃園親子館），開放時段、休館日、預約規則、著襪規定、門牌、官方來源全數五步核實。"}
-      ]
-    },
-    "tainan": {
-      "label": "台南",
-      "path": "tainan",
-      "articles": [
-        {"city": "tainan", "href": "posts/tainan-emergency-vet-24h-guide.html", "emoji": "🐾", "title": "台南毛孩半夜急診救命地圖｜實測 4 家夜間與 24H 動物醫院避雷指南", "subtitle": "給台南毛孩家長的硬核指南：4 家夜間與 24H 動物醫院（慈愛總院、全國分院、諾亞、凱旋），營業時間、急診掛號截止、門牌、官方來源全數五步核實。"},
-        {"city": "tainan", "href": "posts/tainan-unlimited-time-coffee-socket-guide.html", "emoji": "☕", "title": "台南不限時插座咖啡廳不踩雷清單｜4 家營業至深夜與不限時實測據點", "subtitle": "給台南夜貓自由工作者的硬核指南：4 家深夜與不限時咖啡廳（深作、THNN LEH、BELONGINN、勝曼公園門市），營業時間、插座、Wi-Fi、門牌、官方來源全數五步核實。"},
-        {"city": "tainan", "href": "posts/tainan-parenting-indoor-guide.html", "emoji": "👶", "title": "台南免費室內親子放電指南｜3 大公立親子悠遊館預約與避雷攻略", "subtitle": "給台南新手爸媽的硬核指南：3 大免費公立親子悠遊館（南瀛新營、歸仁、仁德），開放時段、休館日、預約規則、著襪規定、門牌、官方來源全數五步核實。"}
+        {
+          "city": "taoyuan",
+          "href": "posts/taoyuan-emergency-vet-24h-guide.html",
+          "emoji": "🐾",
+          "title": "桃園毛孩半夜急診救命地圖｜實測 4 家夜間與 24H 動物醫院避雷指南",
+          "subtitle": "給桃園毛孩家長的硬核指南：4 家夜間與 24H 動物醫院（品湛總院、青谷中壢、磨鼻子中壢、元氣三民），營業時間、急診掛號截止、門牌、官方來源全數五步核實。",
+          "circle_code": "PET_MEDICAL"
+        },
+        {
+          "city": "taoyuan",
+          "href": "posts/taoyuan-unlimited-time-coffee-socket-guide.html",
+          "emoji": "☕",
+          "title": "桃園與中壢深夜不限時插座咖啡廳不踩雷清單｜3 家營業至深夜與不限時實測據點",
+          "subtitle": "給桃園與中壢夜貓自由工作者的硬核指南：3 家深夜與不限時咖啡廳（流石咖啡中壢、B咖珈琲中壢、玩逗樹中壢），營業時間、插座、Wi-Fi、門牌、官方來源全數五步核實。",
+          "circle_code": "TECH_CAFE"
+        },
+        {
+          "city": "taoyuan",
+          "href": "posts/taoyuan-parenting-indoor-guide.html",
+          "emoji": "👶",
+          "title": "桃園免費室內親子放電指南｜3 大公立親子館預約與避雷攻略",
+          "subtitle": "給桃園新手爸媽的硬核指南：3 大免費公立親子館（中壢五權、八德北青、桃園親子館），開放時段、休館日、預約規則、著襪規定、門牌、官方來源全數五步核實。",
+          "circle_code": "FAMILY_INDOOR"
+        }
       ]
     },
     "newtaipei": {
       "label": "新北",
       "path": "newtaipei",
       "articles": [
-        {"city": "newtaipei", "href": "posts/newtaipei-emergency-vet-24h-guide.html", "emoji": "🐾", "title": "新北毛孩半夜急診救命地圖｜實測 4 家夜間與 24H 動物醫院避雷指南", "subtitle": "給新北毛孩家長的硬核指南：4 家夜間與 24H 動物醫院（上弦板橋、中日中和、亞東中和、牧村板橋），營業時間、急診掛號截止、門牌、官方來源全數五步核實。"},
-        {"city": "newtaipei", "href": "posts/newtaipei-unlimited-time-coffee-socket-guide.html", "emoji": "☕", "title": "新北板橋與中永和深夜不限時插座咖啡廳不踩雷清單｜4 家營業至深夜與不限時實測據點", "subtitle": "給新北板橋與中永和夜貓自由工作者的硬核指南：4 家深夜與不限時咖啡廳（棲木板橋、自由溫室永和、咖啡梟永和、點滴二三室板橋），營業時間、插座、Wi-Fi、門牌、官方來源全數五步核實。"},
-        {"city": "newtaipei", "href": "posts/newtaipei-parenting-indoor-guide.html", "emoji": "👶", "title": "新北市免費室內親子放電指南｜4 大公立親子館預約與避雷攻略", "subtitle": "給新北新手爸媽的硬核指南：4 大免費公立親子館（板橋國光、新莊中港、板橋新板、三重重新），開放時段、休館日、預約規則、著襪規定、門牌、官方來源全數五步核實。"}
+        {
+          "city": "newtaipei",
+          "href": "posts/newtaipei-emergency-vet-24h-guide.html",
+          "emoji": "🐾",
+          "title": "新北毛孩半夜急診救命地圖｜實測 4 家夜間與 24H 動物醫院避雷指南",
+          "subtitle": "給新北毛孩家長的硬核指南：4 家夜間與 24H 動物醫院（上弦板橋、中日中和、亞東中和、牧村板橋），營業時間、急診掛號截止、門牌、官方來源全數五步核實。",
+          "circle_code": "PET_MEDICAL"
+        },
+        {
+          "city": "newtaipei",
+          "href": "posts/newtaipei-unlimited-time-coffee-socket-guide.html",
+          "emoji": "☕",
+          "title": "新北板橋與中永和深夜不限時插座咖啡廳不踩雷清單｜4 家營業至深夜與不限時實測據點",
+          "subtitle": "給新北板橋與中永和夜貓自由工作者的硬核指南：4 家深夜與不限時咖啡廳（棲木板橋、自由溫室永和、咖啡梟永和、點滴二三室板橋），營業時間、插座、Wi-Fi、門牌、官方來源全數五步核實。",
+          "circle_code": "TECH_CAFE"
+        },
+        {
+          "city": "newtaipei",
+          "href": "posts/newtaipei-parenting-indoor-guide.html",
+          "emoji": "👶",
+          "title": "新北市免費室內親子放電指南｜4 大公立親子館預約與避雷攻略",
+          "subtitle": "給新北新手爸媽的硬核指南：4 大免費公立親子館（板橋國光、新莊中港、板橋新板、三重重新），開放時段、休館日、預約規則、著襪規定、門牌、官方來源全數五步核實。",
+          "circle_code": "FAMILY_INDOOR"
+        }
       ]
     },
     "hsinchu": {
       "label": "新竹",
       "path": "hsinchu",
       "articles": [
-        {"city": "hsinchu", "href": "posts/hsinchu-emergency-vet-24h-guide.html", "emoji": "🐾", "title": "新竹與竹北毛孩半夜急診救命地圖｜2 家夜間與 24H 動物醫院避雷指南", "subtitle": "給新竹竹北毛孩家長的硬核指南：2 家夜間與 24H 動物醫院（全天候、築心），附精準門牌、急診時段、收犬貓與特寵、收費規範與官方來源。"},
-        {"city": "hsinchu", "href": "posts/hsinchu-unlimited-time-coffee-socket-guide.html", "emoji": "☕", "title": "新竹與竹北深夜不限時插座咖啡廳實測避雷指南｜4 家營業至深夜與不限時實測據點", "subtitle": "給新竹竹北夜貓自由工作者的硬核指南：4 家不限時、有插座、營業至深夜的咖啡廳（九慕、光粼、inBush、洞心），附精準門牌、營業時段、插座/Wi-Fi、低消與官方來源。"},
-        {"city": "hsinchu", "href": "posts/hsinchu-parenting-indoor-guide.html", "emoji": "👶", "title": "新竹與竹北免費室內親子館預約避雷指南｜5 大公立館舍完整攻略", "subtitle": "給新竹竹北新手爸媽的硬核指南：5 大免費公立親子館（東區、北區、香山、竹北體育場、親子夢想館），附精準門牌、開放時間、休館日、歲數限制、預約方式、著襪/證件規定與官方來源。"}
+        {
+          "city": "hsinchu",
+          "href": "posts/hsinchu-emergency-vet-24h-guide.html",
+          "emoji": "🐾",
+          "title": "新竹與竹北毛孩半夜急診救命地圖｜2 家夜間與 24H 動物醫院避雷指南",
+          "subtitle": "給新竹竹北毛孩家長的硬核指南：2 家夜間與 24H 動物醫院（全天候、築心），附精準門牌、急診時段、收犬貓與特寵、收費規範與官方來源。",
+          "circle_code": "PET_MEDICAL"
+        },
+        {
+          "city": "hsinchu",
+          "href": "posts/hsinchu-unlimited-time-coffee-socket-guide.html",
+          "emoji": "☕",
+          "title": "新竹與竹北深夜不限時插座咖啡廳實測避雷指南｜4 家營業至深夜與不限時實測據點",
+          "subtitle": "給新竹竹北夜貓自由工作者的硬核指南：4 家不限時、有插座、營業至深夜的咖啡廳（九慕、光粼、inBush、洞心），附精準門牌、營業時段、插座/Wi-Fi、低消與官方來源。",
+          "circle_code": "TECH_CAFE"
+        },
+        {
+          "city": "hsinchu",
+          "href": "posts/hsinchu-parenting-indoor-guide.html",
+          "emoji": "👶",
+          "title": "新竹與竹北免費室內親子館預約避雷指南｜5 大公立館舍完整攻略",
+          "subtitle": "給新竹竹北新手爸媽的硬核指南：5 大免費公立親子館（東區、北區、香山、竹北體育場、親子夢想館），附精準門牌、開放時間、休館日、歲數限制、預約方式、著襪/證件規定與官方來源。",
+          "circle_code": "FAMILY_INDOOR"
+        }
       ]
     }
   }

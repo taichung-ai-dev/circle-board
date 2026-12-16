@@ -754,6 +754,8 @@
       var sp = new URLSearchParams(location.search || '');
       var c = sp.get('circle') || sp.get('c');
       if (c && CIRCLE_KEYS.indexOf(c.toUpperCase()) !== -1) { return c.toUpperCase(); }
+      // 支援母圈層代碼（PET、TECH、SPORT、FAMILY、FOOD、LIFE）
+      if (c && CIRCLES_CONFIG.CATEGORY_NAMES[c.toUpperCase()]) { return c.toUpperCase(); }
     } catch (e) {}
     return null;
   }
@@ -779,6 +781,33 @@
       .then(function (r) { return r.ok ? r.json() : null; })
       .catch(function () { return null; });
   }
+  
+  // 母圈層代碼對應的子圈層代碼集合
+  var CIRCLE_CAT_TO_CODES = {
+    'PET': ['PET_DAILY', 'PET_MEDICAL', 'PET_PARK', 'PET_FRIENDLY', 'PET_GROOMING', 'PET_ADOPTION'],
+    'TECH': ['TECH_FREELANCE', 'TECH_CAFE', 'TECH_AI', 'TECH_STARTUP', 'TECH_GADGET', 'TECH_NOMAD'],
+    'SPORT': ['SPORT_BADMINTON', 'SPORT_TENNIS', 'SPORT_GYM', 'SPORT_CLIMBING', 'SPORT_CYCLING', 'SPORT_HIKING'],
+    'FAMILY': ['FAMILY_NEW', 'FAMILY_INDOOR', 'FAMILY_CAMPING', 'FAMILY_EDU', 'FAMILY_MOM', 'FAMILY_GRAND'],
+    'FOOD': ['FOOD_ALLEY', 'FOOD_COFFEE', 'FOOD_DESERT', 'FOOD_NIGHT', 'FOOD_VEGAN', 'FOOD_COOKING'],
+    'LIFE': ['NIGHT_OWL', 'LIFE_PHOTO', 'LIFE_HANDMADE', 'LIFE_BOARDGAME', 'LIFE_VOLUNTEER', 'LIFE_MEETUP']
+  };
+  
+  // NIGHT_OWL（夜貓生活）特別聯動：納入深夜相關圈層
+  var NIGHT_OWL_EXTENDED = ['NIGHT_OWL', 'TECH_CAFE', 'SPORT_CYCLING', 'FOOD_NIGHT', 'LIFE_MEETUP'];
+  
+  // 判斷文章是否屬於指定圈層（支援母圈層、NIGHT_OWL 聯動）
+  function articleMatchesCircle(articleCircleCode, filterCircle) {
+    if (!filterCircle || !articleCircleCode) return true;
+    var f = filterCircle.toUpperCase();
+    var a = articleCircleCode.toUpperCase();
+    if (f === a) return true;
+    // 母圈層篩選
+    if (CIRCLE_CAT_TO_CODES[f] && CIRCLE_CAT_TO_CODES[f].indexOf(a) !== -1) return true;
+    // NIGHT_OWL 聯動
+    if (f === 'NIGHT_OWL' && NIGHT_OWL_EXTENDED.indexOf(a) !== -1) return true;
+    return false;
+  }
+  
   function articlesFor(city) {
     var list = null;
     if (cbManifest && cbManifest.cities && cbManifest.cities[city] &&
@@ -791,10 +820,10 @@
     var meta = metaByHref();
     var mByHref = manifestArticlesByHref();
     var circle = getCircle();
-    return list.map(function (href) {
+    var arts = list.map(function (href) {
       var man = mByHref[href];
-      // 圈層篩選：若有 circle 參數，只顯示該圈層的文章
-      if (circle && man && man.circle_code && man.circle_code !== circle) {
+      // 圈層篩選：若有 circle 參數，只顯示該圈層（含母圈層、NIGHT_OWL 聯動）的文章
+      if (circle && man && man.circle_code && !articleMatchesCircle(man.circle_code, circle)) {
         return null;
       }
       if (man && (man.title || man.subtitle)) {
@@ -802,6 +831,29 @@
       }
       return meta[href] || { emoji: '📄', href: href, key: null };
     }).filter(Boolean);
+    
+    // 防死板空白彈性補位：若當前城市匹配文章 < 2 篇，補入其他城市同圈層文章
+    if (circle && arts.length < 2) {
+      var otherArts = [];
+      var allCities = Object.keys(cbManifest.cities || {});
+      allCities.forEach(function (c) {
+        if (c === city) return;
+        var cityList = (cbManifest.cities[c] && cbManifest.cities[c].articles) || [];
+        cityList.forEach(function (a) {
+          if (!a || !a.href) return;
+          var man = mByHref[a.href];
+          if (man && man.circle_code && articleMatchesCircle(man.circle_code, circle)) {
+            if (man && (man.title || man.subtitle)) {
+              otherArts.push({ emoji: man.emoji || '📄', href: a.href, key: null, title: man.title, subtitle: man.subtitle, city: c });
+            }
+          }
+        });
+      });
+      if (otherArts.length > 0) {
+        arts = arts.concat(otherArts.slice(0, 6)); // 最多補 6 篇
+      }
+    }
+    return arts;
   }
   function ensureCityUI() {
     if (document.getElementById('cbCityCapsule')) { return; }
@@ -936,7 +988,7 @@
     if (!wrap) { return; }
     var lang = colLang();
     var city = getCity();
-    var sig = lang + '|' + city;
+    var sig = lang + '|' + city + '|' + (getCircle() || '');
     if (!force && wrap.getAttribute('data-lang') === sig) { return; }
     wrap.setAttribute('data-lang', sig);
     ensureCityUI();
@@ -947,13 +999,16 @@
     var circle = getCircle();
     if (badgeEl) { 
       var circleInfo = '';
+      var clearBtnHtml = '';
       if (circle) {
         var ci = window.CIRCLE_INDEX && window.CIRCLE_INDEX[circle];
         var cEmoji = ci ? ci.emoji : '📍';
         var cName = ci ? ci.name : circle;
         circleInfo = ' · ' + cEmoji + ' ' + cName;
+        // 清除圈層篩選按鈕
+        clearBtnHtml = '<button id="cbClearCircleBtn" onclick="window.location.href=\'?city=' + city + '\'" style="margin-left:8px;padding:2px 8px;font-size:.65rem;border-radius:999px;background:rgba(249,115,22,.15);border:1px solid rgba(249,115,22,.4);color:#fb923c;font-weight:700;cursor:pointer;line-height:1.4;" title="清除圈層篩選，看全部城市專欄">✕ 清除圈層篩選</button>';
       }
-      badgeEl.textContent = cityEmoji(city) + ' ' + cityLabel(city) + ' 版' + circleInfo + (arts.length ? ' · ' + arts.length + ' 篇' : ' · 即將上線'); 
+      badgeEl.innerHTML = cityEmoji(city) + ' ' + cityLabel(city) + ' 版' + circleInfo + (arts.length ? ' · ' + arts.length + ' 篇' : ' · 即將上線') + clearBtnHtml; 
     }
     var cards = arts.length
       ? arts.map(function (a) {
