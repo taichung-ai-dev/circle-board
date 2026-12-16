@@ -49,7 +49,7 @@ var CIRCLES_CONFIG = {
   FOOD_COOKING:   { code: 'FOOD_COOKING',   name: '居家料理',   emoji: '🍳', category: 'FOOD', color: '#f97316' },
 
   // 生活風格領域 (LIFE) - 紫色系
-  LIFE_READING:   { code: 'LIFE_READING',   name: '深夜閱讀',   emoji: '📖', category: 'LIFE', color: '#a855f7' },
+  NIGHT_OWL:      { code: 'NIGHT_OWL',      name: '夜貓生活',   emoji: '🌙', category: 'LIFE', color: '#a855f7' },
   LIFE_PHOTO:     { code: 'LIFE_PHOTO',     name: '街拍夜景',   emoji: '📷', category: 'LIFE', color: '#a855f7' },
   LIFE_HANDMADE:  { code: 'LIFE_HANDMADE',  name: '手作體驗',   emoji: '🎨', category: 'LIFE', color: '#a855f7' },
   LIFE_BOARDGAME: { code: 'LIFE_BOARDGAME', name: '桌遊劇本',   emoji: '🎲', category: 'LIFE', color: '#a855f7' },
