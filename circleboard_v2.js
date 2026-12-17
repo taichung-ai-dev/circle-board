@@ -334,6 +334,185 @@
 })();
 
 /* ==========================================================================
+   circleboard_v2.js — 追加：安全 YouTube / Shorts Click-to-Play 解析器
+   (2026-12-18，數發部長)
+   - 先 HTML 轉義 → 再解析 YouTube URL → 渲染縮圖卡片 → 點擊才換成 iframe
+   - 支援 youtube.com/watch?v=, youtu.be/, youtube.com/shorts/, m.youtube.com/watch?v=
+   - 嚴格驗證 11 位 videoId: ^[a-zA-Z0-9_-]{11}$
+   - 每則貼文/留言最多渲染第 1 支有效影片
+   - 使用 youtube-nocookie.com 零 Cookie 嵌入
+   ========================================================================== */
+(function () {
+  'use strict';
+
+  // 共用 HTML 轉義（優先用全域 window.esc，否則自備）
+  function safeEsc(s) {
+    if (typeof window.esc === 'function') { return window.esc(s); }
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (m) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m];
+    });
+  }
+
+  // YouTube URL 正則：支援 watch?v=, youtu.be/, shorts/, m.youtube.com/watch?v=
+  var YT_REGEX = /(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/shorts\/|m\.youtube\.com\/watch\?v=)([a-zA-Z0-9_-]{11})/;
+
+  // 驗證 videoId 格式（11 位英數字、底線、連字號）
+  function isValidVideoId(id) {
+    return /^[a-zA-Z0-9_-]{11}$/.test(id);
+  }
+
+  // 判斷是否為 Shorts（直式 9:16）
+  function isShorts(url) {
+    return /youtube\.com\/shorts\//.test(url);
+  }
+
+  // 產生縮圖 URL（hqdefault.jpg 較穩定）
+  function getThumbUrl(vid) {
+    return 'https://i.ytimg.com/vi/' + vid + '/hqdefault.jpg';
+  }
+
+  // 產生嵌入 iframe URL（youtube-nocookie.com，零 Cookie）
+  function getEmbedUrl(vid) {
+    return 'https://www.youtube-nocookie.com/embed/' + vid + '?autoplay=1&rel=0&modestbranding=1';
+  }
+
+  // 核心：解析文字，回傳 { html: string, hasVideo: boolean }
+  // - 先完整 HTML 轉義
+  // - 偵測第一個有效 YouTube URL
+  // - 回傳已插入預覽卡片的 HTML 字串
+  window.renderSafeYouTubeEmbed = function (rawText) {
+    if (!rawText || typeof rawText !== 'string') { return { html: '', hasVideo: false }; }
+
+    // 1. 先完整 HTML 轉義（防 XSS）
+    var escaped = safeEsc(rawText);
+
+    // 2. 在原始文字中尋找第一個有效 YouTube URL（用原始文字比對，避免轉義後 URL 變形）
+    var match = rawText.match(YT_REGEX);
+    if (!match || !isValidVideoId(match[1])) {
+      return { html: escaped, hasVideo: false };
+    }
+
+    var vid = match[1];
+    var isShort = isShorts(rawText);
+    var thumbUrl = getThumbUrl(vid);
+    var embedUrl = getEmbedUrl(vid);
+    var aspectClass = isShort ? 'yt-short' : 'yt-standard';
+
+    // 3. 組裝 Click-to-Play 預覽卡片 HTML
+    //    - 使用 data-yt-vid 儲存 videoId，點擊時動態替換為 iframe
+    //    - 縮圖加 loading="lazy"，iframe 也加 loading="lazy"
+    var previewHtml = ''
+      + '<div class="yt-preview ' + aspectClass + '" data-yt-vid="' + vid + '" role="button" tabindex="0" aria-label="播放 YouTube 影片">'
+      + '  <img class="yt-thumb" src="' + thumbUrl + '" alt="YouTube 影片預覽" loading="lazy" decoding="async">'
+      + '  <div class="yt-play-btn" aria-hidden="true">▶</div>'
+      + '  <div class="yt-badge">' + (isShort ? 'Shorts' : 'YouTube') + '</div>'
+      + '</div>';
+
+    // 4. 將預覽卡片插入文字中（替換第一個匹配的 URL 位置）
+    //    為了簡單且安全：在 escaped 字串中找到對應 URL 位置並替換
+    //    策略：直接在 escaped 字串中尋找第一個 youtube.com/... 或 youtu.be/... 模式並替換
+    var urlRegexEscaped = /(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/shorts\/|m\.youtube\.com\/watch\?v=)[a-zA-Z0-9_-]{11}/;
+    var finalHtml = escaped.replace(urlRegexEscaped, previewHtml);
+
+    return { html: finalHtml, hasVideo: true };
+  };
+
+  // Click-to-Play 事件委派：點擊 .yt-preview 時動態替換為 iframe
+  function initYouTubeClickHandler() {
+    if (window.__ytClickInited) { return; }
+    window.__ytClickInited = true;
+
+    document.addEventListener('click', function (e) {
+      var preview = e.target.closest('.yt-preview');
+      if (!preview) { return; }
+      var vid = preview.getAttribute('data-yt-vid');
+      if (!vid || !isValidVideoId(vid)) { return; }
+
+      // 替換為 iframe
+      var isShort = preview.classList.contains('yt-short');
+      var embedUrl = getEmbedUrl(vid);
+      var iframeHtml = ''
+        + '<iframe class="yt-iframe ' + (isShort ? 'yt-short' : 'yt-standard') + '"'
+        + ' src="' + embedUrl + '"'
+        + ' title="YouTube 影片播放器"'
+        + ' allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"'
+        + ' allowfullscreen'
+        + ' loading="lazy"'
+        + '></iframe>';
+      preview.outerHTML = iframeHtml;
+    }, true); // capture phase，確保優先處理
+
+    // 鍵盤無障礙：Enter/Space 觸發播放
+    document.addEventListener('keydown', function (e) {
+      if (e.key !== 'Enter' && e.key !== ' ') { return; }
+      var preview = e.target.closest('.yt-preview');
+      if (!preview) { return; }
+      e.preventDefault();
+      preview.click();
+    }, true);
+  }
+
+  // 監聽 DOM 變化，自動綁定（SPA 路由切換、留言動態載入等）
+  function observeYouTubePreviews() {
+    if (window.__ytObserver) { return; }
+    var observer = new MutationObserver(function (mutations) {
+      mutations.forEach(function (m) {
+        m.addedNodes.forEach(function (node) {
+          if (node.nodeType === 1 && node.querySelectorAll) {
+            if (node.querySelector('.yt-preview') || node.classList.contains('yt-preview')) {
+              initYouTubeClickHandler();
+            }
+          }
+        });
+      });
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
+    window.__ytObserver = observer;
+  }
+
+  // 樣式注入
+  function injectYouTubeStyles() {
+    if (document.getElementById('cbYTStyle')) { return; }
+    var css = ''
+      // 縮圖容器
+      + '.yt-preview{position:relative;display:inline-block;max-width:100%;width:100%;border-radius:12px;overflow:hidden;background:#111318;cursor:pointer;border:1px solid rgba(255,255,255,.08);box-shadow:0 8px 24px rgba(0,0,0,.35);transition:transform .15s,border-color .15s,box-shadow .15s;}'
+      + '.yt-preview:hover{transform:scale(1.01);border-color:rgba(239,68,68,.6);box-shadow:0 12px 32px rgba(239,68,68,.25);}'
+      + '.yt-preview:focus{outline:2px solid #ef4444;outline-offset:2px;}'
+      // 縮圖圖片
+      + '.yt-thumb{display:block;width:100%;height:auto;transition:opacity .2s;}'
+      // 紅色播放按鈕（置中）
+      + '.yt-play-btn{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:clamp(2.5rem,8vw,4rem);color:#fff;text-shadow:0 4px 16px rgba(0,0,0,.7);background:radial-gradient(circle at center,rgba(239,68,68,.25) 0%,transparent 70%);pointer-events:none;transition:transform .2s,opacity .2s;}'
+      + '.yt-preview:hover .yt-play-btn{transform:scale(1.15);}'
+      // Shorts / Standard 徽章
+      + '.yt-badge{position:absolute;bottom:8px;right:8px;padding:2px 8px;font-size:.65rem;font-weight:800;color:#fff;background:rgba(0,0,0,.7);border-radius:999px;backdrop-filter:blur(4px);pointer-events:none;}'
+      // 比例控制：Standard 16:9, Shorts 9:16
+      + '.yt-standard .yt-thumb{aspect-ratio:16/9;object-fit:cover;}'
+      + '.yt-short .yt-thumb{aspect-ratio:9/16;object-fit:cover;}'
+      // iframe 同比例
+      + '.yt-iframe{display:block;width:100%;border:none;border-radius:12px;background:#000;}'
+      + '.yt-standard .yt-iframe{aspect-ratio:16/9;}'
+      + '.yt-short .yt-iframe{aspect-ratio:9/16;min-height:320px;}';
+    var st = document.createElement('style');
+    st.id = 'cbYTStyle';
+    st.textContent = css;
+    document.head.appendChild(st);
+  }
+
+  // 初始化
+  function bootYT() {
+    injectYouTubeStyles();
+    initYouTubeClickHandler();
+    observeYouTubePreviews();
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', bootYT);
+  } else {
+    bootYT();
+  }
+})();
+
+/* ==========================================================================
    circleboard_v2.js — 追加：AI 作品發表彈窗（修復 #aiPublishBtn 點擊無反應）
    （2026-12-05，數發部長；v20261205_5）
    根因：原按鈕 inline onclick 呼叫未定義的 switchType('AI_SHOWCASE') → ReferenceError。

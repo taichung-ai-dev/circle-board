@@ -381,6 +381,8 @@ function currentCity(){ try{ var sp=new URLSearchParams(location.search||''); va
 function cityLabel2(c){ return c==='taipei'?'台北':c==='kaohsiung'?'高雄':c==='taichung'?'台中':(c||'—'); }
 async function submitPost(){
     if(!currentUser) return alert('請先 Google 登入（Lv.1+）才能發文');
+    const btn = document.querySelector('#composeBox button[onclick="submitPost()"]');
+    if(btn && btn.disabled) return; // 防連點鎖定
     const title = document.getElementById('postTitle').value.trim();
     const content = document.getElementById('postContent').value.trim();
     const warnBox = document.getElementById('postWarn');
@@ -388,6 +390,8 @@ async function submitPost(){
     if(bad.length){ warnBox.textContent = '⚠ 已攔截高風險內容（防詐）：' + bad.join('、') + '。請勿張貼外部釣魚連結或要求先匯款。'; warnBox.classList.remove('hidden'); return; }
     warnBox.classList.add('hidden');
     if(!title || !content) return alert('請填寫標題與內容');
+    // 防連點：鎖定按鈕 2 秒
+    if(btn){ btn.disabled = true; btn.textContent = '發送中...'; setTimeout(() => { btn.disabled = false; btn.textContent = '發布'; }, 2000); }
     const ty = document.getElementById('typeSelect').value || 'QA';
     const payload = {
         author_id: currentUser.id,
@@ -478,7 +482,19 @@ function renderPost(p){
     /* ★ C-1 四類型本體視覺分流：4px 類型色左側邊條 ＋ 極淡同色底襯（2026-12-09）
        類別色票與 .chip-* 一致（藍／翡翠綠／紫／琥珀），讓 16 篇混排時一眼分流。 */
     const tClass = { QA:'cb-t-qa', MARKET:'cb-t-market', AI_SHOWCASE:'cb-t-ai', MEETUP:'cb-t-meetup' }[p.post_type] || 'cb-t-qa';
-    return `<div class="card ${tClass}" id="post-${esc(p.id)}">
+
+    // YouTube / Shorts 安全解析：內容 + external_url（僅第 1 支有效影片）
+    let contentHtml = esc(p.content || '');
+    const contentYt = window.renderSafeYouTubeEmbed ? window.renderSafeYouTubeEmbed(p.content || '') : { html: contentHtml, hasVideo: false };
+    contentHtml = contentYt.html;
+    // 若內容無影片但 external_url 有 YouTube，補上（AI 作品展示用）
+    let extUrlHtml = '';
+    if(p.external_url && !contentYt.hasVideo){
+      const extYt = window.renderSafeYouTubeEmbed ? window.renderSafeYouTubeEmbed(p.external_url) : { html: '', hasVideo: false };
+      if(extYt.hasVideo) extUrlHtml = '<div class="mt-2">' + extYt.html + '</div>';
+    }
+
+    return `<div class="card ${tClass}" id="post-${esc(p.id)}">`
         <div class="flex flex-wrap items-center gap-2 mb-2">
             ${typeChip(p.post_type)}
             <span class="chip chip-circle">${esc(circleLabel(p.circle_code))}</span>
@@ -486,7 +502,8 @@ function renderPost(p){
             <span class="text-xs text-slate-400">${esc(p.region || '')} · ${esc(p.lang_code || '')}</span>
         </div>
         <h3 class="font-bold text-lg text-slate-800 mb-1">${esc(p.title)}</h3>
-        <p class="text-slate-600 whitespace-pre-line mb-2">${esc(p.content)}</p>
+        <p class="text-slate-600 whitespace-pre-line mb-2">${contentHtml}</p>
+        ${extUrlHtml}
         ${galleryHtml}
         ${extra.join(' ')}
         <div class="flex flex-wrap items-center gap-2 mt-3 border-t pt-3">
@@ -571,16 +588,23 @@ async function toggleComments(postId){
 }
 async function loadComments(postId, box){
     const { data } = await sbClient.from('forum_comments').select('*').eq('post_id', postId).order('created_at', { ascending:true });
-    box.innerHTML = (data || []).map(c => `<div class="comment"><b>${esc(c.author_name || '圈友')}</b>：${esc(c.content)}</div>`).join('')
+    box.innerHTML = (data || []).map(c => {
+        const yt = window.renderSafeYouTubeEmbed ? window.renderSafeYouTubeEmbed(c.content || '') : { html: esc(c.content || ''), hasVideo: false };
+        return `<div class="comment"><b>${esc(c.author_name || '圈友')}</b>：${yt.html}</div>`;
+    }).join('')
         + `<div class="flex gap-2 mt-2"><input id="ci-${postId}" class="flex-1 border rounded-lg px-3 py-2 text-sm" placeholder="留言..."><button class="btn btn-primary" onclick="postComment('${postId}')">送出</button></div>`;
 }
 async function postComment(postId){
     if(!currentUser) return alert('請先登入（Lv.1+）才能留言');
     const input = document.getElementById('ci-' + postId);
+    const btn = input ? input.nextElementSibling : null; // 送出按鈕
+    if(btn && btn.disabled) return; // 防連點鎖定
     const text = input.value.trim();
     if(!text) return;
     const bad = checkDanger(text);
     if(bad.length) return alert('⚠ 留言含高風險關鍵字已攔截：' + bad.join('、'));
+    // 防連點：鎖定按鈕 2 秒
+    if(btn){ btn.disabled = true; btn.textContent = '送出中...'; setTimeout(() => { btn.disabled = false; btn.textContent = '送出'; }, 2000); }
     const { error } = await sbClient.from('forum_comments').insert({
         post_id: postId, author_id: currentUser.id,
         author_name: (currentUser.user_metadata && currentUser.user_metadata.full_name) || '圈友',
@@ -711,7 +735,7 @@ function updatePostGuide(){ const ty = document.getElementById('typeSelect').val
      ③ 執行順序仍照文件順序，故外掛包裝 renderPost 的相對次序不變 -->
 <script defer src="./addon.js?v=20261211_3"></script>
 <script defer src="circles_config.js?v=20261215_2"></script>
-<script defer src="circleboard_v2.js?v=20261215_16"></script>
+<script defer src="circleboard_v2.js?v=20261218_1"></script>
 <script defer src="soul_quiz.js?v=20261211_1"></script>
 <!-- 🎮 零名額本機個人圈層主控台（純 LocalStorage，不佔 Supabase 會員名額、不觸及 OAuth） -->
 <script defer src="local_profile_hub.js?v=20261214_4"></script>
