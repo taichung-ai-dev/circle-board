@@ -494,7 +494,7 @@ function renderPost(p){
       if(extYt.hasVideo) extUrlHtml = '<div class="mt-2">' + extYt.html + '</div>';
     }
 
-    return `<div class="card ${tClass}" id="post-${esc(p.id)}">`
+    return `<div class="card ${tClass}" id="post-${esc(p.id)}">
         <div class="flex flex-wrap items-center gap-2 mb-2">
             ${typeChip(p.post_type)}
             <span class="chip chip-circle">${esc(circleLabel(p.circle_code))}</span>
