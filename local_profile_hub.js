@@ -275,7 +275,7 @@
       + '.cb-hub-av-hint .name{color:#fde68a;}'
       + '.cb-hub-avc{cursor:pointer;aspect-ratio:1;border-radius:13px;display:flex;flex-direction:column;align-items:center;justify-content:center;'
       + 'font-size:1.5rem;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);padding:8px 4px;}'
-      + '.cb-hub-avc .cb-hub-av-name{font-size:.7rem;color:#cbd5e1;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;line-height:1.2;}'
+      + '.cb-hub-avc .cb-hub-av-name{font-size:.7rem;color:#cbd5e1;margin-top:3px;white-space:nowrap;overflow:visible;max-width:none;line-height:1.2;}'
       + '.cb-hub-avc.on{border-color:rgba(56,189,248,.75);background:linear-gradient(140deg,rgba(56,189,248,.24),rgba(168,85,247,.20));'
       + 'box-shadow:0 0 18px rgba(56,189,248,.4);}'
       + '.cb-hub-in{width:100%;background:rgba(9,11,16,.85);border:1px solid rgba(255,255,255,.14);border-radius:11px;'
@@ -399,7 +399,8 @@
         Object.keys(circles).forEach(function(key) {
           var circle = circles[key];
           var emoji = circle.emoji;
-          var shortName = CIRCLE_SHORT_NAMES[circle.code] || circle.name.slice(0, 4);
+          // 使用完整名稱，不截斷（修復 "AI 創作"、"3C 評測" 等 4 字名稱被切斷）
+          var shortName = CIRCLE_SHORT_NAMES[circle.code] || circle.name;
           var isSelected = d.avatar === emoji;
           avatarHtml += '<div class="cb-hub-avc' + (isSelected ? ' on' : '') + '" data-cb-av="' + esc(emoji) + '" title="' + esc(cat + '｜' + circle.name) + '">'
             + esc(emoji)

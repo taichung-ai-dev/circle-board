@@ -98,6 +98,84 @@ var CIRCLES_CONFIG = {
     LIFE:   '🎨'
   },
 
+  // ===== CircleMatch 對齊的 9 大生活族群（首頁顯示用：9 組 × 4 顆 = 36 顆）=====
+  // 對齊 CircleMatch Dating_MVP 的 9 個 DOMAINS
+  DISPLAY_GROUPS: [
+    {
+      id: 'COFFEE',
+      label: '咖啡探店與生活家',
+      icon: '☕',
+      color: '#f97316',
+      circles: ['FOOD_COFFEE', 'FOOD_DESERT', 'FOOD_ALLEY', 'FOOD_VEGAN']
+    },
+    {
+      id: 'SPORT',
+      label: '運動燃脂與挑戰派',
+      icon: '💪',
+      color: '#22c55e',
+      circles: ['SPORT_BADMINTON', 'SPORT_TENNIS', 'SPORT_GYM', 'SPORT_CLIMBING']
+    },
+    {
+      id: 'ENTERTAIN',
+      label: '追劇聽團與電玩',
+      icon: '🎬',
+      color: '#a855f7',
+      circles: ['MOVIE_DRAMA', 'INDIE_MUSIC', 'ACG_GAMING', 'PODCAST_TALK']
+    },
+    {
+      id: 'NOMAD',
+      label: '數位遊牧與探索者',
+      icon: '✈️',
+      color: '#3b82f6',
+      circles: ['TECH_NOMAD', 'SPORT_HIKING', 'FAMILY_CAMPING', 'TECH_GADGET']
+    },
+    {
+      id: 'SOCIAL',
+      label: '社交揪團與手作派',
+      icon: '🎲',
+      color: '#a855f7',
+      circles: ['LIFE_BOARDGAME', 'LIFE_MEETUP', 'LIFE_HANDMADE', 'LIFE_VOLUNTEER']
+    },
+    {
+      id: 'TECH',
+      label: '自由接案與創業者',
+      icon: '💻',
+      color: '#3b82f6',
+      circles: ['TECH_FREELANCE', 'TECH_CAFE', 'TECH_AI', 'TECH_STARTUP']
+    },
+    {
+      id: 'CAMPUS',
+      label: '校園學生與備考族',
+      icon: '🎓',
+      color: '#a855f7',
+      circles: ['CAMPUS_LIFE', 'GRAD_RESEARCH', 'EXAM_STUDY', 'CAREER_SHIFT']
+    },
+    {
+      id: 'PET',
+      label: '毛孩家長與守護者',
+      icon: '🐾',
+      color: '#ef4444',
+      circles: ['PET_DAILY', 'PET_MEDICAL', 'PET_PARK', 'PET_FRIENDLY']
+    },
+    {
+      id: 'NIGHT',
+      label: '夜貓與深夜作息族',
+      icon: '🌙',
+      color: '#a855f7',
+      circles: ['NIGHT_OWL', 'FOOD_NIGHT', 'SPORT_CYCLING', 'LIFE_PHOTO']
+    }
+  ],
+
+  // 取得首頁顯示用的 9 大群組（每組 4 顆，共 36 顆，僅非 reserve）
+  getDisplayGroups: function() {
+    return this.DISPLAY_GROUPS.filter(function(g) {
+      return g.circles.every(function(code) {
+        var c = this[code];
+        return c && c.code && c.reserve === false;
+      }, this);
+    }, this);
+  },
+
   // Get all circle codes (including reserve)
   getAllCodes: function() {
     return Object.keys(this).filter(function(key) {

@@ -893,7 +893,7 @@
     document.title = 'Circle Board · ' + cityLabel(city) + ' | 全球多語分圈生活佈告欄';
   }
 
-  // 圈層篩選膠囊列（城市列下方）—— 36 圈層雙維度頻道
+  // 圈層篩選膠囊列（城市列下方）—— 9 大生活族群 × 每組 4 顆 = 36 顆
   function ensureCircleUI() {
     var wrap = document.getElementById('cbColumns');
     if (!wrap || !document.getElementById('cbCityCapsule')) { return; }
@@ -902,33 +902,33 @@
     var bar = document.createElement('div');
     bar.id = 'cbCircleCapsule';
     bar.setAttribute('role', 'tablist');
-    var catColors = CIRCLES_CONFIG.CATEGORY_COLORS;
-    var catNames = CIRCLES_CONFIG.CATEGORY_NAMES;
-    var catIcons = CIRCLES_CONFIG.CATEGORY_ICONS;
-    var catOrder = CIRCLES_CONFIG.getCategories();
-
-    // 為了不阻塞 UI，分批渲染
-    var html = '<span class="cb-circle-label">🎯 圈層</span>';
-    catOrder.forEach(function(cat) {
-      var color = CIRCLES_CONFIG.CATEGORY_COLORS[cat] || '#6b7280';
-      var catIcon = CIRCLES_CONFIG.CATEGORY_ICONS[cat] || '📍';
-      var catName = CIRCLES_CONFIG.CATEGORY_NAMES[cat] || cat;
-      var circles = CIRCLES_CONFIG.getByCategory(cat);
-      var codes = Object.keys(circles);
+    
+    // 使用新的 DISPLAY_GROUPS（9 大生活族群 × 4 顆）
+    var groups = CIRCLES_CONFIG.getDisplayGroups();
+    
+    var html = '<span class="cb-circle-label">🎯 生活族群</span>';
+    groups.forEach(function(g) {
+      var color = g.color || '#6b7280';
+      var emoji = g.icon || '📍';
+      var label = g.label || g.id;
+      var circles = g.circles;
+      var codes = circles.filter(function(code) {
+        var ci = CIRCLES_CONFIG.get(code);
+        return ci && ci.code && ci.reserve === false;
+      });
       if (!codes.length) return;
       html += '<div class="cb-circle-cat" style="display:flex;align-items:center;gap:6px;margin-left:8px;padding-left:8px;border-left:2px solid ' + color + ';">';
-      html += '<span class="cb-circle-cat-label" style="font-size:.7rem;color:' + color + ';font-weight:700;text-transform:uppercase;">' + catIcon + ' ' + catName + '</span>';
+      html += '<span class="cb-circle-cat-label" style="font-size:.7rem;color:' + color + ';font-weight:700;text-transform:uppercase;">' + emoji + ' ' + label + '</span>';
       codes.forEach(function(code) {
-          var ci = CIRCLES_CONFIG.get(code);
-          // 僅顯示核心活躍圈層（reserve: false），後備圈層不顯示於前台主要選單
-          if (ci && ci.reserve === true) { return; }
-          var emoji = ci ? ci.emoji : '📍';
-          var name = ci ? ci.name : code;
-          var selected = (circle === code);
-          html += '<a href="?city=' + getCity() + '&circle=' + code + '" data-circle="' + code + '" role="tab" ' +
-            (selected ? 'aria-selected="true" style="background:' + color + ';border-color:' + color + ';color:#fff;"' : '') + '>' +
-            emoji + ' ' + name + '</a>';
-        });
+        var ci = CIRCLES_CONFIG.get(code);
+        if (!ci || ci.reserve === true) { return; }
+        var emoji = ci ? ci.emoji : '📍';
+        var name = ci ? ci.name : code;
+        var selected = (circle === code);
+        html += '<a href="?city=' + getCity() + '&circle=' + code + '" data-circle="' + code + '" role="tab" ' +
+          (selected ? 'aria-selected="true" style="background:' + color + ';border-color:' + color + ';color:#fff;"' : '') + '>' +
+          emoji + ' ' + name + '</a>';
+      });
       html += '</div>';
     });
     var bar = document.createElement('div');
