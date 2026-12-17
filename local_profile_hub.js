@@ -342,10 +342,11 @@
       + '<div class="cb-hub-xl"><span id="cbHubXl">—</span><span id="cbHubXr">—</span></div></div>'
       + '</div>'
       + '<div class="cb-hub-tabs">'
-      + '<button class="cb-hub-tab" data-cb-tab="pocket" type="button">🎒 口袋指南庫</button>'
-      + '<button class="cb-hub-tab" data-cb-tab="char" type="button">🧬 角色與圈層檔案</button>'
-      + '<button class="cb-hub-tab" data-cb-tab="save" type="button">🔑 存檔通行碼</button>'
-      + '</div>'
+        + '<button class="cb-hub-tab" data-cb-tab="pocket" type="button">🎒 口袋指南庫</button>'
+        + '<button class="cb-hub-tab" data-cb-tab="char" type="button">🧬 角色與圈層檔案</button>'
+        + '<button class="cb-hub-tab" data-cb-tab="radar" type="button">🧭 同頻雷達圖鑑</button>'
+        + '<button class="cb-hub-tab" data-cb-tab="save" type="button">🔑 存檔通行碼</button>'
+        + '</div>'
       + '<div class="cb-hub-body" id="cbHubBody"></div>'
       + '</div></div>';
     document.body.appendChild(m);
@@ -368,7 +369,7 @@
       tabs[i].classList.toggle('on', tabs[i].getAttribute('data-cb-tab') === TAB);
     }
     document.getElementById('cbHubBody').innerHTML = BODY[TAB]();
-    if (TAB === 'char') { wireChar(); } else if (TAB === 'save') { wireSave(); }
+    if (TAB === 'char') { wireChar(); } else if (TAB === 'save') { wireSave(); } else if (TAB === 'radar') { wireRadar(); }
   }
 
   var BODY = {
@@ -420,6 +421,52 @@
         + '<div class="cb-hub-note">目前 <b>' + d.xp + ' XP</b>。收藏專欄 <b>+25</b>、完成靈魂測驗 <b>+100</b>、'
         + '開啟主控台查看 <b>+5</b>（每日一次）。等級完全本機計算，永不外洩。</div></div>'
         + '</div>';
+    },
+    radar: function () {
+      var d = load();
+      var radar = [];
+      try { radar = JSON.parse(localStorage.getItem('cb_resonance_radar_v1') || '[]'); } catch (e) { radar = []; }
+      
+      // 統計已點亮的圈層（去重）
+      var circleSet = new Set();
+      radar.forEach(function(r) { if (r.circleCode) { circleSet.add(r.circleCode); } });
+      
+      if (!radar.length) {
+        return '<div class="cb-hub-empty">🧭 雷達圖鑑是空的。<br>在討論牆看到聊得來的同好，點擊 <b>「✨ 同頻收藏」</b>，<br>這裡就會變成你的專屬同頻夥伴名冊！</div>';
+      }
+      
+      var circleLabelMap = {};
+      try {
+        if (typeof CIRCLES_CONFIG !== 'undefined') {
+          Object.keys(CIRCLES_CONFIG).forEach(function(key) {
+            var circle = CIRCLES_CONFIG[key];
+            if (circle && circle.code && circle.name) {
+              circleLabelMap[circle.code] = circle.emoji + ' ' + circle.name;
+            }
+          });
+        }
+      } catch (e) {}
+      
+      return '<div class="cb-hub-sec">已收藏 <b>' + radar.length + '</b> 位同頻夥伴・已點亮 <b>' + circleSet.size + '</b> 個生活圈雷達</div>'
+        + '<div class="cb-hub-grid">'
+        + radar.map(function (r) {
+          var circleName = circleLabelMap[r.circleCode] || r.circleCode || '未知圈層';
+          var cityName = r.cityCode ? (function(c) {
+            var map = { taichung: '台中', taipei: '台北', kaohsiung: '高雄', tainan: '台南', taoyuan: '桃園', newtaipei: '新北', hsinchu: '新竹' };
+            return map[c] || c;
+          })(r.cityCode) : '未知城市';
+          var timeStr = r.at ? new Date(r.at).toLocaleDateString('zh-TW', {month:'short', day:'numeric', hour:'2-digit', minute:'2-digit'}) : '未知時間';
+          return '<div class="cb-hub-item" style="--c:' + (r.color || '#a855f7') + '">'
+            + '<div class="t"><b>' + esc(r.authorName || '匿名圈友') + '</b></div>'
+            + '<div class="c">' + circleName + ' · ' + cityName + '</div>'
+            + '<div class="c" style="font-size:.7rem;color:#9ca3af;">收藏於 ' + timeStr + '</div>'
+            + '<div style="display:flex;gap:8px;margin-top:10px;">'
+            + '<button class="cb-hub-bt" style="flex:1;background:linear-gradient(135deg,#a855f7,#ec4899);" onclick="window.open(\'https://taichung-ai-dev.github.io/taichung-dating-mvp/?circle=' + esc(r.circleCode || '') + '&city=' + esc(r.cityCode || '') + '\', \'_blank\')" type="button">👉 去 CircleMatch 認識同頻夥伴</button>'
+            + '<button class="cb-hub-bt ghost" onclick="removeResonance(\'' + esc(r.postId) + '\')" type="button">🗑 移除</button>'
+            + '</div></div>';
+        }).join('')
+        + '</div>'
+        + '<div class="cb-hub-note">同頻雷達 100% 存在你這台裝置的瀏覽器裡，不需登入、不佔 Supabase 名額、不發任何通知給對方。</div>';
     },
     save: function () {
       return '<div class="cb-hub-2col">'
@@ -518,9 +565,29 @@
         toast('已清空，重新開始');
       };
     }
-  }
+    }
 
-  function fallbackCopy(v, done) {
+    /* ✨ 雷達圖鑑：綁定移除按鈕 */
+    function wireRadar() {
+    document.querySelectorAll('[onclick^="removeResonance"]').forEach(function(btn) {
+      btn.onclick = function() {
+        var postId = this.getAttribute('onclick').match(/removeResonance\('([^']+)'/)[1];
+        removeResonance(postId);
+      };
+    });
+    }
+
+    /* ✨ 移除同頻收藏 */
+    function removeResonance(postId) {
+    var arr = [];
+    try { arr = JSON.parse(localStorage.getItem('cb_resonance_radar_v1') || '[]'); } catch(e) {}
+    arr = arr.filter(function(x) { return x.postId !== postId; });
+    try { localStorage.setItem('cb_resonance_radar_v1', JSON.stringify(arr)); } catch(e) {}
+    renderHub();
+    toast('已從雷達圖鑑移除');
+    }
+
+    function fallbackCopy(v, done) {
     try {
       var ta = document.createElement('textarea');
       ta.value = v; ta.style.position = 'fixed'; ta.style.left = '-9999px';

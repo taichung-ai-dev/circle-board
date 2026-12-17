@@ -93,9 +93,12 @@
       + '.cb-v2-guide{background:linear-gradient(160deg,rgba(30,32,42,.94),rgba(18,19,26,.96)) !important;'
       + 'border:1px solid rgba(255,255,255,.12) !important;border-radius:16px;padding:28px 18px;text-align:center;'
       + 'color:#e5e7eb !important;font-size:.98rem;line-height:1.7;}'
-      + '.cb-v2-guide-btn{margin-top:16px;background:linear-gradient(135deg,#f97316,#ec4899);color:#fff;border:none;'
-      + 'border-radius:999px;padding:13px 24px;font-weight:800;cursor:pointer;font-size:.9rem;}'
-      + '.cb-v2-guide-btn:hover{opacity:.92;}';
+      + '.vote-btn:hover,button[onclick^="openDm"]:hover{background:rgba(255,255,255,.13) !important;}'
+      /* ✨ 同頻收藏按鈕 */
+      + '.cb-resonance-btn{background:rgba(168,85,247,.12) !important;color:#e9d5ff !important;border:1px solid rgba(168,85,247,.35) !important;}'
+      + '.cb-resonance-btn:hover{background:rgba(168,85,247,.24) !important;}'
+      + '.cb-resonance-btn.cb-on{background:linear-gradient(135deg,#ec4899,#a855f7) !important;color:#fff !important;border-color:transparent !important;}'
+      + '.cb-resonance-btn.cb-on::before{content:"💖 ";}';
     var st = document.createElement('style'); st.id = 'cbV2Style'; st.textContent = css;
     document.head.appendChild(st);
   }

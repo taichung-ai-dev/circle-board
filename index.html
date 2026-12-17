@@ -494,6 +494,9 @@ function renderPost(p){
             <button class="vote-btn" onclick="reportPost('${esc(p.id)}')">▼ 檢舉 <span id="rp-${esc(p.id)}">${p.reports || 0}</span>/3</button>
             <button class="vote-btn" onclick="toggleComments('${esc(p.id)}')">💬 留言</button>
             <button class="vote-btn" onclick="openDm('${esc(p.author_id)}','${esc(p.author_name || '作者')}')">💌 私訊洽談</button>
+            <button class="vote-btn cb-resonance-btn" onclick="toggleResonance('${esc(p.id)}','${esc(p.author_id)}','${esc(p.author_name || '匿名圈友')}','${esc(p.circle_code)}','${esc(p.city_code || '')}')" title="同頻收藏（存入本機雷達圖鑑）">
+                ✨ 同頻收藏
+            </button>
             <span class="text-xs text-slate-400 ml-auto">${esc(p.author_name || '匿名圈友')}</span>
         </div>
         <div id="cm-${esc(p.id)}" class="hidden mt-3"></div>
@@ -517,6 +520,48 @@ async function reportPost(id){
         document.getElementById('post-' + id).classList.add('hidden');
         alert('⚠ 該貼文已累積 3 次檢舉，自動折疊隱藏。');
     } else el.textContent = next;
+}
+
+/* ✨ 同頻收藏（本機 localStorage 雷達圖鑑） */
+const RESONANCE_KEY = 'cb_resonance_radar_v1';
+function loadResonance(){
+    try { return JSON.parse(localStorage.getItem(RESONANCE_KEY) || '[]'); } catch(e) { return []; }
+}
+function saveResonance(arr){ try { localStorage.setItem(RESONANCE_KEY, JSON.stringify(arr)); } catch(e) {} }
+function isResonanceSaved(postId){
+    const arr = loadResonance();
+    return arr.some(x => x.postId === postId);
+}
+function toggleResonance(postId, authorId, authorName, circleCode, cityCode){
+    const btn = document.querySelector('.cb-resonance-btn[onclick*="' + postId + '"]');
+    const arr = loadResonance();
+    const idx = arr.findIndex(x => x.postId === postId);
+    if(idx >= 0){
+        arr.splice(idx, 1);
+        saveResonance(arr);
+        if(btn){ btn.classList.remove('cb-on'); btn.textContent = '✨ 同頻收藏'; }
+        toast('已從雷達圖鑑移除');
+    }else{
+        arr.unshift({ postId, authorId, authorName, circleCode, cityCode, at: Date.now() });
+        saveResonance(arr);
+        if(btn){ btn.classList.add('cb-on'); btn.textContent = '💖 已收進雷達'; }
+        toast('💖 已收進同頻雷達圖鑑！');
+    }
+    /* 同步更新所有同文的按鈕狀態 */
+    document.querySelectorAll('.cb-resonance-btn[onclick*="' + postId + '"]').forEach(b => {
+        b.classList.toggle('cb-on', idx < 0);
+        b.textContent = idx < 0 ? '💖 已收進雷達' : '✨ 同頻收藏';
+    });
+}
+
+/* 輕量 toast（複用現有或自建） */
+function toast(msg){
+    var t = document.getElementById('cbToast');
+    if(!t){ t = document.createElement('div'); t.id = 'cbToast'; t.style.cssText = 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:9999;padding:10px 16px;border-radius:10px;background:rgba(15,17,23,.96);color:#fde7d7;border:1px solid rgba(249,115,22,.45);font-size:.84rem;font-weight:700;opacity:0;pointer-events:none;transition:.2s;'; document.body.appendChild(t); }
+    t.textContent = msg;
+    t.style.opacity = '1';
+    clearTimeout(toast._t);
+    toast._t = setTimeout(() => { t.style.opacity = '0'; }, 2000);
 }
 async function toggleComments(postId){
     const box = document.getElementById('cm-' + postId);
@@ -666,9 +711,9 @@ function updatePostGuide(){ const ty = document.getElementById('typeSelect').val
      ③ 執行順序仍照文件順序，故外掛包裝 renderPost 的相對次序不變 -->
 <script defer src="./addon.js?v=20261211_3"></script>
 <script defer src="circles_config.js?v=20261215_2"></script>
-<script defer src="circleboard_v2.js?v=20261215_15"></script>
+<script defer src="circleboard_v2.js?v=20261215_16"></script>
 <script defer src="soul_quiz.js?v=20261211_1"></script>
 <!-- 🎮 零名額本機個人圈層主控台（純 LocalStorage，不佔 Supabase 會員名額、不觸及 OAuth） -->
-<script defer src="local_profile_hub.js?v=20261214_3"></script>
+<script defer src="local_profile_hub.js?v=20261214_4"></script>
 </body>
 </html>
