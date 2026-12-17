@@ -514,6 +514,7 @@ function renderPost(p){
             <button class="vote-btn cb-resonance-btn" onclick="toggleResonance('${esc(p.id)}','${esc(p.author_id)}','${esc(p.author_name || '匿名圈友')}','${esc(p.circle_code)}','${esc(p.city_code || '')}')" title="同頻收藏（存入本機雷達圖鑑）">
                 ✨ 同頻收藏
             </button>
+            <button class="vote-btn" onclick="shareBoardDeepLink('${esc(p.id)}')" title="複製直達連結分享">🔗 分享</button>
             <span class="text-xs text-slate-400 ml-auto">${esc(p.author_name || '匿名圈友')}</span>
         </div>
         <div id="cm-${esc(p.id)}" class="hidden mt-3"></div>
@@ -571,6 +572,33 @@ function toggleResonance(postId, authorId, authorName, circleCode, cityCode){
     });
 }
 
+/* 🔗 一鍵分享 Deep Link：複製直達連結到剪貼簿 */
+function shareBoardDeepLink(postId, commentId){
+    var base = 'https://taichung-ai-dev.github.io/circle-board/';
+    var url = base + '?post=' + encodeURIComponent(postId);
+    if(commentId){ url += '&comment=' + encodeURIComponent(commentId); }
+    // 優先使用 navigator.clipboard，失敗回退到 textarea
+    if(navigator.clipboard && navigator.clipboard.writeText){
+        navigator.clipboard.writeText(url).then(function(){
+            toast('✅ 已複製直達連結，可直接貼到 LINE 分享！');
+        }).catch(function(){
+            fallbackCopy(url);
+        });
+    }else{
+        fallbackCopy(url);
+    }
+}
+function fallbackCopy(text){
+    var ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.left = '-9999px';
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand('copy'); toast('✅ 已複製直達連結，可直接貼到 LINE 分享！'); } catch(e) { toast('❌ 複製失敗，請手動複製：' + text); }
+    document.body.removeChild(ta);
+}
+
 /* 輕量 toast（複用現有或自建） */
 function toast(msg){
     var t = document.getElementById('cbToast');
@@ -590,7 +618,9 @@ async function loadComments(postId, box){
     const { data } = await sbClient.from('forum_comments').select('*').eq('post_id', postId).order('created_at', { ascending:true });
     box.innerHTML = (data || []).map(c => {
         const yt = window.renderSafeYouTubeEmbed ? window.renderSafeYouTubeEmbed(c.content || '') : { html: esc(c.content || ''), hasVideo: false };
-        return `<div class="comment"><b>${esc(c.author_name || '圈友')}</b>：${yt.html}</div>`;
+        return `<div class="comment" id="comment-item-${esc(c.id)}"><b>${esc(c.author_name || '圈友')}</b>：${yt.html}
+            <button class="vote-btn cb-share-btn" onclick="shareBoardDeepLink('${esc(postId)}','${esc(c.id)}')" title="複製直達連結分享">🔗 分享</button>
+        </div>`;
     }).join('')
         + `<div class="flex gap-2 mt-2"><input id="ci-${postId}" class="flex-1 border rounded-lg px-3 py-2 text-sm" placeholder="留言..."><button class="btn btn-primary" onclick="postComment('${postId}')">送出</button></div>`;
 }
@@ -735,7 +765,7 @@ function updatePostGuide(){ const ty = document.getElementById('typeSelect').val
      ③ 執行順序仍照文件順序，故外掛包裝 renderPost 的相對次序不變 -->
 <script defer src="./addon.js?v=20261211_3"></script>
 <script defer src="circles_config.js?v=20261215_2"></script>
-<script defer src="circleboard_v2.js?v=20261218_1"></script>
+<script defer src="circleboard_v2.js?v=20261218_2"></script>
 <script defer src="soul_quiz.js?v=20261211_1"></script>
 <!-- 🎮 零名額本機個人圈層主控台（純 LocalStorage，不佔 Supabase 會員名額、不觸及 OAuth） -->
 <script defer src="local_profile_hub.js?v=20261214_4"></script>

@@ -2367,12 +2367,78 @@
     /* 首屏可能在包裝安裝前就已渲染過 → 立即補掃一次，之後併入低頻輪詢 */
     try { sweepPostList(); } catch (e) {}
     setTimeout(function () { try { sweepPostList(); } catch (e) {} }, 900);
+
+    /* 🔗 Deep Link 自動定位、展開留言、高亮提示 */
+    try { handleDeepLinkHighlight(); } catch (e) {}
+
     setInterval(function () {
       install();
       try { runRelay(); } catch (e) {}
       if (q('composeBox') && !q('cbTypeHint')) { applyTypeHint(); }
       try { sweepPostList(); } catch (e) {}
     }, 1500);
+  }
+
+  /* 🔗 解析 URL 參數，自動捲動並高亮指定貼文/留言 */
+  function handleDeepLinkHighlight() {
+    var params = new URLSearchParams(window.location.search);
+    var postId = params.get('post');
+    var commentId = params.get('comment');
+    if (!postId) { return; }
+
+    var targetEl = document.getElementById('post-' + postId);
+    var isComment = false;
+
+    if (commentId) {
+      // 先展開留言區
+      var box = document.getElementById('cm-' + postId);
+      if (box && box.classList.contains('hidden')) {
+        // 需要非同步載入留言，稍後再定位
+        window.loadComments && window.loadComments(postId, box);
+        box.classList.remove('hidden');
+      }
+      // 稍微延遲確保留言已渲染
+      setTimeout(function() {
+        var commentEl = document.getElementById('comment-item-' + commentId);
+        if (commentEl) {
+          highlightAndScroll(commentEl);
+        } else {
+          // 留言尚未渲染，輪詢等待
+          var attempts = 0;
+          var timer = setInterval(function() {
+            attempts++;
+            var el = document.getElementById('comment-item-' + commentId);
+            if (el || attempts > 20) {
+              clearInterval(timer);
+              if (el) { highlightAndScroll(el); }
+            }
+          }, 100);
+        }
+      }, 300);
+    } else {
+      // 僅定位到貼文
+      if (targetEl) {
+        highlightAndScroll(targetEl);
+      }
+    }
+  }
+
+  function highlightAndScroll(el) {
+    if (!el) { return; }
+    // 平滑捲動到置中
+    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    // 3 秒柔和紫金色高亮外框
+    var originalBoxShadow = el.style.boxShadow;
+    var originalBorder = el.style.border;
+    var originalTransition = el.style.transition;
+    el.style.transition = 'box-shadow 0.3s ease, border-color 0.3s ease';
+    el.style.boxShadow = '0 0 24px rgba(168, 85, 247, 0.6), 0 0 48px rgba(249, 115, 22, 0.3)';
+    el.style.borderColor = 'rgba(168, 85, 247, 0.8)';
+    setTimeout(function() {
+      el.style.boxShadow = originalBoxShadow || '';
+      el.style.borderColor = originalBorder || '';
+      el.style.transition = originalTransition || '';
+    }, 3000);
   }
 
   if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', boot); } else { boot(); }
