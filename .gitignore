@@ -8,16 +8,8 @@ report_*.pdf
 _make_*.py
 _build_qa_report.py
 youtube_promo_pack.md
-_check/_ci_step.sh
-_check/_inline.js
-_check/_f5frames/
-_check/_fouc/
-qa_shots/_diag/
-qa_shots/_fouc/
-qa_shots/_f5frames/
-_check/_folio.log
-_check/_2v.log
-_check/_2v_online.log
+_check/
+*.bat
 
 # ── 內部稽核與驗收報告（永久排除，2026-12-15）
 *_audit_report.md
