@@ -354,7 +354,8 @@
   }
 
   // YouTube URL 正則：支援 watch?v=, youtu.be/, shorts/, m.youtube.com/watch?v=
-  var YT_REGEX = /(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/shorts\/|m\.youtube\.com\/watch\?v=)([a-zA-Z0-9_-]{11})/;
+    // 完整匹配：http(s)://... 開頭到查詢參數結尾，吃掉 ?si=... &feature=... 等殘留參數
+    var YT_REGEX = /(?:https?:\/\/)?(?:www\.)?(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/shorts\/|m\.youtube\.com\/watch\?v=)([a-zA-Z0-9_-]{11})(?:[?&][^\s]*)?/;
 
   // 驗證 videoId 格式（11 位英數字、底線、連字號）
   function isValidVideoId(id) {
@@ -411,7 +412,8 @@
     // 4. 將預覽卡片插入文字中（替換第一個匹配的 URL 位置）
     //    為了簡單且安全：在 escaped 字串中找到對應 URL 位置並替換
     //    策略：直接在 escaped 字串中尋找第一個 youtube.com/... 或 youtu.be/... 模式並替換
-    var urlRegexEscaped = /(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/shorts\/|m\.youtube\.com\/watch\?v=)[a-zA-Z0-9_-]{11}/;
+    //    注意：這裡的正則需匹配完整 URL（含 http(s)://、www.、查詢參數），與 YT_REGEX 保持一致
+    var urlRegexEscaped = /(?:https?:\/\/)?(?:www\.)?(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/shorts\/|m\.youtube\.com\/watch\?v=)[a-zA-Z0-9_-]{11}(?:[?&][^\s]*)?/;
     var finalHtml = escaped.replace(urlRegexEscaped, previewHtml);
 
     return { html: finalHtml, hasVideo: true };
@@ -2389,11 +2391,57 @@
     var targetEl = document.getElementById('post-' + postId);
     var isComment = false;
 
+    if (targetEl) {
+      // 貼文已在頁面中，直接處理留言/高亮
+      processDeepLink(targetEl, commentId);
+      return;
+    }
+
+    // 貼文不在頁面中 → 直接向 Supabase 精準查詢該筆貼文
+    fetchAndInsertPost(postId, commentId);
+  }
+
+  function fetchAndInsertPost(postId, commentId) {
+    if (!window.sbClient) {
+      console.warn('[DeepLink] sbClient not ready');
+      return;
+    }
+    window.sbClient.from('forum_posts')
+      .select('*')
+      .eq('id', postId)
+      .single()
+      .then(function(res) {
+        if (res.error || !res.data) {
+          console.warn('[DeepLink] Post not found:', postId, res.error);
+          return;
+        }
+        var post = res.data;
+        // 渲染貼文卡片並插到 #postList 最頂端
+        var postHtml = window.renderPost ? window.renderPost(post) : '';
+        if (!postHtml) { return; }
+        var list = document.getElementById('postList');
+        if (list) {
+          list.insertAdjacentHTML('afterbegin', postHtml);
+          // 重新取得剛插入的元素
+          targetEl = document.getElementById('post-' + postId);
+          if (targetEl) {
+            processDeepLink(targetEl, commentId);
+          }
+        }
+      })
+      .catch(function(err) {
+        console.error('[DeepLink] Fetch failed:', err);
+      });
+  }
+
+  function processDeepLink(targetEl, commentId) {
+    if (!targetEl) { return; }
+
     if (commentId) {
       // 先展開留言區
+      var postId = targetEl.id.replace('post-', '');
       var box = document.getElementById('cm-' + postId);
       if (box && box.classList.contains('hidden')) {
-        // 需要非同步載入留言，稍後再定位
         window.loadComments && window.loadComments(postId, box);
         box.classList.remove('hidden');
       }
@@ -2417,9 +2465,7 @@
       }, 300);
     } else {
       // 僅定位到貼文
-      if (targetEl) {
-        highlightAndScroll(targetEl);
-      }
+      highlightAndScroll(targetEl);
     }
   }
 
