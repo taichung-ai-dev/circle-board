@@ -2370,16 +2370,13 @@
     try { sweepPostList(); } catch (e) {}
     setTimeout(function () { try { sweepPostList(); } catch (e) {} }, 900);
 
-    /* 🔗 Deep Link 自動定位、展開留言、高亮提示 */
-    try { handleDeepLinkHighlight(); } catch (e) {}
-
     setInterval(function () {
-      install();
-      try { runRelay(); } catch (e) {}
-      if (q('composeBox') && !q('cbTypeHint')) { applyTypeHint(); }
-      try { sweepPostList(); } catch (e) {}
-    }, 1500);
-  }
+        install();
+        try { runRelay(); } catch (e) {}
+        if (q('composeBox') && !q('cbTypeHint')) { applyTypeHint(); }
+        try { sweepPostList(); } catch (e) {}
+      }, 1500);
+    }
 
   /* 🔗 解析 URL 參數，自動捲動並高亮指定貼文/留言 */
   function handleDeepLinkHighlight() {
@@ -2516,7 +2513,9 @@
     notice.id = 'cbDeepLinkNotice';
     notice.style.cssText = 'position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:9999;padding:8px 16px;border-radius:0 0 10px 10px;background:linear-gradient(135deg,#a855f7,#ec4899);color:#fff;font-size:.8rem;font-weight:700;box-shadow:0 4px 16px rgba(168,85,247,.4);animation:slideDown .3s ease;cursor:pointer;';
     notice.innerHTML = '📌 正在檢視分享的指定貼文（點此直達 ↓）';
-    notice.onclick = function() { scrollToTargetPrecise(targetEl); };
+    notice.addEventListener('click', function() {
+      scrollToTargetPrecise(targetEl);
+    });
     var style = document.createElement('style');
     style.textContent = '@keyframes slideDown{from{opacity:0;transform:translateX(-50%) translateY(-100%);}to{opacity:1;transform:translateX(-50%) translateY(0);}}';
     document.head.appendChild(style);
@@ -2543,6 +2542,12 @@
       highlightTarget(el);
     }, 400);
   }
+
+  // 🔗 將 Deep Link 核心函式掛載至 window 全域，供 index.html 呼叫
+  window.handleDeepLinkHighlight = handleDeepLinkHighlight;
+  window.scrollToTargetPrecise = scrollToTargetPrecise;
+  window.deepLinkScrollAndHighlight = deepLinkScrollAndHighlight;
+  window.showDeepLinkNotice = showDeepLinkNotice;
 
   if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', boot); } else { boot(); }
 })();
