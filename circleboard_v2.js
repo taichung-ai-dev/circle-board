@@ -2455,7 +2455,7 @@
       setTimeout(function() {
         var commentEl = document.getElementById('comment-item-' + commentId);
         if (commentEl) {
-          highlightAndScrollDeep(commentEl, true);
+          deepLinkScrollAndHighlight(commentEl, true);
         } else {
           // 留言尚未渲染，輪詢等待
           var attempts = 0;
@@ -2464,24 +2464,59 @@
             var el = document.getElementById('comment-item-' + commentId);
             if (el || attempts > 20) {
               clearInterval(timer);
-              if (el) { highlightAndScrollDeep(el, true); }
+              if (el) { deepLinkScrollAndHighlight(el, true); }
             }
           }, 100);
         }
       }, 300);
     } else {
       // 僅定位到貼文
-      highlightAndScrollDeep(targetEl, false);
+      deepLinkScrollAndHighlight(targetEl, false);
     }
   }
 
-  // 顯示頂部提示膠囊：「📌 正在檢視分享的指定貼文」
+  // 精準像素捲動：300ms / 900ms 雙重補強，確保手機瀏覽器不忽略
+  function scrollToTargetPrecise(targetEl) {
+    if (!targetEl) { return; }
+    var list = document.getElementById('postList');
+    if (list && targetEl.parentNode === list && list.firstChild !== targetEl) {
+      list.prepend(targetEl);
+    }
+    function doScroll() {
+      var rect = targetEl.getBoundingClientRect();
+      var top = rect.top + window.pageYOffset - 80; // 頂部預留 80px
+      window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+    }
+    // 第一次：300ms 等非同步卡片展開
+    setTimeout(doScroll, 300);
+    // 第二次：900ms 再次校正，防止瀏覽器阻擋或高度變化
+    setTimeout(doScroll, 900);
+  }
+
+  // 4 秒紫金色高亮外框（不阻擋捲動）
+  function highlightTarget(el) {
+    if (!el) { return; }
+    var originalBoxShadow = el.style.boxShadow;
+    var originalBorder = el.style.border;
+    var originalTransition = el.style.transition;
+    el.style.transition = 'box-shadow 0.3s ease, border-color 0.3s ease';
+    el.style.boxShadow = '0 0 24px rgba(168, 85, 247, 0.6), 0 0 48px rgba(249, 115, 22, 0.3)';
+    el.style.borderColor = 'rgba(168, 85, 247, 0.8)';
+    setTimeout(function() {
+      el.style.boxShadow = originalBoxShadow || '';
+      el.style.borderColor = originalBorder || '';
+      el.style.transition = originalTransition || '';
+    }, 4000);
+  }
+
+  // 顯示頂部可點擊提示膠囊：「📌 正在檢視分享的指定貼文（點此直達 ↓）」
   function showDeepLinkNotice(targetEl) {
     if (document.getElementById('cbDeepLinkNotice')) { return; }
     var notice = document.createElement('div');
     notice.id = 'cbDeepLinkNotice';
-    notice.style.cssText = 'position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:9999;padding:8px 16px;border-radius:0 0 10px 10px;background:linear-gradient(135deg,#a855f7,#ec4899);color:#fff;font-size:.8rem;font-weight:700;box-shadow:0 4px 16px rgba(168,85,247,.4);animation:slideDown .3s ease;';
-    notice.textContent = '📌 正在檢視分享的指定貼文';
+    notice.style.cssText = 'position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:9999;padding:8px 16px;border-radius:0 0 10px 10px;background:linear-gradient(135deg,#a855f7,#ec4899);color:#fff;font-size:.8rem;font-weight:700;box-shadow:0 4px 16px rgba(168,85,247,.4);animation:slideDown .3s ease;cursor:pointer;';
+    notice.innerHTML = '📌 正在檢視分享的指定貼文（點此直達 ↓）';
+    notice.onclick = function() { scrollToTargetPrecise(targetEl); };
     var style = document.createElement('style');
     style.textContent = '@keyframes slideDown{from{opacity:0;transform:translateX(-50%) translateY(-100%);}to{opacity:1;transform:translateX(-50%) translateY(0);}}';
     document.head.appendChild(style);
@@ -2492,29 +2527,20 @@
     }, 4000);
   }
 
-  function highlightAndScrollDeep(el, isComment) {
+  // 統一入口：精準捲動 + 高亮（取代 scrollIntoView）
+  function deepLinkScrollAndHighlight(el, isComment) {
     if (!el) { return; }
-    // 延遲 400ms 等上方卡片高度穩定
+    // 400ms 等上方卡片高度穩定
     setTimeout(function() {
       // 搬移到頂端（確保在第一格）
       var list = document.getElementById('postList');
       if (list && el.parentNode === list && list.firstChild !== el) {
         list.prepend(el);
       }
-      // 捲動到頂部對齊（block: 'start'）
-      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      // 精準像素捲動（雙重補強）
+      scrollToTargetPrecise(el);
       // 4 秒紫金色高亮外框
-      var originalBoxShadow = el.style.boxShadow;
-      var originalBorder = el.style.border;
-      var originalTransition = el.style.transition;
-      el.style.transition = 'box-shadow 0.3s ease, border-color 0.3s ease';
-      el.style.boxShadow = '0 0 24px rgba(168, 85, 247, 0.6), 0 0 48px rgba(249, 115, 22, 0.3)';
-      el.style.borderColor = 'rgba(168, 85, 247, 0.8)';
-      setTimeout(function() {
-        el.style.boxShadow = originalBoxShadow || '';
-        el.style.borderColor = originalBorder || '';
-        el.style.transition = originalTransition || '';
-      }, 4000);
+      highlightTarget(el);
     }, 400);
   }
 
