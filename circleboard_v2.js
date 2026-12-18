@@ -2389,10 +2389,13 @@
     if (!postId) { return; }
 
     var targetEl = document.getElementById('post-' + postId);
-    var isComment = false;
 
     if (targetEl) {
-      // 貼文已在頁面中，直接處理留言/高亮
+      // 貼文已在頁面中 → 強制搬移到 #postList 最頂端
+      var list = document.getElementById('postList');
+      if (list && targetEl.parentNode === list) {
+        list.prepend(targetEl);
+      }
       processDeepLink(targetEl, commentId);
       return;
     }
@@ -2423,7 +2426,7 @@
         if (list) {
           list.insertAdjacentHTML('afterbegin', postHtml);
           // 重新取得剛插入的元素
-          targetEl = document.getElementById('post-' + postId);
+          var targetEl = document.getElementById('post-' + postId);
           if (targetEl) {
             processDeepLink(targetEl, commentId);
           }
@@ -2437,6 +2440,9 @@
   function processDeepLink(targetEl, commentId) {
     if (!targetEl) { return; }
 
+    // 顯示頂部提示膠囊
+    showDeepLinkNotice(targetEl);
+
     if (commentId) {
       // 先展開留言區
       var postId = targetEl.id.replace('post-', '');
@@ -2449,7 +2455,7 @@
       setTimeout(function() {
         var commentEl = document.getElementById('comment-item-' + commentId);
         if (commentEl) {
-          highlightAndScroll(commentEl);
+          highlightAndScrollDeep(commentEl, true);
         } else {
           // 留言尚未渲染，輪詢等待
           var attempts = 0;
@@ -2458,33 +2464,58 @@
             var el = document.getElementById('comment-item-' + commentId);
             if (el || attempts > 20) {
               clearInterval(timer);
-              if (el) { highlightAndScroll(el); }
+              if (el) { highlightAndScrollDeep(el, true); }
             }
           }, 100);
         }
       }, 300);
     } else {
       // 僅定位到貼文
-      highlightAndScroll(targetEl);
+      highlightAndScrollDeep(targetEl, false);
     }
   }
 
-  function highlightAndScroll(el) {
-    if (!el) { return; }
-    // 平滑捲動到置中
-    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    // 3 秒柔和紫金色高亮外框
-    var originalBoxShadow = el.style.boxShadow;
-    var originalBorder = el.style.border;
-    var originalTransition = el.style.transition;
-    el.style.transition = 'box-shadow 0.3s ease, border-color 0.3s ease';
-    el.style.boxShadow = '0 0 24px rgba(168, 85, 247, 0.6), 0 0 48px rgba(249, 115, 22, 0.3)';
-    el.style.borderColor = 'rgba(168, 85, 247, 0.8)';
+  // 顯示頂部提示膠囊：「📌 正在檢視分享的指定貼文」
+  function showDeepLinkNotice(targetEl) {
+    if (document.getElementById('cbDeepLinkNotice')) { return; }
+    var notice = document.createElement('div');
+    notice.id = 'cbDeepLinkNotice';
+    notice.style.cssText = 'position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:9999;padding:8px 16px;border-radius:0 0 10px 10px;background:linear-gradient(135deg,#a855f7,#ec4899);color:#fff;font-size:.8rem;font-weight:700;box-shadow:0 4px 16px rgba(168,85,247,.4);animation:slideDown .3s ease;';
+    notice.textContent = '📌 正在檢視分享的指定貼文';
+    var style = document.createElement('style');
+    style.textContent = '@keyframes slideDown{from{opacity:0;transform:translateX(-50%) translateY(-100%);}to{opacity:1;transform:translateX(-50%) translateY(0);}}';
+    document.head.appendChild(style);
+    document.body.appendChild(notice);
     setTimeout(function() {
-      el.style.boxShadow = originalBoxShadow || '';
-      el.style.borderColor = originalBorder || '';
-      el.style.transition = originalTransition || '';
-    }, 3000);
+      notice.style.animation = 'slideDown .3s ease reverse';
+      setTimeout(function() { notice.remove(); }, 300);
+    }, 4000);
+  }
+
+  function highlightAndScrollDeep(el, isComment) {
+    if (!el) { return; }
+    // 延遲 400ms 等上方卡片高度穩定
+    setTimeout(function() {
+      // 搬移到頂端（確保在第一格）
+      var list = document.getElementById('postList');
+      if (list && el.parentNode === list && list.firstChild !== el) {
+        list.prepend(el);
+      }
+      // 捲動到頂部對齊（block: 'start'）
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      // 4 秒紫金色高亮外框
+      var originalBoxShadow = el.style.boxShadow;
+      var originalBorder = el.style.border;
+      var originalTransition = el.style.transition;
+      el.style.transition = 'box-shadow 0.3s ease, border-color 0.3s ease';
+      el.style.boxShadow = '0 0 24px rgba(168, 85, 247, 0.6), 0 0 48px rgba(249, 115, 22, 0.3)';
+      el.style.borderColor = 'rgba(168, 85, 247, 0.8)';
+      setTimeout(function() {
+        el.style.boxShadow = originalBoxShadow || '';
+        el.style.borderColor = originalBorder || '';
+        el.style.transition = originalTransition || '';
+      }, 4000);
+    }, 400);
   }
 
   if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', boot); } else { boot(); }
