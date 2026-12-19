@@ -291,6 +291,14 @@
       "articles": [
         {
           "city": "hsinchu",
+          "href": "posts/hsinchu-night-owl-cafe-guide.html",
+          "emoji": "🌙",
+          "title": "新竹市深夜不限時咖啡與深夜食堂實測避雷指南（2026 最新版）",
+          "subtitle": "給新竹竹科工程師與夜貓族的硬核指南：5 家真實營業至凌晨的深夜咖啡廳與深夜食堂（Sensory Cafe、馬的深夜食堂、ABV 關新、隱川居酒屋、深夜食堂林森），橫跨北區、東區，營業時間、插座/Wi-Fi/低消、門牌、官方來源全數五步核實。",
+          "circle_code": "NIGHT_OWL"
+        },
+        {
+          "city": "hsinchu",
           "href": "posts/hsinchu-emergency-vet-24h-guide.html",
           "emoji": "🐾",
           "title": "新竹與竹北毛孩半夜急診救命地圖｜2 家夜間與 24H 動物醫院避雷指南",
