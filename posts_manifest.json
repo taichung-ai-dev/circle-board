@@ -177,6 +177,14 @@
       "articles": [
         {
           "city": "tainan",
+          "href": "posts/tainan-night-owl-cafe-guide.html",
+          "emoji": "🌙",
+          "title": "台南市深夜不限時咖啡與深夜食堂實測避雷指南（2026 最新版）",
+          "subtitle": "給台南夜貓族的硬核指南：5 家真實營業至凌晨的深夜咖啡廳與深夜食堂（BELONGINN、Thenn Leh、酉時、SWALLOW TAINAN、台北興鵝肉），橫跨中西區、北區，營業時間、插座/Wi-Fi/低消、門牌、官方來源全數五步核實。",
+          "circle_code": "NIGHT_OWL"
+        },
+        {
+          "city": "tainan",
           "href": "posts/tainan-pet-emergency-park-guide.html",
           "emoji": "🐾",
           "title": "台南毛孩鏟屎官實用指南｜3 家 24H 夜間急診動物醫院 ＋ 2 座官方寵物運動公園實測避雷表",
