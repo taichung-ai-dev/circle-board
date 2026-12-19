@@ -1,0 +1,171 @@
+name: CI Guard — Syntax & Weekly Health Patrol
+
+# 圈圈板（Circle Board）免費雲端自動護欄
+#   ① Push 防白屏安檢：circleboard_v2.js + index.html 內嵌 script + sitemap.xml + posts_manifest.json 格式驗證
+#   ② 每週 UTC 隨機分鐘健康巡檢：posts_manifest.json 列出的 posts/*.html 皆存在且非空
+# 三大鐵律：完全免費（GitHub Actions 公開倉庫額度）、不改動主結構、不觸碰 OAuth/Secrets
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    # UTC 每週日 19:23（台灣時間週一 03:23）——加入 23 分鐘抖動，避開 GitHub 排程擁擠
+    - cron: '23 19 * * 0'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-guard-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # =======================================================================
+  # ① Push 防白屏安檢（每次 push 到 main）
+  # =======================================================================
+  syntax-guard:
+    name: 語法與格式防白屏安檢
+    runs-on: ubuntu-latest
+    if: github.event_name == 'push'
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: 設定 Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: node --check circleboard_v2.js
+        run: |
+          if [ ! -f circleboard_v2.js ]; then
+            echo "::error::circleboard_v2.js 不存在"
+            exit 1
+          fi
+          if node --check circleboard_v2.js; then
+            echo "✅ circleboard_v2.js 語法通過"
+          else
+            echo "::error::circleboard_v2.js 語法錯誤"
+            exit 1
+          fi
+
+      - name: 抽取並驗證 index.html 內嵌 script 語法
+        run: |
+          node - <<'NODE'
+          const fs = require('fs');
+          const html = fs.readFileSync('index.html', 'utf8');
+          const re = /<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi;
+          let m, n = 0, bad = 0;
+          while ((m = re.exec(html)) !== null) {
+            n++;
+            try { new Function(m[1]); }
+            catch (e) {
+              bad++;
+              console.log(`::error file=index.html::內嵌 script #${n} 語法錯誤 → ${e.message}`);
+            }
+          }
+          console.log(`內嵌 script 共 ${n} 段，錯誤 ${bad} 段`);
+          if (bad > 0) { process.exit(1); }
+          NODE
+
+      - name: 驗證 sitemap.xml 為合法 XML
+        run: |
+          python3 -c "
+          import xml.etree.ElementTree as ET
+          t = ET.parse('sitemap.xml')
+          n = len(t.getroot())
+          print('sitemap.xml 合法，共 %d 筆 url' % n)
+          assert n >= 2, 'sitemap 筆數異常'
+          "
+
+      - name: 驗證 posts_manifest.json 為合法 JSON 且結構正確
+        run: |
+          python3 -c "
+          import json, sys
+          with open('posts_manifest.json', 'r', encoding='utf-8') as f:
+              data = json.load(f)
+          # 必須包含 taipei/kaohsiung/taichung/tainan/hsinchu 等城市（在 cities 物件下）
+          required_cities = ['taipei', 'kaohsiung', 'taichung', 'tainan', 'hsinchu']
+          if 'cities' not in data:
+              print('::error::posts_manifest.json 缺少 cities 物件')
+              sys.exit(1)
+          for city in required_cities:
+              if city not in data['cities']:
+                  print(f'::error::posts_manifest.json cities 缺少城市: {city}')
+                  sys.exit(1)
+              city_info = data['cities'][city]
+              if 'articles' not in city_info:
+                  print(f'::error::{city} 缺少 articles 陣列')
+                  sys.exit(1)
+              for art in city_info['articles']:
+                  # 僅要求核心欄位：href、circle_code
+                  for k in ('href', 'circle_code'):
+                      if k not in art:
+                          print(f'::error::{city} 文章缺少核心欄位 {k}: {art}')
+                          sys.exit(1)
+          total = sum(len(data['cities'][c]['articles']) for c in required_cities)
+          print(f'posts_manifest.json 合法，{len(required_cities)} 個城市，共 {total} 篇文章')
+          "
+
+  # =======================================================================
+  # ② 每週 UTC 健康巡檢（schedule + workflow_dispatch）
+  # =======================================================================
+  weekly-health:
+    name: 每週 UTC 健康巡檢（Manifest 檔案存在性）
+    runs-on: ubuntu-latest
+    if: github.event_name != 'push'
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: 驗證 posts_manifest.json 列出的 posts/*.html 皆存在且非空
+        run: |
+          python3 - <<'PY'
+          import json, os, sys
+          with open('posts_manifest.json', 'r', encoding='utf-8') as f:
+              manifest = json.load(f)
+          missing = []
+          empty = []
+          if 'cities' not in manifest:
+              print('::error::posts_manifest.json 缺少 cities 物件')
+              sys.exit(1)
+          for city, info in manifest['cities'].items():
+              for art in info.get('articles', []):
+                  href = art.get('href', '')
+                  if not href:
+                      continue
+                  # href 可能是 posts/xxx.html 或 xxx.html
+                  if not href.startswith('posts/'):
+                      path = os.path.join('posts', href)
+                  else:
+                      path = href
+                  if not os.path.exists(path):
+                      missing.append((city, art.get('title', ''), path))
+                  else:
+                      sz = os.path.getsize(path)
+                      if sz == 0:
+                          empty.append((city, art.get('title', ''), path))
+          if missing:
+              for c, t, p in missing:
+                  print(f'::error::{c} - {t} → 檔案不存在: {p}')
+          if empty:
+              for c, t, p in empty:
+                  print(f'::error::{c} - {t} → 檔案為空 (0 bytes): {p}')
+          if missing or empty:
+              sys.exit(1)
+          total = sum(len(info.get('articles', [])) for info in manifest['cities'].values())
+          print(f'✅ Manifest 共 {total} 篇文章，全部存在且非空')
+          PY
+
+      - name: 撰寫巡檢摘要
+        if: always()
+        run: |
+          {
+            echo "## 🛡️ CI Guard 每週健康巡檢"
+            echo ""
+            echo "- 執行時間（UTC）：$(date -u '+%Y-%m-%d %H:%M:%S')"
+            echo "- 執行時間（台灣）：$(TZ=Asia/Taipei date '+%Y-%m-%d %H:%M:%S')"
+            echo "- 觸發方式：\`${{ github.event_name }}\`"
+            echo "- 巡檢結果：\`${{ job.status }}\`"
+          } >> "$GITHUB_STEP_SUMMARY"

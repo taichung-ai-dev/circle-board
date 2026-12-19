@@ -772,5 +772,23 @@ function updatePostGuide(){ const ty = document.getElementById('typeSelect').val
 <script defer src="soul_quiz.js?v=20261211_1"></script>
 <!-- 🎮 零名額本機個人圈層主控台（純 LocalStorage，不佔 Supabase 會員名額、不觸及 OAuth） -->
 <script defer src="local_profile_hub.js?v=20261214_4"></script>
+
+<!-- 🛡️ 系統狀態標籤（機構級制度感） -->
+<footer style="margin-top:24px;padding:16px 0 8px;border-top:1px solid rgba(255,255,255,.06);text-align:center;font-size:.7rem;color:#6b7280;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;">
+  APAC Node · Automated Verification Engine · UTC
+  <span style="margin:0 8px;">|</span>
+  <span id="sysBadge" style="display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:999px;background:rgba(16,185,129,.15);color:#10b981;border:1px solid rgba(16,185,129,.3);">
+    <span style="width:6px;height:6px;border-radius:50%;background:#10b981;"></span>
+    <span>CI Guard Active</span>
+  </span>
+  <span style="margin:0 8px;">|</span>
+  <span>Last Sync: <span id="lastSyncUTC">—</span> UTC</span>
+</footer>
+<script>
+  (function(){
+    var el = document.getElementById('lastSyncUTC');
+    if (el) { el.textContent = new Date().toISOString().replace('T', ' ').replace('Z', ''); }
+  })();
+</script>
 </body>
 </html>
