@@ -163,14 +163,6 @@
         },
         {
           "city": "kaohsiung",
-          "href": "posts/kaohsiung-unlimited-time-coffee-socket-guide.html",
-          "emoji": "☕",
-          "title": "高雄深夜咖啡廳不踩雷清單｜4 家營業至凌晨與 24H 實測據點",
-          "subtitle": "給高雄夜貓自由工作者的硬核指南：4 家深夜與 24H 咖啡廳（新銳鼎中、無畏、古德曼、多那之一心），營業時間、插座、Wi-Fi、門牌、官方來源全數五步核實。",
-          "circle_code": "TECH_CAFE"
-        },
-        {
-          "city": "kaohsiung",
           "href": "posts/kaohsiung-parenting-indoor-guide.html",
           "emoji": "👶",
           "title": "高雄免費室內／半室內親子放電指南｜3 大公立館舍預約與避雷攻略",
@@ -198,22 +190,6 @@
           "title": "台南毛孩鏟屎官實用指南｜3 家 24H 夜間急診動物醫院 ＋ 2 座官方寵物運動公園實測避雷表",
           "subtitle": "給台南毛孩家長的硬核指南：3 家真實 24H 夜間急診動物醫院（慈愛總院、全國分院、諾亞）＋ 2 座動保處認證官方寵物運動公園（安平、南瀛綠都心），營業時間、急診掛號截止、門牌、公園設施、官方來源全數五步核實。",
           "circle_code": "PET_MEDICAL"
-        },
-        {
-          "city": "tainan",
-          "href": "posts/tainan-emergency-vet-24h-guide.html",
-          "emoji": "🐾",
-          "title": "台南毛孩半夜急診救命地圖｜實測 4 家夜間與 24H 動物醫院避雷指南",
-          "subtitle": "給台南毛孩家長的硬核指南：4 家夜間與 24H 動物醫院（慈愛總院、全國分院、諾亞、凱旋），營業時間、急診掛號截止、門牌、官方來源全數五步核實。",
-          "circle_code": "PET_MEDICAL"
-        },
-        {
-          "city": "tainan",
-          "href": "posts/tainan-unlimited-time-coffee-socket-guide.html",
-          "emoji": "☕",
-          "title": "台南不限時插座咖啡廳不踩雷清單｜4 家營業至深夜與不限時實測據點",
-          "subtitle": "給台南夜貓自由工作者的硬核指南：4 家深夜與不限時咖啡廳（深作、THNN LEH、BELONGINN、勝曼公園門市），營業時間、插座、Wi-Fi、門牌、官方來源全數五步核實。",
-          "circle_code": "TECH_CAFE"
         },
         {
           "city": "tainan",
