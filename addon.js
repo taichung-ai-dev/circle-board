@@ -440,12 +440,13 @@
       var rawPosts = await resp.json().catch(function(){ return null; });
       var allPosts = Array.isArray(rawPosts) ? rawPosts : [];
 
-      /* 精準收錄個人作品：只 AI_SHOWCASE / TOOL_TEST；排除 pinned 與站方指南同步文 */
+      /* 收錄個人作品：AI_SHOWCASE / TOOL_TEST，或帶 Suno/Udio 連結的作品；排除 pinned 與站方指南同步文 */
       var OFFICIAL_PREFIX = /^\[(BAR_DINING|NIGHT_OWL|PET_|TECH_|SPORT_|FAMILY_|FOOD_|LIFE_)/;
       var posts = allPosts.filter(function(p){
         if(p.is_pinned_official === true) return false;
         var t = String(p.post_type || p.type || '');
-        if(t !== 'AI_SHOWCASE' && t !== 'TOOL_TEST') return false;
+        var isCreatorWork = (t === 'AI_SHOWCASE' || t === 'TOOL_TEST' || /suno\.com|udio\.com/i.test(String(p.external_url || '')));
+        if(!isCreatorWork) return false;
         if(OFFICIAL_PREFIX.test(String(p.title || ''))) return false;
         return true;
       });

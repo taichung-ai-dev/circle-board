@@ -1728,7 +1728,6 @@
   function boot() {
     injectCss();
     injectLd();
-    bindExternalThumb();
     tick();
     setInterval(tick, 1200);
   }
