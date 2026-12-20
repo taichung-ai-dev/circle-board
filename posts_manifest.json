@@ -315,6 +315,14 @@
       "articles": [
         {
           "city": "hsinchu",
+          "href": "posts/hsinchu-free-study-room-guide.html",
+          "emoji": "📖",
+          "title": "新竹市與竹北市免費自習室與安靜閱讀空間實測避雷指南（2026 最新版）",
+          "subtitle": "給新竹／竹北備考族的硬核指南：5 間公立圖書館（香山、金山、鹽水、新竹縣政府總館、竹北市立圖書館），2026-12-20 查閱；未公布席次/插座/預約細節一律標註，不臆測。",
+          "circle_code": "EXAM_STUDY"
+        },
+        {
+          "city": "hsinchu",
           "href": "posts/hsinchu-night-owl-cafe-guide.html",
           "emoji": "🌙",
           "title": "新竹市深夜不限時咖啡與深夜食堂實測避雷指南（2026 最新版）",
