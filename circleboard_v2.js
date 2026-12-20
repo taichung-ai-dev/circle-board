@@ -477,8 +477,9 @@
     if (document.getElementById('cbYTStyle')) { return; }
     var css = ''
       // 縮圖容器
-      + '.yt-preview{position:relative;display:inline-block;max-width:100%;width:100%;border-radius:12px;overflow:hidden;background:#111318;cursor:pointer;border:1px solid rgba(255,255,255,.08);box-shadow:0 8px 24px rgba(0,0,0,.35);transition:transform .15s,border-color .15s,box-shadow .15s;}'
+      + '.yt-preview{position:relative;display:inline-block;max-width:480px;width:100%;border-radius:12px;overflow:hidden;background:#111318;cursor:pointer;border:1px solid rgba(255,255,255,.08);box-shadow:0 8px 24px rgba(0,0,0,.35);transition:transform .15s,border-color .15s,box-shadow .15s;}'
       + '.yt-preview:hover{transform:scale(1.01);border-color:rgba(239,68,68,.6);box-shadow:0 12px 32px rgba(239,68,68,.25);}'
+      + '.yt-preview.yt-short{max-width:280px;}'
       + '.yt-preview:focus{outline:2px solid #ef4444;outline-offset:2px;}'
       // 縮圖圖片
       + '.yt-thumb{display:block;width:100%;height:auto;transition:opacity .2s;}'
