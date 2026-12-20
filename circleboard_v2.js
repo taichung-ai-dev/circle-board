@@ -1567,6 +1567,12 @@
       + 'transition:transform .16s,filter .16s;}'
       + '.cb-promo-btn:hover{transform:translateY(-1px);filter:brightness(1.06);}'
       + '.cb-promo-note{font-size:.72rem;color:#6b7280;line-height:1.5;}'
+      + '.cb-promo-thumb{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#0b0f19;}'
+      + '.cb-promo-play{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:64px;height:64px;'
+      + 'border-radius:50%;border:0;background:rgba(239,68,68,.92);color:#fff;font-size:26px;line-height:1;cursor:pointer;'
+      + 'display:flex;align-items:center;justify-content:center;box-shadow:0 8px 24px rgba(239,68,68,.45);'
+      + 'transition:transform .16s,filter .16s;}'
+      + '.cb-promo-play:hover{transform:translate(-50%,-50%) scale(1.08);filter:brightness(1.08);}'
       + '@media (max-width:768px){'
       + '.cb-promo{padding:14px;}'
       + '.cb-promo-body{flex-direction:column;align-items:center;gap:16px;}'
@@ -1590,10 +1596,8 @@
       + '<div class="cb-promo-body">'
       +   '<div class="cb-promo-player">'
       +     '<div class="cb-promo-frame">'
-      +       '<iframe src="' + EMBED_URL + '?rel=0" title="' + esc(VIDEO_TITLE) + '"'
-      +       ' loading="lazy" referrerpolicy="strict-origin-when-cross-origin"'
-      +       ' allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"'
-      +       ' allowfullscreen></iframe>'
+      +       '<img id="cbPromoThumb" class="cb-promo-thumb" src="https://i.ytimg.com/vi/' + VID + '/hqdefault.jpg" alt="' + esc(VIDEO_TITLE) + '" />'
+      +       '<button type="button" class="cb-promo-play" id="cbPromoPlay" aria-label="播放導覽短片">▶</button>'
       +     '</div>'
       +   '</div>'
       +   '<div class="cb-promo-side">'
@@ -1654,6 +1658,29 @@
     });
   }
 
+  /* ---- ②-b Click-to-Play：未點擊前不建立 iframe（首屏速度）---- */
+  function playPromo(root){
+    var frame = root && root.querySelector ? root.querySelector('.cb-promo-frame') : null;
+    if(!frame || frame.dataset.played === '1'){ return; }
+    frame.dataset.played = '1';
+    var iframe = document.createElement('iframe');
+    iframe.src = 'https://www.youtube-nocookie.com/embed/' + VID + '?autoplay=1&rel=0';
+    iframe.title = VIDEO_TITLE;
+    iframe.loading = 'lazy';
+    iframe.referrerPolicy = 'strict-origin-when-cross-origin';
+    iframe.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';
+    iframe.allowFullscreen = true;
+    iframe.style.cssText = 'position:absolute;top:0;left:0;width:100%;height:100%;border:0;display:block;';
+    frame.innerHTML = '';
+    frame.appendChild(iframe);
+  }
+  function bindPromoPlay(root){
+    var btn = root && root.querySelector ? root.querySelector('#cbPromoPlay') : null;
+    if(!btn || btn.__cbBound){ return; }
+    btn.__cbBound = true;
+    btn.addEventListener('click', function(){ playPromo(root); });
+  }
+
   /* ---- ④ 位置維護 ---- */
   var PROMO = null;   /* 保留同一節點參照 → #cbColumns.innerHTML 被覆寫後插回時，iframe 不會重建 */
 
@@ -1673,6 +1700,7 @@
       PROMO.setAttribute('data-lang', lg);
       PROMO.innerHTML = build(lg);
       bindCopy(PROMO);
+      bindPromoPlay(PROMO);
     }
     return PROMO;
   }
@@ -1700,6 +1728,7 @@
   function boot() {
     injectCss();
     injectLd();
+    bindExternalThumb();
     tick();
     setInterval(tick, 1200);
   }
@@ -1848,9 +1877,15 @@
     },
     AI_SHOWCASE: {
       title: '🤖 AI 創作展示',
-      need: ['postTool', 'postExternal'],
+      need: ['postTool', 'postExternal', 'postImage'],
       text: '請填「工具名稱」（例：Midjourney／Suno／Cursor）與「Suno / GitHub 外部連結」；'
-        + '內容欄建議附上提示詞（Prompt），讓同好能複現你的作品。'
+        + '封面圖選填，留空時貼上 YouTube 網址會自動帶入縮圖；內容欄建議附提示詞（Prompt）。'
+    },
+    TOOL_TEST: {
+      title: '🛠️ 獨立開發與工具互測',
+      need: ['postTool', 'postExternal', 'postImage'],
+      text: '請填「工具/作品名稱」與「Suno / GitHub / 工具網址」（GitHub Pages／Vercel 等可直接互測）；'
+        + '封面圖選填，貼上 YouTube 且留空時自動帶入縮圖。'
     },
     MEETUP: {
       title: '🎉 同城拼單揪團',
@@ -1863,6 +1898,15 @@
       text: '把問題寫清楚（場域、時間、預算、已試過什麼），同圈層的人更容易給出精準答案。'
     }
   };
+
+  function switchType(t){
+    var sel = q('typeSelect');
+    if(!sel) return;
+    sel.value = t || 'QA';
+    applyTypeHint();
+    var hint = q('aiHint');
+    if(hint) hint.classList.remove('hidden');
+  }
 
   function applyTypeHint() {
     try {
@@ -1880,14 +1924,41 @@
       var row = box.querySelector('.flex.flex-wrap.gap-2.mb-2');
       if (row && row.parentNode) { row.parentNode.insertBefore(d, row.nextSibling); }
       else { box.insertBefore(d, box.firstChild); }
+      var need = t.need || [];
       ['postPrice', 'postImage', 'postExternal', 'postTool'].forEach(function (id) {
         var el = q(id);
         if (!el) { return; }
-        var need = t.need.indexOf(id) !== -1;
-        el.classList.toggle('cb-need', need);
-        el.classList.toggle('cb-dim', !need);
+        var on = need.indexOf(id) !== -1;
+        /* 非相關欄位用 hidden 收合（不整排變暗佔位） */
+        el.classList.toggle('hidden', !on);
+        el.classList.remove('cb-dim');
       });
     } catch (e) { /* 保底 */ }
+  }
+
+  function ytId(u){
+    try{
+      if(!u) return '';
+      var s = String(u);
+      var m = s.match(/(?:youtu\.be\/|youtube(?:-nocookie)?\.com\/(?:watch\?v=|embed\/|shorts\/|live\/))([A-Za-z0-9_-]{11})/);
+      if(m) return m[1];
+      m = s.match(/^([A-Za-z0-9_-]{11})$/);
+      return m ? m[1] : '';
+    }catch(e){ return ''; }
+  }
+
+  /* 貼上 YouTube 且封面圖空白 → 自動帶入 hqdefault 縮圖 */
+  function bindExternalThumb(){
+    var ext = q('postExternal');
+    var img = q('postImage');
+    if(!ext || !img || ext.__cbThumbBound) { return; }
+    ext.__cbThumbBound = true;
+    ext.addEventListener('input', function(){
+      var id = ytId(ext.value);
+      if(id && !img.value.trim()){
+        img.value = 'https://i.ytimg.com/vi/' + id + '/hqdefault.jpg';
+      }
+    });
   }
 
   function wrapUpdatePostGuide() {

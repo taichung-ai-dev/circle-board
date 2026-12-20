@@ -102,7 +102,7 @@
 .lb-counter{font-size:14px;min-width:60px;text-align:center;}
 .lb-close{position:absolute;top:18px;right:24px;font-size:36px;color:#fff;background:none;border:none;cursor:pointer;line-height:1;}
 </style>
-<style>@supports (-webkit-touch-callout:none){input,textarea,select{font-size:16px;}}</style>
+<style>@supports (-webkit-touch-callout:none){input,textarea,select{font-size:16px;}}.chip-tool{background:rgba(6,182,212,.15);color:#0e7490;border:1px solid rgba(6,182,212,.35);}</style>
 </head>
 <body class="min-h-screen">
 <nav class="bg-white shadow-sm sticky top-0 z-40">
@@ -179,7 +179,7 @@
                 <option value="QA">❓ 同圈專業問答</option>
                 <option value="MARKET">🤝 同城純面交市集</option>
                 <option value="AI_SHOWCASE">🤖 AI 創作展示</option>
-                <option value="MEETUP">🎉 同城拼單揪團</option>
+                <option value="TOOL_TEST">🛠️ 獨立開發與工具互測</option>
             </select>
         </div>
         <div id="filterSummary" class="text-xs text-slate-400"></div>
@@ -438,7 +438,8 @@ async function loadPosts(){
     const c = currentCircle();
     if(c) q = q.eq('circle_code', c);
     const ty = document.getElementById('typeSelect').value;
-    if(ty) q = q.eq('post_type', ty);
+    if(ty === 'MARKET') q = q.or('post_type.eq.MARKET,post_type.eq.MEETUP'); /* 向下相容：歷史 MEETUP 一併顯示 */
+    else if(ty) q = q.eq('post_type', ty);
     let res;
     try { res = await q; }
     catch(e){ box.innerHTML = '<div class="card text-slate-500">佈告欄資料表尚未建立，請先在 Supabase 建立 forum_posts / forum_comments / forum_dms / site_ads 四張表。</div>'; return; }
@@ -450,7 +451,7 @@ async function loadPosts(){
     if (typeof window.handleDeepLinkHighlight === 'function') { window.handleDeepLinkHighlight(); }
 }
 function typeChip(ty){
-    const map = { QA:['chip-qa','❓ 問答'], MARKET:['chip-market','🤝 面交市集'], AI_SHOWCASE:['chip-ai','🤖 AI 創作'], MEETUP:['chip-meetup','🎉 揪團'] };
+    const map = { QA:['chip-qa','❓ 問答'], MARKET:['chip-market','🤝 面交市集'], AI_SHOWCASE:['chip-ai','🤖 AI 創作'], TOOL_TEST:['chip-tool','🛠️ 工具互測'], MEETUP:['chip-meetup','🎉 揪團'] };
     const m = map[ty] || map.QA;
     return `<span class="chip ${m[0]}">${m[1]}</span>`;
 }
@@ -484,7 +485,7 @@ function renderPost(p){
     }
     /* ★ C-1 四類型本體視覺分流：4px 類型色左側邊條 ＋ 極淡同色底襯（2026-12-09）
        類別色票與 .chip-* 一致（藍／翡翠綠／紫／琥珀），讓 16 篇混排時一眼分流。 */
-    const tClass = { QA:'cb-t-qa', MARKET:'cb-t-market', AI_SHOWCASE:'cb-t-ai', MEETUP:'cb-t-meetup' }[p.post_type] || 'cb-t-qa';
+    const tClass = { QA:'cb-t-qa', MARKET:'cb-t-market', AI_SHOWCASE:'cb-t-ai', TOOL_TEST:'cb-t-tool', MEETUP:'cb-t-meetup' }[p.post_type] || 'cb-t-qa';
 
     // YouTube / Shorts 安全解析：內容 + external_url（僅第 1 支有效影片）
     let contentHtml = esc(p.content || '');
@@ -759,16 +760,16 @@ function confirmCircle(){ const code = document.getElementById('guideCircleSelec
 
 function setView(view){ const postList = document.getElementById('postList'); if(view === 'all'){ postList.classList.remove('hidden'); document.getElementById('viewAllBtn').classList.add('hidden'); document.getElementById('viewMyBtn').classList.remove('hidden'); } else { postList.classList.add('hidden'); document.getElementById('viewAllBtn').classList.remove('hidden'); document.getElementById('viewMyBtn').classList.add('hidden'); } }
 
-function updatePostGuide(){ const ty = document.getElementById('typeSelect').value; const guide = document.getElementById('postGuideBox'); const cont = document.getElementById('guideContent'); const title = document.getElementById('guideTitle'); if(!ty){ guide.classList.add('hidden'); return; } guide.classList.remove('hidden'); title.textContent = '使用規則'; switch(ty){ case 'AI_SHOWCASE': cont.innerHTML = '請於下方<b>對應欄位</b>填寫（本區僅為說明，請勿在此輸入）：<br/><code>🧰 工具名稱</code> → 填下方「工具名稱」欄，例如 <b>Midjourney</b><br/><code>🔗 作品連結</code> → 填下方「Suno / GitHub 外部連結」欄，例如 <b>https://...</b><br/><code>✍️ 提示詞 Prompt</code> → 直接寫在「內容」欄，例如 <b>台中夜景、長曝光、霓虹反射</b><br/>⚠ 禁止張貼賣貨便、先匯款、投資詐騙關鍵字。'; break; case 'MARKET': cont.innerHTML = '價格欄位請填寫正整數（新台幣），例如 <code>150</code>；<br/>⚠ 嚴禁張貼賣貨便/釣魚連結，檢測關鍵字包括：賣貨便假、先匯款、投資穩賺。'; break; case 'MEETUP': cont.innerHTML = '說明活動時間、地點與費用；<br/>⚠ 禁止張貼違法集會或需支付報名費的未經審核活動。'; break; case 'QA': default: cont.innerHTML = '輸入您的專業疑問或經驗分享；<br/>⚠ 禁止張貼針對個人資料的公開或違規廣告。'; break; }
+function updatePostGuide(){ const ty = document.getElementById('typeSelect').value; const guide = document.getElementById('postGuideBox'); const cont = document.getElementById('guideContent'); const title = document.getElementById('guideTitle'); if(!ty){ guide.classList.add('hidden'); return; } guide.classList.remove('hidden'); title.textContent = '使用規則'; switch(ty){ case 'AI_SHOWCASE': cont.innerHTML = '請於下方<b>對應欄位</b>填寫（本區僅為說明，請勿在此輸入）：<br/><code>🧰 工具名稱</code> → 填下方「工具名稱」欄，例如 <b>Midjourney</b><br/><code>🔗 作品連結</code> → 填下方「Suno / GitHub 外部連結」欄，例如 <b>https://...</b><br/><code>✍️ 提示詞 Prompt</code> → 直接寫在「內容」欄，例如 <b>台中夜景、長曝光、霓虹反射</b><br/>⚠ 禁止張貼賣貨便、先匯款、投資詐騙關鍵字。'; break; case 'TOOL_TEST': cont.innerHTML = '填「工具/作品名稱」與「Suno / GitHub / 工具網址」（GitHub Pages／Vercel 可直接互測）；<br/>封面圖選填，貼上 YouTube 會自動帶入縮圖；<br/>⚠ 禁止張貼先匯款/外部釣魚連結。'; break;case 'MARKET': cont.innerHTML = '價格欄位請填寫正整數（新台幣），例如 <code>150</code>；<br/>⚠ 嚴禁張貼賣貨便/釣魚連結，檢測關鍵字包括：賣貨便假、先匯款、投資穩賺。'; break; case 'MEETUP': cont.innerHTML = '說明活動時間、地點與費用；<br/>⚠ 禁止張貼違法集會或需支付報名費的未經審核活動。'; break; case 'QA': default: cont.innerHTML = '輸入您的專業疑問或經驗分享；<br/>⚠ 禁止張貼針對個人資料的公開或違規廣告。'; break; }
 }
 </script>
 <!-- ★ 2026-12-11 全部改為 defer：
      ① 消滅「同步 script 卡住 parser」→ readyState 不再停在 loading、DOMContentLoaded 必定觸發
      ② 慢資源再也不會阻塞首屏繪製（防 FOUC 結構性根治）
      ③ 執行順序仍照文件順序，故外掛包裝 renderPost 的相對次序不變 -->
-<script defer src="./addon.js?v=20261211_3"></script>
+<script defer src="./addon.js?v=20261220_1"></script>
 <script defer src="circles_config.js?v=20261215_2"></script>
-<script defer src="circleboard_v2.js?v=20261218_7"></script>
+<script defer src="circleboard_v2.js?v=20261220_1"></script>
 <script defer src="soul_quiz.js?v=20261211_1"></script>
 <!-- 🎮 零名額本機個人圈層主控台（純 LocalStorage，不佔 Supabase 會員名額、不觸及 OAuth） -->
 <script defer src="local_profile_hub.js?v=20261214_4"></script>
