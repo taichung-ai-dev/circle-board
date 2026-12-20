@@ -163,6 +163,14 @@
       "articles": [
         {
           "city": "kaohsiung",
+          "href": "posts/kaohsiung-free-study-room-guide.html",
+          "emoji": "📖",
+          "title": "高雄市免費自習室與安靜閱讀空間實測避雷指南（2026 最新版）",
+          "subtitle": "給高雄備考族的壓軸指南：5 間高雄市立圖書館（總館、河堤、左新、三民、文化中心），2026-12-20 查閱；未公布席次/插座/預約細節一律標註，不臆測。",
+          "circle_code": "EXAM_STUDY"
+        },
+        {
+          "city": "kaohsiung",
           "href": "posts/kaohsiung-night-owl-cafe-guide.html",
           "emoji": "🌙",
           "title": "高雄市深夜不限時咖啡與深夜食堂實測避雷指南（2026 最新版）",
