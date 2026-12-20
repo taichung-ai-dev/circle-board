@@ -117,6 +117,14 @@
       "articles": [
         {
           "city": "taipei",
+          "href": "posts/taipei-free-study-room-guide.html",
+          "emoji": "📖",
+          "title": "台北市免費自習室與安靜閱讀空間實測避雷指南（2026 最新版）",
+          "subtitle": "給台北備考族的硬核指南：5 間真正免費、可久坐整天的自習室（國家圖書館、市立總館、啟明/三民/西湖分館），席數、插座、安靜度、開放時間、門牌、官方來源全數五步核實。",
+          "circle_code": "EXAM_STUDY"
+        },
+        {
+          "city": "taipei",
           "href": "posts/taipei-night-owl-cafe-guide.html",
           "emoji": "🌙",
           "title": "台北深夜咖啡與深夜食堂實測避雷指南｜5 家營業至凌晨與 24H 驗證據點",
