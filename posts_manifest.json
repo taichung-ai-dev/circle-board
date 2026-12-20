@@ -261,6 +261,14 @@
       "articles": [
         {
           "city": "newtaipei",
+          "href": "posts/newtaipei-free-study-room-guide.html",
+          "emoji": "📖",
+          "title": "新北市免費自習室與安靜閱讀空間實測避雷指南（2026 最新版）",
+          "subtitle": "給新北備考族的硬核指南：5 間免費公立圖書館自習室（總館、新莊聯合/福營、三重東區、中和），席數、插座、登記/預約、開放時間、門牌、官方來源全數以 2026-12-20 官網查閱為準。",
+          "circle_code": "EXAM_STUDY"
+        },
+        {
+          "city": "newtaipei",
           "href": "posts/newtaipei-night-owl-cafe-guide.html",
           "emoji": "🌙",
           "title": "新北市深夜不限時咖啡與深夜食堂實測避雷指南（2026 最新版）",
