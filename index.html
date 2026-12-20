@@ -102,7 +102,7 @@
 .lb-counter{font-size:14px;min-width:60px;text-align:center;}
 .lb-close{position:absolute;top:18px;right:24px;font-size:36px;color:#fff;background:none;border:none;cursor:pointer;line-height:1;}
 </style>
-<style>@supports (-webkit-touch-callout:none){input,textarea,select{font-size:16px;}}.chip-tool{background:rgba(6,182,212,.15);color:#0e7490;border:1px solid rgba(6,182,212,.35);}</style>
+<style>@supports (-webkit-touch-callout:none){input,textarea,select{font-size:16px;}}.chip-tool{background:rgba(6,182,212,.15);color:#0e7490;border:1px solid rgba(6,182,212,.35);}.cb-t-tool{border-left:4px solid #06b6d4 !important;background:linear-gradient(160deg,rgba(6,182,212,.08),rgba(18,19,26,.95)) !important;}</style>
 </head>
 <body class="min-h-screen">
 <nav class="bg-white shadow-sm sticky top-0 z-40">
@@ -466,9 +466,9 @@ function renderPost(p){
     const extra = [];
     if(p.is_pinned_official) extra.push('<span class="chip" style="background:#fef3c7;color:#b45309;font-weight:bold;">📌 官方精選指南</span>');
     if(p.post_type === 'MARKET' && p.price) extra.push(`<span class="chip chip-market">💰 ${esc(fmtPrice(p.price, p.country_code))}</span>`);
-    if(p.post_type === 'AI_SHOWCASE'){
+    if(p.post_type === 'AI_SHOWCASE' || p.post_type === 'TOOL_TEST'){
         if(p.tool_name) extra.push(`<span class="chip chip-ai">🧰 ${esc(p.tool_name)}</span>`);
-        if(p.external_url) extra.push(`<a href="${esc(p.external_url)}" target="_blank" rel="noopener" class="chip chip-ai">🔗 作品連結</a>`);
+        if(p.external_url) extra.push(`<a href="${esc(p.external_url)}" target="_blank" rel="noopener" class="chip chip-ai">🔗 ${p.post_type === 'TOOL_TEST' ? '體驗連結' : '作品連結'}</a>`);
     }
     // 橫向多圖畫廊：優先 image_urls，向下相容 image_url
     const gallery = Array.isArray(p.image_urls) && p.image_urls.length
@@ -767,9 +767,9 @@ function updatePostGuide(){ const ty = document.getElementById('typeSelect').val
      ① 消滅「同步 script 卡住 parser」→ readyState 不再停在 loading、DOMContentLoaded 必定觸發
      ② 慢資源再也不會阻塞首屏繪製（防 FOUC 結構性根治）
      ③ 執行順序仍照文件順序，故外掛包裝 renderPost 的相對次序不變 -->
-<script defer src="./addon.js?v=20261220_3"></script>
+<script defer src="./addon.js?v=20261220_4"></script>
 <script defer src="circles_config.js?v=20261215_2"></script>
-<script defer src="circleboard_v2.js?v=20261220_3"></script>
+<script defer src="circleboard_v2.js?v=20261220_4"></script>
 <script defer src="soul_quiz.js?v=20261211_1"></script>
 <!-- 🎮 零名額本機個人圈層主控台（純 LocalStorage，不佔 Supabase 會員名額、不觸及 OAuth） -->
 <script defer src="local_profile_hub.js?v=20261214_4"></script>

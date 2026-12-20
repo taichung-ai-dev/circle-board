@@ -2053,10 +2053,10 @@
      ※ 只在出現新版參數 circle= 或 compose= 時啟動，完全不干擾既有 ?c= 行為，
        也完全不觸碰 OAuth。
      ========================================================================== */
-  var RELAY_TYPES = ['QA', 'MARKET', 'AI_SHOWCASE', 'MEETUP'];
+  var RELAY_TYPES = ['QA', 'MARKET', 'AI_SHOWCASE', 'TOOL_TEST', 'MEETUP'];
   var RELAY_LABEL = {
     QA: '❓ 同圈專業問答', MARKET: '🤝 同城純面交市集',
-    AI_SHOWCASE: '🎨 AI 創作展示', MEETUP: '⚡ 同城拼單揪團'
+    AI_SHOWCASE: '🎨 AI 創作展示', TOOL_TEST: '🛠️ 獨立開發與工具互測', MEETUP: '⚡ 同城拼單揪團'
   };
   var RELAY_DONE = false;
 
@@ -2182,7 +2182,7 @@
        votePost / reportPost / toggleComments / openDm / cm-<id>），確保既有
        回歸腳本與 GUIDE_FEEDBACK 過濾器（cbFbFilter）不受影響。
      ========================================================================== */
-  var X4 = { QA: '#3b82f6', MARKET: '#10b981', AI_SHOWCASE: '#a855f7', MEETUP: '#f59e0b' };
+  var X4 = { QA: '#3b82f6', MARKET: '#10b981', AI_SHOWCASE: '#a855f7', TOOL_TEST: '#06b6d4', MEETUP: '#f59e0b' };
 
   function e4(v) {
     return String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;')
@@ -2278,6 +2278,24 @@
       return '<div class="cb4-meetup"><span class="cb4-tag" style="--c:' + color + '">⚡ 同城拼單揪團</span>' + bar + '</div>';
     }
 
+    if (ty === 'TOOL_TEST') {
+      var toolName = p.tool_name ? e4(p.tool_name) : '';
+      var toolLink = p.external_url
+        ? '<a class="cb4-pill" href="' + e4(p.external_url) + '" target="_blank" rel="noopener">🚀 體驗連結 ↗</a>'
+        : '';
+      var toolFocus = p.content
+        ? e4(String(p.content).slice(0, 260))
+        : '請在內文填寫測試環境、版本、操作步驟與心得。';
+      return '<div class="cb4-tool"><div class="cb4-tool-top">'
+        + '<span class="cb4-tag" style="--c:' + color + '">🛠️ 工具互測</span>'
+        + '<span class="cb4-hint">獨立開發／工具互測</span></div>'
+        + '<div class="cb4-pills">'
+        + (toolName ? '<span class="cb4-pill">🧰 ' + toolName + '</span>' : '')
+        + toolLink
+        + '</div>'
+        + '<div class="cb4-tool-note">🧪 互測重點：' + toolFocus + '</div></div>';
+    }
+
     /* QA */
     return '<div class="cb4-qa"><div class="cb4-qhead"><span class="cb4-qmark">❓ 求助問題</span>'
       + '<span class="cb4-qsub">同圈層專業問答・把場域／時間／預算／已試過什麼寫清楚</span></div>'
@@ -2326,7 +2344,12 @@
       + 'a.cb4-pill:hover,.cb4-pill:hover{background:rgba(255,255,255,.16);color:#fff;}'
       + '.cb4-pill.cb4-loc{border-color:rgba(56,189,248,.5);color:#bae6fd;background:rgba(56,189,248,.14);}'
       + '.cb4-pill.cb4-safe{border-color:rgba(239,68,68,.45);color:#fca5a5;background:rgba(239,68,68,.12);cursor:default;}'
-      + '.cb4-pill.cb4-copy:active{transform:scale(.97);}';
+      + '.cb4-pill.cb4-copy:active{transform:scale(.97);}'
+      + '.cb4-tool{margin:10px 0 4px;padding:13px 14px;border-radius:13px;border:1px solid rgba(6,182,212,.36);'
+      + 'background:linear-gradient(150deg,rgba(6,182,212,.14),rgba(8,14,20,.96));}'
+      + '.cb4-tool-top{display:flex;align-items:center;gap:8px;margin-bottom:9px;}'
+      + '.cb4-tool-note{margin-top:10px;padding:10px 12px;border-radius:10px;background:rgba(6,182,212,.10);'
+      + 'border:1px dashed rgba(6,182,212,.45);font-size:.78rem;color:#cbd5e1;line-height:1.6;}';
     var s = document.createElement('style');
     s.id = 'cb4Style';
     s.textContent = css;
@@ -2418,6 +2441,100 @@
     return true;
   }
 
+  /* ---- 發文區 4 類型膠囊引導 ---- */
+  var COMPOSE_PILL_TYPES = [
+    { code: 'QA', label: '❓ 同圈專業問答' },
+    { code: 'MARKET', label: '🤝 同城純面交市集' },
+    { code: 'AI_SHOWCASE', label: '🤖 AI 創作展示' },
+    { code: 'TOOL_TEST', label: '🛠️ 獨立開發與工具互測' }
+  ];
+
+  function paintComposePills() {
+    var wrap = document.getElementById('cbComposeTypePills');
+    if (!wrap) return;
+    var sel = document.getElementById('typeSelect');
+    var cur = (sel && sel.value) || 'QA';
+    var btns = wrap.querySelectorAll('.cb-compose-pill');
+    for (var i = 0; i < btns.length; i++) {
+      var on = btns[i].getAttribute('data-type') === cur;
+      btns[i].classList.toggle('cb-compose-pill-active', on);
+      btns[i].setAttribute('aria-pressed', on ? 'true' : 'false');
+    }
+  }
+
+  function setComposeType(code) {
+    var sel = document.getElementById('typeSelect');
+    if (!sel) return;
+    sel.value = code;
+    if (typeof window.onFilterChange === 'function') { try { window.onFilterChange(); } catch (e) {} }
+    if (typeof window.updatePostGuide === 'function') { try { window.updatePostGuide(); } catch (e) {} }
+    if (typeof applyTypeHint === 'function') { try { applyTypeHint(); } catch (e) {} }
+    paintComposePills();
+  }
+
+  function ensureComposeUi() {
+    var box = document.getElementById('composeBox');
+    if (!box) return;
+    var h3 = box.querySelector('h3');
+    if (!h3) return;
+
+    var wrap = document.getElementById('cbComposeTypePills');
+    if (!wrap) {
+      wrap = document.createElement('div');
+      wrap.id = 'cbComposeTypePills';
+      wrap.className = 'cb-compose-pills';
+      h3.parentNode.insertBefore(wrap, h3.nextSibling);
+
+      if (!document.getElementById('cbComposeUiStyle')) {
+        var st = document.createElement('style');
+        st.id = 'cbComposeUiStyle';
+        st.textContent = '.cb-compose-pills{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px;}'
+          + '.cb-compose-pill{cursor:pointer;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:#e2e8f0;'
+          + 'border-radius:999px;padding:8px 14px;font-size:.82rem;font-weight:800;transition:.16s;}'
+          + '.cb-compose-pill:hover{background:rgba(255,255,255,.14);}'
+          + '.cb-compose-pill-active{background:linear-gradient(135deg,#06b6d4,#0891b2);color:#fff;border-color:transparent;'
+          + 'box-shadow:0 6px 18px rgba(6,182,212,.35);}';
+        document.head.appendChild(st);
+      }
+
+      COMPOSE_PILL_TYPES.forEach(function (p) {
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'cb-compose-pill';
+        b.setAttribute('data-type', p.code);
+        b.textContent = p.label;
+        b.addEventListener('click', function () { setComposeType(p.code); });
+        wrap.appendChild(b);
+      });
+    }
+
+    var sel = document.getElementById('typeSelect');
+    if (sel && !sel.__cbComposeBound) {
+      sel.__cbComposeBound = true;
+      sel.addEventListener('change', paintComposePills);
+    }
+
+    var hero = document.querySelector('.ai-hero');
+    if (hero && !document.getElementById('cbToolEntryBtn')) {
+      var row = hero.querySelector(':scope > div') || hero.querySelector('div') || hero;
+      var entry = document.createElement('button');
+      entry.id = 'cbToolEntryBtn';
+      entry.type = 'button';
+      entry.textContent = '🛠️ 工具互測';
+      entry.style.cssText = 'cursor:pointer;border:0;border-radius:999px;padding:10px 16px;font-weight:900;color:#0b0f19;background:#fff;box-shadow:0 6px 18px rgba(0,0,0,.25);white-space:nowrap;';
+      entry.addEventListener('click', function () {
+        setComposeType('TOOL_TEST');
+        var c = document.getElementById('composeBox');
+        if (c) c.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        var t = document.getElementById('postTitle');
+        if (t) t.focus();
+      });
+      row.appendChild(entry);
+    }
+
+    paintComposePills();
+  }
+
   /* ---------------- 啟動（持續維持，避免被 inline 版覆蓋） ---------------- */
   function install() {
     injectStyles();
@@ -2426,6 +2543,7 @@
     installPostComment();
     wrapRenderPost();
     inject4CSS();
+    ensureComposeUi();
     wrapRenderPost4();
     wrapLoadPosts();
   }

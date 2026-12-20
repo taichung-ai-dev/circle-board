@@ -453,10 +453,15 @@
 
       var works = posts.length;
       var tools = posts.filter(function(p){
-        return String(p.type || p.post_type || '') === 'TOOL_TEST' || !!p.tool_name;
+        var t = String(p.type || p.post_type || '');
+        var ext = String(p.external_url || '');
+        var isToolHost = /github\.com|vercel\.app|netlify\.app|pages\.dev|replit\.com/i.test(ext);
+        return t === 'TOOL_TEST' || isToolHost;
       }).length;
       if(statWorks) statWorks.textContent = '🎨 ' + works + ' 件收錄作品';
-      if(statTools) statTools.textContent = '🛠️ ' + tools + ' 項工具／互測';
+      if(statTools) statTools.textContent = tools > 0
+        ? '🛠️ ' + tools + ' 項工具／互測'
+        : '✨ AI 創作與工具展覽館';
 
       if(posts.length === 0){
         grid.innerHTML = '<div class="p-6 text-center text-slate-400 col-span-full">尚未發佈藝術、影音、工具或網站作品，點擊「✨ 發表新作品」即可自動收錄至此。</div>';
