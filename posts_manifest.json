@@ -193,6 +193,14 @@
       "articles": [
         {
           "city": "tainan",
+          "href": "posts/tainan-free-study-room-guide.html",
+          "emoji": "📖",
+          "title": "台南市免費自習室與安靜閱讀空間實測避雷指南（2026 最新版）",
+          "subtitle": "給台南備考族的硬核指南：5 間臺南市立圖書館（新總館、公園總館、鹽埕、裕文、林森），2026-12-20 查閱；未公布席次/插座/預約細節一律標註，不臆測。",
+          "circle_code": "EXAM_STUDY"
+        },
+        {
+          "city": "tainan",
           "href": "posts/tainan-night-owl-cafe-guide.html",
           "emoji": "🌙",
           "title": "台南市深夜不限時咖啡與深夜食堂實測避雷指南（2026 最新版）",
