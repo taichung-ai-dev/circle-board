@@ -223,6 +223,14 @@
       "articles": [
         {
           "city": "taoyuan",
+          "href": "posts/taoyuan-free-study-room-guide.html",
+          "emoji": "📖",
+          "title": "桃園市免費自習室與安靜閱讀空間實測避雷指南（2026 最新版）",
+          "subtitle": "給桃園備考族的硬核指南：5 間桃園市立圖書館公立館舍（總館、中壢、平鎮、龍岡、埔子），席數/未公布、設座/登記、插座、開放時間、門牌、官方來源全數以 2026-12-20 官網查閱為準。",
+          "circle_code": "EXAM_STUDY"
+        },
+        {
+          "city": "taoyuan",
           "href": "posts/taoyuan-night-owl-cafe-guide.html",
           "emoji": "🌙",
           "title": "桃園市深夜不限時咖啡與深夜食堂實測避雷指南（2026 最新版）",
