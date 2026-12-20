@@ -2439,6 +2439,8 @@
       try {
         var raw = _rp.apply(this, arguments);
         if (!raw || typeof raw !== 'string') { return raw; }   /* 被 GUIDE_FEEDBACK 濾掉 → 透傳 */
+        /* 冪等防重入：若已含精裝區塊，直接透傳，避免 install() 週期重複套疊 */
+        if (raw.indexOf('cb4-box') !== -1 || raw.indexOf('cb4-qa') !== -1) { return raw; }
         var ty = p && p.post_type;
         if (!X4[ty]) { return raw; }                            /* 非四大類 → 原樣 */
         /* 於原卡片內插入本類型專屬精裝區塊（保留原卡片全部內容與事件契約） */
@@ -2695,6 +2697,8 @@
       } catch (e) { return _rp.apply(this, arguments); }
     };
     w.__cbRich = true;
+    if (_rp.__cb4) { w.__cb4 = true; }
+    if (_rp.__cbFbFilter) { w.__cbFbFilter = true; }
     window.renderPost = w;
     return true;
   }

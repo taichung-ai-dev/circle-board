@@ -463,7 +463,7 @@ async function loadPosts(){
     let q = sbClient.from('forum_posts').select('*').eq('is_hidden', false).order('is_pinned_official', { ascending: false }).order('created_at', { ascending:false }).limit(50);
     if(countryCode) q = q.eq('country_code', countryCode);
     const region = document.getElementById('regionSelect').value;
-    if(region && region !== '全台灣' && region !== '全部地區') q = q.eq('region', region);
+    if(region && region !== '全台灣' && region !== '全部地區') q = q.in('region', [region, '全台灣']);
     const dom = document.getElementById('domainSelect').value;
     if(dom) q = q.eq('domain_id', dom);
     const c = currentCircle();
@@ -800,7 +800,7 @@ function updatePostGuide(){ const ty = document.getElementById('typeSelect').val
      ③ 執行順序仍照文件順序，故外掛包裝 renderPost 的相對次序不變 -->
 <script defer src="./addon.js?v=20261220_4"></script>
 <script defer src="circles_config.js?v=20261215_2"></script>
-<script defer src="circleboard_v2.js?v=20261220_5"></script>
+<script defer src="circleboard_v2.js?v=20261220_6"></script>
 <script defer src="soul_quiz.js?v=20261211_1"></script>
 <!-- 🎮 零名額本機個人圈層主控台（純 LocalStorage，不佔 Supabase 會員名額、不觸及 OAuth） -->
 <script defer src="local_profile_hub.js?v=20261214_4"></script>
