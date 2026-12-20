@@ -58,6 +58,9 @@
   function homeCircleLabel(code){
     if(!code) return '未設定圈層';
     try{
+      /* 優先讀取 CIRCLES_CONFIG[code]（NIGHT_OWL → 🌙 夜貓生活） */
+      var cfg = window.CIRCLES_CONFIG && window.CIRCLES_CONFIG[code];
+      if(cfg && cfg.name) return (cfg.emoji ? cfg.emoji + ' ' : '') + cfg.name;
       var list = (window.ALL_CIRCLES || []);
       var hit = list.find(function(x){ return x && x.code === code; });
       if(hit) return (hit.icon ? hit.icon + ' ' : '') + (hit.name || code);
@@ -207,7 +210,7 @@
     var th = thumbFor(p);
     var b = badgeFor(p);
     var thumbHtml = th.src
-      ? '<img src="' + esc(th.src) + '" alt="" loading="lazy" class="w-14 h-14 rounded-lg object-cover bg-white/5 shrink-0" />'
+      ? '<img src="' + esc(th.src) + '" alt="" loading="lazy" class="addon-thumb-img w-14 h-14 rounded-lg object-cover bg-white/5 shrink-0" />'
       : '<div class="w-14 h-14 rounded-lg bg-white/5 flex items-center justify-center text-2xl shrink-0">' + esc(domainIcon(p.external_url)) + '</div>';
     el.innerHTML =
       '<div class="flex gap-3 p-3">' + thumbHtml +
@@ -220,6 +223,16 @@
           '<p class="text-xs text-slate-400 line-clamp-1">' + esc(p.content || '') + '</p>' +
         '</div>' +
       '</div>';
+    var thumbImg = el.querySelector('.addon-thumb-img');
+    if(thumbImg){
+      thumbImg.addEventListener('error', function(){
+        var kind = /suno|udio/i.test(String(p.external_url || '')) ? '🎵' : (p.tool_name ? '🛠️' : '🎨');
+        var box = document.createElement('div');
+        box.className = 'addon-thumb-fallback w-14 h-14 rounded-lg bg-gradient-to-br from-purple-500/30 to-indigo-500/20 flex items-center justify-center text-2xl shrink-0';
+        box.textContent = kind;
+        if(thumbImg.parentNode) thumbImg.parentNode.replaceChild(box, thumbImg);
+      });
+    }
     el.title = '點擊預覽';
     el.addEventListener('click', function(){ openInlinePlayer(p); });
     return el;
@@ -251,7 +264,14 @@
         + '.addon-folio-settings{cursor:pointer;border:1px solid rgba(255,255,255,.2);border-radius:999px;padding:9px 14px;'
         + 'font-size:.8rem;font-weight:800;color:#e5e7eb;background:rgba(255,255,255,.06);}'
         + '.addon-folio-settings:hover{background:rgba(255,255,255,.14);}'
-        + '@media (min-width:900px){#addonPortfolioGrid{grid-template-columns:repeat(3,minmax(0,1fr)) !important;}}';
+        + '#addonPortfolioModal{display:none;}'
+        + '#addonPortfolioModal.flex{display:flex;flex-direction:column;}'
+        + '.addon-folio-topbar{width:100%;flex:0 0 auto;}'
+        + '.addon-hero-info{flex:1 1 260px;min-width:0;}'
+        + '.addon-hero-stats{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;}'
+        + '.addon-hero-publish{cursor:pointer;border:0;border-radius:999px;padding:12px 20px;font-size:.9rem;font-weight:900;color:#0b0c10;background:linear-gradient(135deg,#ffffff,#e5e7eb);box-shadow:0 8px 22px rgba(0,0,0,.35);white-space:nowrap;}'
+        + '.addon-hero-publish:hover{filter:brightness(.96);}'
+        + '.addon-hero-publish.hidden{display:none;}';
       document.head.appendChild(s);
     }
     if(!document.getElementById('addonPlayerStyle')){
@@ -275,22 +295,21 @@
           <button id="addonCloseModalBtn" class="addon-folio-back" type="button">← 返回討論牆</button>
           <div class="addon-folio-t">🎨 我的作品集名片<small>AI 藝術、音樂影音與網站作品展覽館</small></div>
           <div class="ml-auto flex items-center gap-2">
-            <button id="addonPublishBtn" class="addon-folio-publish hidden" type="button">✨ 發表新作品</button>
             <button id="addonSettingsToggle" class="addon-folio-settings hidden" type="button">⚙️ 名片設定</button>
           </div>
         </div></div>
         <div class="addon-folio-inner pb-16">
           <div class="addon-folio-hero">
             <div id="addonAuthorAvatarContainer"></div>
-            <div class="min-w-0">
+            <div class="addon-hero-info min-w-0">
               <h3 id="addonAuthorName">創作者藝術展覽館</h3>
               <p id="addonAuthorCircle">生活圈層：載入中</p>
+              <div class="addon-hero-stats">
+                <span class="addon-stat-capsule" id="addonStatWorks">🎨 0 件收錄作品</span>
+                <span class="addon-stat-capsule" id="addonStatTools">🛠️ 0 項工具／互測</span>
+              </div>
             </div>
-            <div class="ml-auto flex flex-wrap items-center gap-2">
-              <span class="addon-stat-capsule" id="addonStatWorks">🎨 0 件收錄作品</span>
-              <span class="addon-stat-capsule" id="addonStatTools">🛠️ 0 項工具／互測</span>
-              <span class="text-xs bg-white/10 text-purple-200 px-3 py-1 rounded-full font-bold">嚴選創作展覽館</span>
-            </div>
+            <button id="addonPublishBtn" class="addon-hero-publish hidden" type="button">✨ 發表新作品</button>
           </div>
           <div id="addonAvatarConfigArea" class="mb-4 hidden"></div>
           <div id="addonInlinePlayer" class="mb-4 hidden"></div>
@@ -299,7 +318,7 @@
               <p class="text-xs text-slate-400 uppercase tracking-wider font-bold">✨ AI 藝術、音樂影音與網站作品展</p>
               <button id="addonRefreshBtn" class="text-xs text-purple-300 hover:text-purple-200 font-bold" type="button">🔄 重新策展</button>
             </div>
-            <div id="addonPortfolioGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 p-3 bg-[#0b0f19] rounded-2xl border border-white/10 min-h-[220px]">
+            <div id="addonPortfolioGrid" class="grid grid-cols-1 gap-3 p-3 bg-[#0b0f19] rounded-2xl border border-white/10">
               <div class="p-6 text-center text-slate-400 col-span-full">⏳ 正在策展中...</div>
             </div>
           </div>
@@ -319,7 +338,7 @@
     ensurePortfolioModal();
     var modal = document.getElementById('addonPortfolioModal');
     modal.classList.remove('hidden');
-    modal.classList.add('flex');
+    modal.classList.add('flex', 'flex-col');
     modal.scrollTop = 0;
     try { document.body.style.overflow = 'hidden'; } catch(e){}
 
@@ -421,12 +440,14 @@
       var rawPosts = await resp.json().catch(function(){ return null; });
       var allPosts = Array.isArray(rawPosts) ? rawPosts : [];
 
-      /* 移除舊邏輯的 taichung/台中過濾；收錄 AI_SHOWCASE / TOOL_TEST / 帶 media 的作品 */
+      /* 精準收錄個人作品：只 AI_SHOWCASE / TOOL_TEST；排除 pinned 與站方指南同步文 */
+      var OFFICIAL_PREFIX = /^\[(BAR_DINING|NIGHT_OWL|PET_|TECH_|SPORT_|FAMILY_|FOOD_|LIFE_)/;
       var posts = allPosts.filter(function(p){
-        var t = String(p.type || p.post_type || '');
-        var isShow = t === 'AI_SHOWCASE' || t === 'TOOL_TEST';
-        var hasMedia = !!p.image_url || !!p.external_url;
-        return isShow || hasMedia;
+        if(p.is_pinned_official === true) return false;
+        var t = String(p.post_type || p.type || '');
+        if(t !== 'AI_SHOWCASE' && t !== 'TOOL_TEST') return false;
+        if(OFFICIAL_PREFIX.test(String(p.title || ''))) return false;
+        return true;
       });
 
       var works = posts.length;
@@ -441,6 +462,8 @@
         return;
       }
 
+      grid.className = 'grid gap-3 p-3 bg-[#0b0f19] rounded-2xl border border-white/10 ' +
+        (posts.length === 1 ? 'grid-cols-1' : posts.length === 2 ? 'grid-cols-1 md:grid-cols-2' : 'grid-cols-1 md:grid-cols-3');
       grid.innerHTML = '';
       posts.forEach(function(p){ grid.appendChild(renderAddonCard(p)); });
     } catch(e){
