@@ -1870,21 +1870,22 @@
   var TIPS = {
     MARKET: {
       title: '🤝 同城純面交市集',
-      need: ['postPrice'],
+      need: ['postPrice', 'postImage'],
       text: '請填「價格（市集專用）」為新台幣正整數（例：150），並在標題寫明面交地點與時段。'
         + '★ 第一階段政策：純面交、銀貨兩訖、零金流——嚴禁賣貨便／先匯款／外部導購連結。'
     },
     AI_SHOWCASE: {
       title: '🤖 AI 創作展示',
-      need: ['postTool', 'postExternal', 'postImage'],
-      text: '請填「工具名稱」（例：Midjourney／Suno／Cursor）與「Suno / GitHub 外部連結」；'
-        + '封面圖選填，留空時貼上 YouTube 網址會自動帶入縮圖；內容欄建議附提示詞（Prompt）。'
+      need: ['postTool', 'postExternal'],
+      text: '請填「工具名稱」與「Suno / GitHub 外部連結」；'
+        + '封面圖選填：點擊「🖼️ + 自訂封面圖」展開，留空可從內文自動抓圖；'
+        + '貼上 YouTube 且留空時自動帶入縮圖。'
     },
     TOOL_TEST: {
       title: '🛠️ 獨立開發與工具互測',
-      need: ['postTool', 'postExternal', 'postImage'],
+      need: ['postTool', 'postExternal'],
       text: '請填「工具/作品名稱」與「Suno / GitHub / 工具網址」（GitHub Pages／Vercel 等可直接互測）；'
-        + '封面圖選填，貼上 YouTube 且留空時自動帶入縮圖。'
+        + '封面圖選填：點擊「🖼️ + 自訂封面圖」展開；留空可從內文自動抓圖。'
     },
     MEETUP: {
       title: '🎉 同城拼單揪團',
@@ -1932,6 +1933,33 @@
         el.classList.toggle('hidden', !on);
         el.classList.remove('cb-dim');
       });
+      var isMedia = (ty === 'AI_SHOWCASE' || ty === 'TOOL_TEST');
+      var img = q('postImage');
+      var toggle = q('cbImageToggle');
+      if (!toggle && img) {
+        toggle = document.createElement('button');
+        toggle.type = 'button';
+        toggle.id = 'cbImageToggle';
+        toggle.className = 'cb-image-toggle';
+        toggle.textContent = '🖼️ + 自訂封面圖';
+        toggle.setAttribute('aria-expanded', 'false');
+        toggle.addEventListener('click', function () {
+          var el = q('postImage');
+          if (!el) return;
+          var hidden = el.classList.toggle('hidden');
+          toggle.textContent = hidden ? '🖼️ + 自訂封面圖' : '🖼️ 收合圖片';
+          toggle.setAttribute('aria-expanded', hidden ? 'false' : 'true');
+        });
+        if (img.parentNode) img.parentNode.insertBefore(toggle, img.nextSibling);
+      }
+      if (toggle && img) {
+        toggle.classList.toggle('hidden', !isMedia);
+        if (isMedia) {
+          var hiddenImg = img.classList.contains('hidden');
+          toggle.textContent = hiddenImg ? '🖼️ + 自訂封面圖' : '🖼️ 收合圖片';
+          toggle.setAttribute('aria-expanded', hiddenImg ? 'false' : 'true');
+        }
+      }
     } catch (e) { /* 保底 */ }
   }
 
@@ -2349,7 +2377,23 @@
       + 'background:linear-gradient(150deg,rgba(6,182,212,.14),rgba(8,14,20,.96));}'
       + '.cb4-tool-top{display:flex;align-items:center;gap:8px;margin-bottom:9px;}'
       + '.cb4-tool-note{margin-top:10px;padding:10px 12px;border-radius:10px;background:rgba(6,182,212,.10);'
-      + 'border:1px dashed rgba(6,182,212,.45);font-size:.78rem;color:#cbd5e1;line-height:1.6;}';
+      + 'border:1px dashed rgba(6,182,212,.45);font-size:.78rem;color:#cbd5e1;line-height:1.6;}'
+      + '.cb-media-preview{margin:10px 0 4px;}'
+      + '.cb-media{border-radius:13px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.05);overflow:hidden;}'
+      + '.cb-media-suno{border-color:rgba(168,85,247,.42);background:linear-gradient(140deg,rgba(168,85,247,.14),rgba(15,23,42,.96));}'
+      + '.cb-media-suno-dark{border-color:rgba(236,72,153,.45);background:linear-gradient(140deg,rgba(236,72,153,.16),rgba(9,9,18,.98));}'
+      + '.cb-media-github{border-color:rgba(148,163,184,.38);background:linear-gradient(140deg,rgba(51,65,85,.22),rgba(15,23,42,.96));}'
+      + '.cb-media-tool{border-color:rgba(6,182,212,.45);background:linear-gradient(140deg,rgba(6,182,212,.16),rgba(8,14,20,.97));}'
+      + '.cb-media-row{display:flex;align-items:center;gap:10px;padding:10px 12px;}'
+      + '.cb-media-ico{width:38px;height:38px;border-radius:10px;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.10);font-size:18px;flex:0 0 38px;}'
+      + '.cb-media-body{flex:1;min-width:0;}'
+      + '.cb-media-body b{display:block;font-size:.88rem;color:#e5e7eb;line-height:1.45;}'
+      + '.cb-media-body small{display:block;font-size:.72rem;color:#94a3b8;margin:2px 0 6px;}'
+      + '.cb-media-btn{display:inline-flex;align-items:center;gap:4px;border-radius:999px;padding:6px 11px;font-size:.74rem;font-weight:800;color:#e5e7eb;background:rgba(255,255,255,.11);border:1px solid rgba(255,255,255,.16);text-decoration:none;cursor:pointer;}'
+      + '.cb-media-btn:hover{background:rgba(255,255,255,.18);color:#fff;}'
+      + '.cb-media-img-wrap{width:72px;height:72px;border-radius:10px;overflow:hidden;flex:0 0 72px;background:linear-gradient(140deg,rgba(6,182,212,.28),rgba(15,23,42,.96));display:flex;align-items:center;justify-content:center;font-size:24px;}'
+      + '.cb-media-img-wrap img{width:100%;height:100%;object-fit:cover;display:block;}'
+      + '.cb-media-fallback{width:100%;height:100%;display:flex;align-items:center;justify-content:center;color:#cbd5e1;font-size:22px;}';
     var s = document.createElement('style');
     s.id = 'cb4Style';
     s.textContent = css;
@@ -2535,6 +2579,126 @@
     paintComposePills();
   }
 
+  function showPasteNotice() {
+    var box = q('postPasteWarn');
+    if (!box) return;
+    box.classList.remove('hidden');
+    clearTimeout(showPasteNotice._t);
+    showPasteNotice._t = setTimeout(function () { box.classList.add('hidden'); }, 9000);
+  }
+
+  function bindContentPasteGuard() {
+    var ta = q('postContent');
+    if (!ta || ta.__cbPasteBound) return;
+    ta.__cbPasteBound = true;
+    ta.addEventListener('paste', function (ev) {
+      var cb = ev.clipboardData;
+      var files = cb && cb.files;
+      if (!files || !files.length) return;
+      for (var i = 0; i < files.length; i++) {
+        if (files[i].type && files[i].type.indexOf('image/') === 0) {
+          ev.preventDefault();
+          showPasteNotice();
+          break;
+        }
+      }
+    });
+  }
+
+  /* ---- 富媒體預覽：Suno / GitHub / 線上工具 ---- */
+  function cbExtractFirstUrl(text) {
+    var s = String(text || '');
+    var m = s.match(/https?:\/\/(?:[^\/\s"'<>()[\]]*\/)?(?:suno\.com|udio\.com|youtube\.com|youtu\.be|github\.com|vercel\.app|netlify\.app|pages\.dev)\/[^\s"'<>()[\]]+/i);
+    return m ? m[0].replace(/[),.;:!?]+$/, '') : '';
+  }
+
+  window.cbImgFallback = function (img) {
+    if (!img) return;
+    var wrap = img.parentElement;
+    if (!wrap) return;
+    img.style.display = 'none';
+    var f = document.createElement('div');
+    f.className = 'cb-media-fallback';
+    f.textContent = '🛠️';
+    wrap.appendChild(f);
+  };
+
+  function cbMediaPreview(p, raw) {
+    var url = (p && p.external_url) ? String(p.external_url) : cbExtractFirstUrl(p && p.content ? p.content : '');
+    if (!url) return '';
+    if (/youtube-nocookie\.com\/embed|youtube\.com\/embed/.test(raw || '')) return '';
+    if (/youtube(?:-nocookie)?\.com|youtu\.be/i.test(url)) return '';
+    var u;
+    try { u = new URL(url, location.href); } catch (e) { return ''; }
+    var host = u.hostname.toLowerCase().replace(/^www\./, '');
+    var href = u.href;
+
+    if (host === 'suno.com') {
+      if (/^\/song\/[^/]+/.test(u.pathname)) {
+        var song = u.pathname.split('/')[2] || '';
+        return '<div class="cb-media cb-media-suno"><div class="cb-media-row"><div class="cb-media-ico">🎵</div>'
+          + '<div class="cb-media-body"><b>Suno 原創音樂</b><small>song/' + e4(song) + '</small>'
+          + '<a class="cb-media-btn" href="' + e4(href) + '" target="_blank" rel="noopener">▶ 點擊試聽</a></div></div></div>';
+      }
+      if (/^\/s\/[^/]+/.test(u.pathname)) {
+        var short = u.pathname.split('/')[2] || '';
+        return '<div class="cb-media cb-media-suno-dark"><div class="cb-media-row"><div class="cb-media-ico">🎵</div>'
+          + '<div class="cb-media-body"><b>🎵 Suno 原創音樂試聽卡</b><small>s/' + e4(short) + '</small>'
+          + '<a class="cb-media-btn" href="' + e4(href) + '" target="_blank" rel="noopener">🎵 點擊前往試聽 ↗</a></div></div></div>';
+      }
+    }
+
+    var gm = url.match(/github\.com\/([^/]+)\/([^/?#]+)/i);
+    if (gm) {
+      var user = gm[1], repo = gm[2];
+      var og = 'https://opengraph.githubassets.com/1/' + encodeURIComponent(user) + '/' + encodeURIComponent(repo);
+      return '<div class="cb-media cb-media-github"><div class="cb-media-row">'
+        + '<div class="cb-media-img-wrap"><img src="' + e4(og) + '" alt="' + e4(user + '/' + repo) + '" loading="lazy" onerror="window.cbImgFallback(this)"></div>'
+        + '<div class="cb-media-body"><b>🛠️ ' + e4(user + '/' + repo) + '</b><small>GitHub 專案／互測</small>'
+        + '<a class="cb-media-btn" href="' + e4(href) + '" target="_blank" rel="noopener">🛠️ 查看 GitHub 專案 / 互測 ↗</a></div></div></div>';
+    }
+
+    if (/(^|\.)(github\.io|vercel\.app|netlify\.app|pages\.dev)$/.test(host)) {
+      return '<div class="cb-media cb-media-tool"><div class="cb-media-row"><div class="cb-media-ico">🚀</div>'
+        + '<div class="cb-media-body"><b>獨立開發工具</b><small>' + e4(host) + '</small>'
+        + '<a class="cb-media-btn" href="' + e4(href) + '" target="_blank" rel="noopener">🚀 獨立開發工具線上試用卡（點擊開啟實測 ↗）</a></div></div></div>';
+    }
+    return '';
+  }
+
+  function wrapRichPreview() {
+    if (typeof window.renderPost !== 'function' || window.renderPost.__cbRich) return false;
+    var _rp = window.renderPost;
+    var w = function (p) {
+      try {
+        var raw = _rp.apply(this, arguments);
+        if (!raw || typeof raw !== 'string') return raw;
+        if (raw.indexOf('cb-media-preview') !== -1) return raw;
+        var prev = cbMediaPreview(p, raw);
+        if (!prev) return raw;
+        var block = '<div class="cb-media-preview" data-cb-media-preview="1">' + prev + '</div>';
+        var anchor = '<h3 class="font-bold text-lg text-slate-800 mb-1">';
+        var i = raw.indexOf(anchor);
+        if (i >= 0) return raw.slice(0, i) + block + raw.slice(i);
+        var chip = '<div class="flex flex-wrap items-center gap-2 mb-2">';
+        var ci = raw.indexOf(chip);
+        if (ci >= 0) {
+          var close = raw.indexOf('</div>', ci);
+          if (close >= 0) {
+            var at = close + 6;
+            return raw.slice(0, at) + block + raw.slice(at);
+          }
+        }
+        var open = raw.indexOf('>', raw.indexOf('<div class="card'));
+        if (open >= 0) { var o = open + 1; return raw.slice(0, o) + block + raw.slice(o); }
+        return raw;
+      } catch (e) { return _rp.apply(this, arguments); }
+    };
+    w.__cbRich = true;
+    window.renderPost = w;
+    return true;
+  }
+
   /* ---------------- 啟動（持續維持，避免被 inline 版覆蓋） ---------------- */
   function install() {
     injectStyles();
@@ -2544,7 +2708,9 @@
     wrapRenderPost();
     inject4CSS();
     ensureComposeUi();
+    bindContentPasteGuard();
     wrapRenderPost4();
+    wrapRichPreview();
     wrapLoadPosts();
   }
 
