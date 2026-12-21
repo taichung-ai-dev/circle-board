@@ -209,6 +209,11 @@
             <input id="postTool" class="border rounded-lg px-3 py-2" placeholder="工具名稱">
         </div>
         <div id="postWarn" class="warn hidden"></div>
+        <div id="cbIdentityWrap" class="flex flex-wrap items-center gap-2 mb-2">
+          <button type="button" id="cbIdentityModeBtn" class="btn btn-ghost cb-identity-pill"
+            style="font-size:.75rem;padding:6px 12px;border-radius:999px;"
+            aria-pressed="false">🎭 以網站代號發文：—</button>
+        </div>
         <button class="btn btn-primary mt-2" onclick="submitPost()">發布</button>
     </div>
 
@@ -375,6 +380,7 @@ async function initAuth(){
         document.getElementById('userArea').classList.remove('hidden');
         document.getElementById('composeBox').classList.remove('hidden');
         document.getElementById('userBadge').textContent = (session.user.user_metadata && session.user.user_metadata.full_name) ? session.user.user_metadata.full_name.slice(0,8) : 'Lv.1 圈友';
+        if (typeof cbRenderIdentityToggle === 'function') cbRenderIdentityToggle();
         setupDmListener();
     }
 }
@@ -400,6 +406,89 @@ function cbYouTubeId(u) {
   m = s.match(/^([A-Za-z0-9_-]{11})$/);
   return m ? m[1] : '';
 }
+
+    function cbHash32(s) {
+      var h = 2166136261 >>> 0;
+      for (var i = 0; i < s.length; i++) {
+        h ^= s.charCodeAt(i);
+        h = Math.imul(h, 16777619) >>> 0;
+      }
+      return h >>> 0;
+    }
+
+    function cbStableWebsiteCode(userId) {
+      var A = ['晨光', '巷弄', '霓虹', '草悟', '夜巡', '晴日', '微風', '星野', '小滿', '沐夏'];
+      var B = ['探險家', '旅人', '走讀者', '觀察家', '探路者', '夜行客'];
+      var h = cbHash32(String(userId));
+      var a = A[h % A.length];
+      var b = B[Math.floor(h / A.length) % B.length];
+      var n = 100 + (h % 900);
+      return a + b + ' #' + n;
+    }
+
+    function cbReadHub() {
+      try {
+        var d = JSON.parse(localStorage.getItem('cb_hub_v1') || 'null');
+        return (d && typeof d === 'object') ? d : {};
+      } catch (e) { return {}; }
+    }
+
+    function cbWriteHub(d) {
+      try { localStorage.setItem('cb_hub_v1', JSON.stringify(d)); } catch (e) {}
+    }
+
+    function cbWebsiteNick() {
+      if (!currentUser) return '';
+      var hub = cbReadHub();
+      var nick = hub.nick ? String(hub.nick).trim() : '';
+      if (nick) return nick;
+      var code = cbStableWebsiteCode(currentUser.id);
+      hub.nick = code;
+      cbWriteHub(hub);
+      return code;
+    }
+
+    function cbGoogleName() {
+      if (!currentUser) return '';
+      var full = currentUser.user_metadata && currentUser.user_metadata.full_name;
+      return (full && String(full).trim()) || String(currentUser.email || '').split('@')[0] || 'Google 用戶';
+    }
+
+    function cbRenderIdentityToggle() {
+      var btn = document.getElementById('cbIdentityModeBtn');
+      if (!btn) return;
+      if (!currentUser) {
+        btn.textContent = '🎭 以網站代號發文：—';
+        btn.setAttribute('aria-pressed', 'false');
+        btn.title = '請先 Google 登入';
+        return;
+      }
+      var isGoogle = window.cbIdentityMode === 'google';
+      var name = isGoogle ? cbGoogleName() : cbWebsiteNick();
+      btn.textContent = (isGoogle ? '👤 以 Google 公開名稱發文：' : '🎭 以網站代號發文：') + name;
+      btn.setAttribute('aria-pressed', isGoogle ? 'true' : 'false');
+      btn.title = isGoogle
+        ? '目前以 Google 公開名稱發文；點擊切換為網站代號'
+        : '目前以網站代號發文；點擊切換為 Google 公開名稱';
+    }
+
+    function cbInitIdentityToggle() {
+      if (window.__cbIdentityInit) return;
+      window.__cbIdentityInit = true;
+      window.cbIdentityMode = 'code';
+      var btn = document.getElementById('cbIdentityModeBtn');
+      if (!btn) return;
+      btn.addEventListener('click', function () {
+        window.cbIdentityMode = window.cbIdentityMode === 'code' ? 'google' : 'code';
+        cbRenderIdentityToggle();
+      });
+      cbRenderIdentityToggle();
+      window.addEventListener('focus', cbRenderIdentityToggle);
+      document.addEventListener('visibilitychange', function () {
+        if (!document.hidden) cbRenderIdentityToggle();
+      });
+      setInterval(cbRenderIdentityToggle, 5000);
+    }
 
 async function submitPost(){
     if(!currentUser) return alert('請先 Google 登入（Lv.1+）才能發文');
@@ -427,7 +516,9 @@ async function submitPost(){
     document.getElementById('postExternal').value = externalUrl;
     const payload = {
         author_id: currentUser.id,
-        author_name: (currentUser.user_metadata && currentUser.user_metadata.full_name) || currentUser.email.split('@')[0],
+        author_name: (window.cbIdentityMode === 'google')
+          ? ((currentUser.user_metadata && currentUser.user_metadata.full_name) || currentUser.email.split('@')[0])
+          : cbWebsiteNick(),
         country_code: countryCode,
         lang_code: lang,
         region: document.getElementById('regionSelect').value,
@@ -772,6 +863,7 @@ function init(){
         try { if (typeof updatePostGuide === 'function') updatePostGuide(); } catch(e) {}
     }
     updateSummary();
+    cbInitIdentityToggle();
     initAuth(); loadPosts(); loadAds();
 }
 init();
@@ -800,8 +892,8 @@ function updatePostGuide(){ const ty = document.getElementById('typeSelect').val
      ③ 執行順序仍照文件順序，故外掛包裝 renderPost 的相對次序不變 -->
 <script defer src="./addon.js?v=20261220_4"></script>
 <script defer src="circles_config.js?v=20261215_2"></script>
-<script defer src="circleboard_v2.js?v=20261220_7"></script>
-<script defer src="./imgbb_uploader.js?v=20261221_1"></script>
+<script defer src="circleboard_v2.js?v=20261221_2"></script>
+<script defer src="./imgbb_uploader.js?v=20261221_2"></script>
 <script defer src="soul_quiz.js?v=20261211_1"></script>
 <!-- 🎮 零名額本機個人圈層主控台（純 LocalStorage，不佔 Supabase 會員名額、不觸及 OAuth） -->
 <script defer src="local_profile_hub.js?v=20261214_4"></script>

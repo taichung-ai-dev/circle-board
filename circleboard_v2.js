@@ -2708,6 +2708,25 @@
   }
 
   /* ---------------- 啟動（持續維持，避免被 inline 版覆蓋） ---------------- */
+  function ensurePermitHints() {
+    var ext = q('postExternal');
+    if (!ext) return;
+    var hint = q('postExternalPermitHint');
+    if (!hint) {
+      hint = document.createElement('div');
+      hint.id = 'postExternalPermitHint';
+      hint.style.fontSize = '.7rem';
+      hint.style.color = '#6b7280';
+      hint.style.lineHeight = '1.5';
+      hint.style.margin = '2px 0 8px';
+      hint.textContent = '💡 僅支援設為「公開」的 IG / FB 貼文、YouTube / Suno 網址，或上方直接選圖／Ctrl+V 貼圖自動轉永久直連。';
+      var row = ext.parentNode;
+      if (row && row.parentNode) row.parentNode.insertBefore(hint, row.nextSibling);
+      else return;
+    }
+    hint.style.display = ext.classList.contains('hidden') ? 'none' : '';
+  }
+
   function install() {
     injectStyles();
     wrapLoadComments();
@@ -2716,6 +2735,7 @@
     wrapRenderPost();
     inject4CSS();
     ensureComposeUi();
+    ensurePermitHints();
     bindContentPasteGuard();
     wrapRenderPost4();
     wrapRichPreview();

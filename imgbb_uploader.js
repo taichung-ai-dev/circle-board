@@ -266,7 +266,7 @@ function cbImgHandleFile(file, source) {
         return cbImgUploadToImgbb(compressed.base64).then(function (url) {
           cbImgSetImageUrl(url, compressed);
           finish(true, '✅ 圖片已壓縮（' + compressed.width + '×' + compressed.height +
-            '，約 ' + cbImgFormatKB(compressed.size) + ' KB）並自動產生公開網址：' + url, 'ok');
+            '，約 ' + cbImgFormatKB(compressed.size) + '）並自動產生公開網址：' + url, 'ok');
         }, function () {
           cbImgWriteQuota(user.id, used);
           finish(false, '圖片上傳失敗，請改貼外部圖片網址。', 'error');
@@ -340,10 +340,20 @@ function cbImgEnsureUI() {
   status.style.marginTop = '4px';
   status.style.display = 'none';
 
+  var permit = document.createElement('div');
+  permit.id = 'cbImgUploadPermitHint';
+  permit.className = 'cb-img-upload-permit';
+  permit.textContent = '💡 僅支援設為「公開」的 IG / FB 貼文、YouTube / Suno 網址，或上方直接選圖／Ctrl+V 貼圖自動轉永久直連。';
+  permit.style.fontSize = '.7rem';
+  permit.style.color = '#6b7280';
+  permit.style.lineHeight = '1.5';
+  permit.style.marginTop = '2px';
+
   var anchor = cbImgQ('cbImageToggle') || img;
   if (anchor && anchor.parentNode) anchor.parentNode.insertBefore(btn, anchor.nextSibling);
   if (btn.parentNode) btn.parentNode.insertBefore(status, btn.nextSibling);
-  if (status.parentNode) status.parentNode.insertBefore(input, status.nextSibling);
+  if (status.parentNode) status.parentNode.insertBefore(permit, status.nextSibling);
+  if (permit.parentNode) permit.parentNode.insertBefore(input, permit.nextSibling);
 
   cbImgUI = { btn: btn, input: input, status: status };
   cbImgSyncUI();
