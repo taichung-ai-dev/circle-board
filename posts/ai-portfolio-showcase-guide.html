@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>AI 創作提示詞與作品怎麼整理不亂？免費線上「AI 作品集名片」與 Suno／Midjourney 展示實測指南</title>
+<meta content="Suno 歌曲、YouTube AI 短片、Midjourney 畫作散落各處？本攻略用上線免費功能拆解 4 步驟：AI_SHOWCASE 發文、網址自動縮圖／Ctrl+V 圖片壓縮、我的作品集名片 3 欄展覽與四合一播放、複製創作者連結；含誠實邊界。" name="description"/>
+<link href="https://taichung-ai-dev.github.io/circle-board/posts/ai-portfolio-showcase-guide.html" rel="canonical"/>
+<meta content="article" property="og:type"/>
+<meta content="AI 創作提示詞與作品怎麼整理不亂？免費線上「AI 作品集名片」與 Suno／Midjourney 展示實測指南" property="og:title"/>
+<meta content="Suno 歌曲、YouTube AI 短片、Midjourney 畫作散落各處？用 AI_SHOWCASE、Ctrl+V 壓縮、我的作品集名片與四合一播放，整理不亂。" property="og:description"/>
+<meta content="https://taichung-ai-dev.github.io/circle-board/posts/ai-portfolio-showcase-guide.html" property="og:url"/>
+<meta content="summary_large_image" name="twitter:card"/>
+<meta content="gcm_interactive" name="gcm_interactive"/>
+<link href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230f172a'/%3E%3Ccircle cx='32' cy='32' r='18' fill='none' stroke='%233b82f6' stroke-width='5'/%3E%3Ccircle cx='32' cy='32' r='8' fill='%23a855f7'/%3E%3C/svg%3E" rel="icon" type="image/svg+xml"/>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Article",
+  "headline": "AI 創作提示詞與作品怎麼整理不亂？免費線上「AI 作品集名片」與 Suno／Midjourney 展示實測指南",
+  "description": "Suno 歌曲、YouTube AI 短片、Midjourney 畫作散落各處？本攻略用上線免費功能拆解 4 步驟：AI_SHOWCASE 發文與網站代號/公開名稱、YouTube 自動縮圖或 Ctrl+V 圖片壓縮、我的作品集名片 3 欄展覽與四合一播放、複製創作者連結；含誠實邊界。",
+  "inLanguage": "zh-TW",
+  "datePublished": "2026-12-21",
+  "dateModified": "2026-12-21",
+  "author": {
+    "@type": "Organization",
+    "name": "Circle Board 圈圈板"
+  },
+  "publisher": {
+    "@type": "Organization",
+    "name": "Circle Board 圈圈板"
+  },
+  "mainEntityOfPage": {
+    "@type": "WebPage",
+    "@id": "https://taichung-ai-dev.github.io/circle-board/posts/ai-portfolio-showcase-guide.html"
+  },
+  "url": "https://taichung-ai-dev.github.io/circle-board/posts/ai-portfolio-showcase-guide.html",
+  "articleSection": "🤖 AI 創作展示（TECH_AI）",
+  "keywords": "AI 作品集名片,AI_SHOWCASE,TECH_AI,AI 創作,Suno,Midjourney,YouTube,Ctrl+V,作品集,提示詞,分享"
+}
+</script>
+<style>
+:root{--bg:#050608;--card:rgba(30,32,42,.94);--line:rgba(255,255,255,.10);--text:#e5e7eb;--muted:#9ca3af;--blue:#3b82f6;--purple:#a855f7;--pink:#ec4899;}
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;}
+body{background:radial-gradient(1200px 600px at 50% -10%,#1b2030 0%,#0b0c10 55%,#050608 100%) fixed;color:var(--text);font-family:'PingFang TC','Microsoft JhengHei','Malgun Gothic',sans-serif;line-height:1.75;}
+.wrap{max-width:980px;margin:0 auto;padding:32px 22px 90px;}
+.nav{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:20px;}
+.nav a{color:var(--muted);text-decoration:none;font-size:.85rem;}
+.brand{display:flex;align-items:center;gap:8px;font-weight:800;color:#93c5fd;}
+.hero{border-radius:18px;padding:26px 22px;color:#fff;background:linear-gradient(135deg,#1d4ed8,#a855f7 75%);box-shadow:0 16px 40px rgba(168,85,247,.28);margin-bottom:22px;}
+.hero h1{margin:0 0 8px;font-size:1.55rem;line-height:1.35;}
+.hero p{margin:0;font-size:.92rem;opacity:.96;}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px 18px;margin-bottom:16px;box-shadow:0 12px 32px rgba(0,0,0,.45);}
+h2{font-size:1.15rem;margin:0 0 10px;color:#f8fafc;}
+p,li{font-size:16px;line-height:1.9;color:#d1d5db;}
+ul{padding-left:20px;margin:8px 0;}
+code{background:rgba(59,130,246,.14);color:#bfdbfe;padding:1px 5px;border-radius:5px;font-size:.92em;}
+.tip{border-left:3px solid var(--blue);background:rgba(59,130,246,.10);border-radius:8px;padding:10px 14px;font-size:.88rem;color:#dbeafe;margin:12px 0;}
+.tip.warn{border-left-color:#f97316;background:rgba(249,115,22,.10);color:#fde7d7;}
+.tbl-wrap{overflow-x:auto;margin:10px 0;border-radius:12px;}
+table.food{border-collapse:collapse;width:100%;min-width:920px;font-size:.82rem;}
+table.food th,table.food td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top;color:#d1d5db;}
+table.food th{background:rgba(59,130,246,.14);color:#bfdbfe;white-space:nowrap;}
+table.food td a{color:#7dd3fc;word-break:break-all;}
+table.food tr:nth-child(even) td{background:rgba(255,255,255,.02);}
+.shop-card{border:1px solid rgba(255,255,255,.10);background:rgba(15,23,42,.62);border-radius:12px;padding:14px;margin:12px 0;}
+.shop-card h3{margin:0 0 6px;font-size:1rem;color:#f8fafc;}
+.meta{font-size:.82rem;color:#9ca3af;margin:0 0 6px;}
+.dish{font-size:.92rem;color:#d1d5db;margin:0 0 6px;}
+.whisper{font-size:.9rem;color:#c4b5fd;margin:0;}
+.cta{display:block;text-align:center;text-decoration:none;background:linear-gradient(135deg,#3b82f6,#a855f7);color:#fff;font-weight:800;padding:16px;border-radius:999px;font-size:1rem;box-shadow:0 12px 30px rgba(168,85,247,.32);margin:22px 0 8px;}
+.cta-sub{text-align:center;font-size:.78rem;color:var(--muted);}
+.soft{margin:12px 0 0;text-align:center;font-size:.8rem;color:var(--muted);line-height:1.75;}
+.soft a{color:#bfdbfe;text-decoration:underline;text-underline-offset:3px;text-decoration-color:rgba(148,163,184,.55);text-decoration-thickness:1px;font-weight:500;}
+.soft a:hover{color:#e5e7eb;}
+.foot{margin-top:26px;text-align:center;font-size:.78rem;color:var(--muted);}
+.foot a{color:#93c5fd;text-decoration:none;}
+.foot a.soft-link{color:var(--muted);font-weight:400;}
+.cb-pocket-btn{display:inline-flex;align-items:center;gap:8px;border:1px solid rgba(59,130,246,.55);background:rgba(59,130,246,.14);color:#dbeafe;border-radius:999px;padding:9px 14px;font-size:.86rem;font-weight:800;cursor:pointer;margin:0 0 12px;}
+.cb-pocket-btn:hover{background:rgba(59,130,246,.24);}
+.cb-mesh-section{margin:32px 0 24px;padding:20px;background:linear-gradient(135deg,rgba(59,130,246,.10),rgba(168,85,247,.08));border:1px solid rgba(59,130,246,.22);border-radius:16px;}
+.cb-mesh-heading{margin:0 0 16px;font-size:1.05rem;font-weight:800;color:#dbeafe;display:flex;align-items:center;gap:8px;}
+.cb-mesh-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;margin-bottom:16px;}
+.cb-mesh-card{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;background:rgba(30,32,42,.9);border:1px solid rgba(255,255,255,.08);border-radius:12px;text-decoration:none;color:#e5e7eb;transition:transform .15s,border-color .15s,box-shadow .15s;}
+.cb-mesh-card:hover{transform:translateY(-2px);border-color:rgba(59,130,246,.5);box-shadow:0 8px 24px rgba(59,130,246,.15);}
+.cb-mesh-title{font-size:.88rem;font-weight:600;line-height:1.5;}
+.cb-mesh-arrow{color:#60a5fa;font-weight:800;flex-shrink:0;}
+.cb-mesh-index-btn{display:inline-flex;align-items:center;gap:8px;padding:10px 18px;background:linear-gradient(135deg,#3b82f6,#a855f7);color:#fff;font-weight:800;border-radius:999px;text-decoration:none;font-size:.88rem;box-shadow:0 6px 20px rgba(168,85,247,.3);transition:transform .12s;}
+.cb-mesh-index-btn:active{transform:scale(.96);}
+@media (min-width:1024px){table.food{min-width:0 !important;font-size:.88rem;}.tbl-wrap{overflow-x:visible;}}
+@media (max-width:640px){.wrap{padding:22px 14px 70px;}.hero{padding:20px 16px;}.hero h1{font-size:1.3rem;}.card{padding:16px 14px;}}
+</style>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Circle Board 圈圈板",
+      "item": "https://taichung-ai-dev.github.io/circle-board/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "AI 創作",
+      "item": "https://taichung-ai-dev.github.io/circle-board/?c=TECH_AI"
+    },
+    {
+      "@type": "ListItem",
+      "position": 3,
+      "name": "AI 創作提示詞與作品怎麼整理不亂？免費線上「AI 作品集名片」與 Suno／Midjourney 展示實測指南",
+      "item": "https://taichung-ai-dev.github.io/circle-board/posts/ai-portfolio-showcase-guide.html"
+    }
+  ]
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "ItemList",
+  "name": "AI 作品集整理 4 步驟",
+  "description": "以 Circle Board 免費功能整理 Suno／YouTube／Midjourney 作品、建立作品集名片並分享。",
+  "numberOfItems": 4,
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "item": {
+        "@type": "WebPage",
+        "name": "切換 AI_SHOWCASE 與發文身分",
+        "url": "https://taichung-ai-dev.github.io/circle-board/posts/ai-portfolio-showcase-guide.html#step-1"
+      }
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "item": {
+        "@type": "WebPage",
+        "name": "Suno／YouTube 網址、Ctrl+V 圖片壓縮與永久直連",
+        "url": "https://taichung-ai-dev.github.io/circle-board/posts/ai-portfolio-showcase-guide.html#step-2"
+      }
+    },
+    {
+      "@type": "ListItem",
+      "position": 3,
+      "item": {
+        "@type": "WebPage",
+        "name": "開啟我的作品集名片與四合一播放",
+        "url": "https://taichung-ai-dev.github.io/circle-board/posts/ai-portfolio-showcase-guide.html#step-3"
+      }
+    },
+    {
+      "@type": "ListItem",
+      "position": 4,
+      "item": {
+        "@type": "WebPage",
+        "name": "複製創作者連結並去 CircleMatch 同圈",
+        "url": "https://taichung-ai-dev.github.io/circle-board/posts/ai-portfolio-showcase-guide.html#step-4"
+      }
+    }
+  ]
+}
+</script>
+</head>
+<body>
+<div class="wrap">
+  <section class="cb-mesh-section" id="cb-city-mesh">
+    <h2 class="cb-mesh-heading">📍 同圈延伸閱讀（AI 創作與工具作品）</h2>
+    <div class="cb-mesh-grid">
+      <a class="cb-mesh-card" href="posts/taichung-ctsp-tech-guide.html"><span class="cb-mesh-title">🦉 台中自由工作與技術作品指南</span><span class="cb-mesh-arrow">→</span></a>
+      <a class="cb-mesh-card" href="posts/taichung-indie-music-guide.html"><span class="cb-mesh-title">🎸 台中聽團音樂與同城揪團指南</span><span class="cb-mesh-arrow">→</span></a>
+      <a class="cb-mesh-card" href="posts/taichung-boardgame-private-cinema-guide.html"><span class="cb-mesh-title">🎲 台中桌遊與私廳電影指南</span><span class="cb-mesh-arrow">→</span></a>
+    </div>
+    <a class="cb-mesh-index-btn" href="https://taichung-ai-dev.github.io/circle-board/?c=TECH_AI">查看 AI 創作圈所有指南 →</a>
+  </section>
+
+  <div class="nav">
+    <span class="brand">🤖 Circle Board</span>
+    <a href="https://taichung-ai-dev.github.io/circle-board/">← 回圈圈板</a>
+  </div>
+
+  <div class="hero">
+    <h1>AI 創作提示詞與作品怎麼整理不亂？免費線上「AI 作品集名片」與 Suno／Midjourney 展示實測指南</h1>
+    <p>Suno 歌曲、YouTube AI 短片、Midjourney 畫作散落各處？本文用上線免費功能，把提示詞、作品連結與封面整理成一張可分享的作品集名片；不收錄店家、營業時段或公休，所以不會因店家公休讓你白跑。</p>
+  </div>
+
+  <!-- ⭐ 本機口袋收藏（local_profile_hub.js 接管：零登入、零 Supabase 名額） -->
+  <button class="cb-pocket-btn" data-cb-cname="AI 創作展示" data-cb-color="#3b82f6" data-cb-pocket="ai-portfolio-showcase-guide" data-cb-title="AI 創作提示詞與作品怎麼整理不亂？免費線上「AI 作品集名片」與 Suno／Midjourney 展示實測指南" type="button">⭐ 收藏進我的口袋主控台</button>
+
+  <div class="tip"><strong>⚠️ 誠實邊界（先看這裡）：</strong>本工具是<strong>純前端免費公益社群展示牆</strong>，不是付費佈告欄或商業平台。外部影音播放與圖床轉存均依賴第三方公開平台規則；Suno／YouTube／Midjourney 的版權、登入、付費或內嵌政策可能改變。建議創作者自行備份原始提示詞與創作檔案。<strong>請依官方最新公告為準</strong>，遇到功能改變以線上版為準。</div>
+
+  <div class="card">
+    <h2>你是不是也這樣？</h2>
+    <p>Suno 歌曲只有一個分享連結，YouTube AI 短片放在訂阅／貼文，Midjourney 畫作又堆在桌面與雲端硬碟——同一個 creator 的作品散在五六個地方，手機打開只想找一個完整展示，卻要一個一個翻。</p>
+    <p>更麻煩的是：貼 YouTube 會自動帶縮圖，但 Suno 頁面常見跨域或登入狀態，不能假設它也能自動內嵌；圖片原檔幾 MB，直接塞發文會卡頓。你缺的不是更多工具，而是一張「作品集名片」：統一展示、可試聽／觀看、可複製連結。</p>
+  </div>
+
+  <div class="card">
+    <h2>首屏功能速查表：先知道能做什麼、邊界在哪裡</h2>
+    <p>以下為 2026-12-21 線上版功能對照；第三方行為可能改變，以官方最新公告為準。</p>
+    <div class="tbl-wrap">
+      <table class="food">
+        <thead><tr><th>功能</th><th>怎麼做</th><th>實際行為／邊界</th><th>官方或站點</th></tr></thead>
+        <tbody>
+          <tr>
+            <td>🎵 Suno 歌曲</td>
+            <td>把 Suno 分享／歌曲網址貼到「Suno / GitHub 外部連結」</td>
+            <td>可展示與分享；Suno 目前<strong>不會自動解析縮圖</strong>，站內用迷你試聽＋「開新分頁試聽」＋「複製連結」，不假設可內嵌。</td>
+            <td><a href="https://suno.com/" target="_blank" rel="noopener">Suno 官方首頁</a></td>
+          </tr>
+          <tr>
+            <td>🎬 YouTube AI 短片</td>
+            <td>貼 YouTube／Shorts 網址到外部連結，封面圖可留空</td>
+            <td>留空時自動帶 <code>i.ytimg.com/vi/{id}/hqdefault.jpg</code> 縮圖；站內用 <code>youtube-nocookie.com</code> 嵌入試看。</td>
+            <td><a href="https://www.youtube.com/" target="_blank" rel="noopener">YouTube 官方首頁</a></td>
+          </tr>
+          <tr>
+            <td>🎨 Midjourney 畫作</td>
+            <td>填圖片網址，或在內文按 <code>Ctrl+V</code> 貼上本機圖片</td>
+            <td>前端 <code>&lt;canvas&gt;</code> 等比例縮至最大 1200px，輸出 WebP q0.82（不支援時 JPEG），再傳 ImgBB 產生永久直連；未登入不觸發上傳。</td>
+            <td><span>Midjourney 官方網站（本機 requests 收 403，故不附外部鏈接；以官方公告/付費頁為準）</span></td>
+          </tr>
+          <tr>
+            <td>🎨 我的作品集名片</td>
+            <td>登入後點右上角「🎨 我的作品集名片」</td>
+            <td>自動收錄 AI_SHOWCASE／TOOL_TEST／Suno 連結作品；1、2、3+ 件分別顯 1、2、3 欄；四合一播放器試聽／觀看／工具互測／圖片預覽。</td>
+            <td><a href="https://taichung-ai-dev.github.io/circle-board/" target="_blank" rel="noopener">Circle Board 首頁</a></td>
+          </tr>
+          <tr>
+            <td>🔗 複製創作者連結</td>
+            <td>在名片底部按「複製我的創作者展覽館網址分享」</td>
+            <td>複製含 <code>?creator=&lt;uid&gt;</code> 的專屬連結；可分享給 CircleMatch 同圈或其他創作者。</td>
+            <td><a href="https://taichung-ai-dev.github.io/taichung-dating-mvp/?c=TECH_AI" target="_blank" rel="noopener">CircleMatch 同圈</a></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>先對齊名詞：AI_SHOWCASE 不是圈層，TECH_AI 才是</h2>
+    <p><b>AI_SHOWCASE</b> 是發文型別（<code>post_type</code>），UI 文字為「🤖 AI 創作展示」；它不是 <code>circles_config.js</code> 的圈層代碼。</p>
+    <p><b>TECH_AI</b> 才是圈層：代碼 <code>TECH_AI</code>，名稱「AI 創作」，emoji 🤖，分類 TECH，色彩 #3b82f6。因此本篇 manifest 用 <code>TECH_AI</code> 註冊，CTA 用 <code>?c=TECH_AI</code>；不要用 <code>?c=AI_SHOWCASE</code>，否則會落在未知篩選。</p>
+    <div class="tip warn"><b>實作提醒：</b>發文時選「🤖 AI 創作展示」才會寫 <code>post_type='AI_SHOWCASE'</code>；看討論牆時則用 <code>TECH_AI</code> 圈層／<code>?c=TECH_AI</code> 進入。兩者不是同一層。</div>
+  </div>
+
+  <div class="card">
+    <h2>4 步驟實測：從散落作品到可分享名片</h2>
+
+    <div class="shop-card" id="step-1">
+      <h3>1. 一鍵切換「🤖 AI 創作展示」，選網站代號或公開名稱</h3>
+      <p class="meta">post_type=AI_SHOWCASE｜circle_code=TECH_AI｜身份切換</td>
+      <p class="dish">在首頁按「✨ 發表我的 AI 作品」，或把類型選成「🤖 AI 創作展示」；系統會只顯示「工具名稱」與「Suno / GitHub 外部連結」，封面圖選填。發文前可點上方膠囊：預設 <code>🎭 以網站代號發文</code>，點擊後切到 <code>👤 以 Google 公開名稱發文</code>。網站代號優先讀 <code>cb_hub_v1.nick</code>；為空時依 <code>currentUser.id</code> 穩定派發「前綴 #100–999」並寫回，避免每次改號。Google 模式使用 <code>full_name</code>（無 full_name 才用 email 前綴）。</p>
+      <p class="whisper">🫧 圈內密語：「AI_SHOWCASE 是發文型別，TECH_AI 才是圈層；要找圈層討論，帶 ?c=TECH_AI。」</p>
+    </div>
+
+    <div class="shop-card" id="step-2">
+      <h3>2. 貼 Suno／YouTube 網址，或 Ctrl+V 貼圖自動壓縮產生永久直連</h3>
+      <p class="meta">YouTube 自動 hqdefault｜Suno 開新分頁／複製｜Ctrl+V 壓縮＋ImgBB</p>
+      <p class="dish"><b>YouTube</b>：留空封面時，系統會自動抓 <code>hqdefault.jpg</code>；站內四合一播放器用 <code>youtube-nocookie.com</code> 嵌入。<b>Suno</b>：目前沒有自動縮圖邏輯；請用「開新分頁試聽」或「複製連結」，不要假設能內嵌。<b>Ctrl+V 圖片</b>：已登入會員在發文區貼上 <code>image/*</code>，前端用 <code>&lt;canvas&gt;</code> 等比例縮至最大 1200px，輸出 WebP q0.82（不支援 WebP 降 JPEG），再以 FormData POST ImgBB；成功後回填 <code>#postImage</code> 並展開，顯示綠色狀態。上傳有登入限定與每日 UTC 10 張上限；失敗時平滑提示改貼外部圖片網址，不白屏。</p>
+      <p class="whisper">🫧 圈內密語：「YouTube 自動縮圖，Suno 開分頁；圖片先壓縮再上傳，原始檔自己留。」</p>
+    </div>
+
+    <div class="shop-card" id="step-3">
+      <h3>3. 自動匯入「🎨 我的作品集名片」，用四合一播放器試聽／觀看</h3>
+      <p class="meta">AI_SHOWCASE / TOOL_TEST / Suno 連結｜1·2·3+ 欄｜YouTube／Suno／工具／圖片</p>
+      <p class="dish">登入後點右上角「🎨 我的作品集名片」，系統會抓該作者的 <code>AI_SHOWCASE</code>／<code>TOOL_TEST</code> 作品，以及帶 <code>suno.com</code>／<code>udio.com</code> 的作品；排除官方 pinned 與站方前綴同步文。作品 1 件顯 1 欄、2 件顯 2 欄、3+ 件顯 3 欄（Suno 級緊湊展覽館）。點卡片可進四合一播放：YouTube 嵌入、Suno 迷你試聽＋開新分頁／複製、工具互測抽屜、圖片全螢幕預覽。底部「複製我的創作者展覽館網址分享」會產生 <code>?creator=&lt;uid&gt;</code> 專屬連結。</p>
+      <p class="whisper">🫧 圈內密語：「名片不是連結牆；能試聽、能觀看、能互測，才叫作品集。」</p>
+    </div>
+
+    <div class="shop-card" id="step-4">
+      <h3>4. 一鍵複製專屬作品名片連結，去 CircleMatch 同圈交流</h3>
+      <p class="meta">?creator=&lt;uid&gt;｜?c=TECH_AI｜AI_SHOWCASE 是 post_type</p>
+      <p class="dish">在名片底部按複製，得到含 <code>?creator=&lt;uid&gt;</code> 的展示館網址；可直接貼給好友或社群。想進同圈交流，請用 <code>?c=TECH_AI</code>（AI 創作），不是 <code>?c=AI_SHOWCASE</code>；後者是發文型別，不是圈層。CircleMatch 那邊用同樣的 <code>TECH_AI</code> 代碼對齊，避免顯示「未設定圈層」。</p>
+      <p class="whisper">🫧 圈內密語：「複製 creator 給朋友，複製 c=TECH_AI 進圈層；兩個參數不要亂換。」</p>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>圈內密語與誠實邊界</h2>
+    <ul>
+      <li><b>作品集名片</b>：一個創作者頁，自動收錄 AI_SHOWCASE／TOOL_TEST／Suno 連結作品；不是把所有連結丟進內文。</li>
+      <li><b>四合一播放</b>：YouTube 嵌入、Suno 迷你試聽＋開新分頁、工具互測、圖片預覽；Suno 可能不允許內嵌，所以以開新分頁為後盾。</li>
+      <li><b>壓縮邊界</b>：最大 1200px、WebP q0.82（不支援時 JPEG）；壓縮後大小依圖片內容，未承諾固定 100–200KB。</li>
+      <li><b>上傳邊界</b>：登入限定、每日 UTC 10 張；超過會提示改貼外部網址。圖床與外部平台規則可能改，原始檔請自行備份。</li>
+    </ul>
+    <div class="tip warn"><strong>⚠️ 誠實邊界聲明：</strong>本工具為純前端免費公益社群展示牆；外部影音播放與圖床轉存均依賴第三方公開平台規則。Suno／YouTube／Midjourney 的版權、登入、付費或內嵌政策可能改變；建議創作者自行備份原始提示詞與創作檔案。本篇不收錄店家、營業時段或公休，因此不會因店家公休讓你白跑；功能以 2026-12-21 線上版為準，請依官方最新公告為準，出發前／使用前建議再確認。</div>
+  </div>
+
+  <a class="cta" href="https://taichung-ai-dev.github.io/circle-board/?c=TECH_AI">💬 回 AI 創作圈討論，留言分享你的作品集流程</a>
+  <p class="cta-sub">也可用首頁「✨ 發表我的 AI 作品」切換 AI_SHOWCASE；登入後點右上角 🎨 我的作品集名片。</p>
+
+  <p class="soft">🤝 想同圈交流？<a href="https://taichung-ai-dev.github.io/taichung-dating-mvp/?c=TECH_AI">前往 CircleMatch AI 創作圈（?c=TECH_AI）</a><br/>
+  <span class="soft">註：AI_SHOWCASE 是 <code>post_type</code>，不是圈層；圈層代碼是 <code>TECH_AI</code>／「AI 創作」。舊入口若用 <code>?c=AI_SHOWCASE</code>，請改用 <code>?c=TECH_AI</code>。</span></p>
+
+  <div class="tip"><strong>💡 給創作者的最後提醒：</strong>發文前先把提示詞、工具名稱、作品網址整理成一段可複製文字；圖片先壓縮再上傳；名片分享時帶 <code>?creator=&lt;uid&gt;</code>。這樣你在台中、台北或高雄的討論牆，都能用同一張作品集名片被找到。</div>
+
+  <div class="foot">
+    本文由 <a href="https://taichung-ai-dev.github.io/circle-board/">Circle Board 圈圈板</a> AI 創作展示（TECH_AI）專欄提供 ・
+    <a class="soft-link" href="https://taichung-ai-dev.github.io/taichung-dating-mvp/">前往交友主站 CircleMatch</a>
+  </div>
+</div>
+<script src="../guide_feedback.js?v=20261208_2"></script>
+<script defer="" src="../local_profile_hub.js?v=20261214_3"></script>
+</body>
+</html>

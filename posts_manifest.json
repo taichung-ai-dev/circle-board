@@ -1,11 +1,21 @@
 {
-  "version": "20261218_seo_mesh_v1",
+  "version": "20261221_ai_portfolio_v1",
   "default_city": "taichung",
   "cities": {
     "taichung": {
       "label": "台中",
       "path": "",
       "articles": [
+        {
+          "city": "taichung",
+          "href": "posts/ai-portfolio-showcase-guide.html",
+          "emoji": "🤖",
+          "title": "AI 創作提示詞與作品怎麼整理不亂？免費線上「AI 作品集名片」與 Suno／Midjourney 展示實測指南",
+          "subtitle": "AI_SHOWCASE 發文（post_type）與 TECH_AI／AI 創作圈的整理教學：Suno／YouTube／Midjourney 作品、Ctrl+V 圖片壓縮、我的作品集名片 3 欄展覽與四合一播放、複製創作者連結；零店家公休風險，內嵌教學不依賴場地資料。",
+          "circle_code": "TECH_AI",
+          "post_type": "AI_SHOWCASE",
+          "GCM_INTERACTIVE": true
+        },
         {
           "city": "taichung",
           "href": "posts/taichung-free-study-room-guide.html",
