@@ -1,11 +1,20 @@
 {
-  "version": "20261221_ai_portfolio_v1",
+  "version": "20261221_indie_tool_v1",
   "default_city": "taichung",
   "cities": {
     "taichung": {
       "label": "台中",
       "path": "",
       "articles": [
+        {
+          "city": "taichung",
+          "href": "posts/indie-dev-tool-testing-guide.html",
+          "emoji": "🧰",
+          "title": "獨立開發者去哪找真實用戶互測？Side Project 與 Vibe Coding 工具免費曝光實測指南",
+          "subtitle": "一人開發與 Vibe Coding 玩家做出小工具後，怎麼在圈圈板免費曝光、寫互測重點，並匯入作品集名片收集真實試用回饋；內嵌 CSS 預覽，不依賴外部圖片。",
+          "circle_code": "TECH_FREELANCE",
+          "GCM_INTERACTIVE": true
+        },
         {
           "city": "taichung",
           "href": "posts/ai-portfolio-showcase-guide.html",

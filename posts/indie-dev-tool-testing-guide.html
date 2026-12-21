@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>獨立開發者去哪找真實用戶互測？Side Project 與 Vibe Coding 工具免費曝光實測指南</title>
+<meta content="一人開發者與 Vibe Coding 玩家做出小工具後，怎麼在圈圈板免費曝光、收集真實試用回饋？本文用 3 步驟示範發文、寫互測重點與匯入作品集名片。" name="description"/>
+<link href="https://taichung-ai-dev.github.io/circle-board/posts/indie-dev-tool-testing-guide.html" rel="canonical"/>
+<meta content="article" property="og:type"/>
+<meta content="獨立開發者去哪找真實用戶互測？Side Project 與 Vibe Coding 工具免費曝光實測指南" property="og:title"/>
+<meta content="一人開發者與 Vibe Coding 玩家做出小工具後，怎麼在圈圈板免費曝光、收集真實試用回饋？本文用 3 步驟示範發文、寫互測重點與匯入作品集名片。" property="og:description"/>
+<meta content="https://taichung-ai-dev.github.io/circle-board/posts/indie-dev-tool-testing-guide.html" property="og:url"/>
+<meta content="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230f172a'/%3E%3Crect x='10' y='10' width='44' height='44' rx='12' fill='none' stroke='%2306b6d4' stroke-width='5'/%3E%3Cpath d='M20 42V22h6l8 10 8-10h6v20' fill='none' stroke='%23a5f3fc' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" rel="icon" type="image/svg+xml"/>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Article",
+  "headline": "獨立開發者去哪找真實用戶互測？Side Project 與 Vibe Coding 工具免費曝光實測指南",
+  "description": "一人開發者與 Vibe Coding 玩家做出小工具後，怎麼在圈圈板免費曝光、收集真實試用回饋？本文用 3 步驟示範發文、寫互測重點與匯入作品集名片。",
+  "inLanguage": "zh-TW",
+  "datePublished": "2026-12-21",
+  "dateModified": "2026-12-21",
+  "author": {
+    "@type": "Organization",
+    "name": "Circle Board 圈圈板"
+  },
+  "publisher": {
+    "@type": "Organization",
+    "name": "Circle Board 圈圈板"
+  },
+  "mainEntityOfPage": {
+    "@type": "CreativeWork",
+    "@id": "https://taichung-ai-dev.github.io/circle-board/posts/indie-dev-tool-testing-guide.html"
+  },
+  "url": "https://taichung-ai-dev.github.io/circle-board/posts/indie-dev-tool-testing-guide.html",
+  "articleSection": "🛠️ 獨立開發與工具互測",
+  "keywords": "獨立開發,Side Project,Vibe Coding,工具互測,免費曝光,真實用戶,Bug 回饋,GitHub,GitHub Pages,Vercel,YouTube,作品集名片"
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Circle Board 圈圈板",
+      "item": "https://taichung-ai-dev.github.io/circle-board/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "台中 專欄",
+      "item": "https://taichung-ai-dev.github.io/circle-board/?city=taichung"
+    },
+    {
+      "@type": "ListItem",
+      "position": 3,
+      "name": "獨立開發者去哪找真實用戶互測？Side Project 與 Vibe Coding 工具免費曝光實測指南",
+      "item": "https://taichung-ai-dev.github.io/circle-board/posts/indie-dev-tool-testing-guide.html"
+    }
+  ]
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "ItemList",
+  "name": "獨立開發工具互測 3 步驟",
+  "description": "從選圈層、填工具名稱與互測重點，到匯入作品集名片的白話操作",
+  "numberOfItems": 3,
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "點選「🛠️ 獨立開發與工具互測」並設定發文身份",
+      "url": "https://taichung-ai-dev.github.io/circle-board/posts/indie-dev-tool-testing-guide.html#step-1"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "填寫「工具名稱、體驗網址」與明確的「互測重點」",
+      "url": "https://taichung-ai-dev.github.io/circle-board/posts/indie-dev-tool-testing-guide.html#step-2"
+    },
+    {
+      "@type": "ListItem",
+      "position": 3,
+      "name": "同步匯入「🎨 我的作品集名片」永久留存",
+      "url": "https://taichung-ai-dev.github.io/circle-board/posts/indie-dev-tool-testing-guide.html#step-3"
+    }
+  ]
+}
+</script>
+<style>
+:root{--bg:#070b14;--card:#0f172a;--stone:#14161f;--line:rgba(255,255,255,.10);--text:#e5e7eb;--muted:#94a3b8;--cyan:#06b6d4;--cyan-soft:#a5f3fc;--blue:#38bdf8;--violet:#a78bfa;--radius:16px}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:radial-gradient(120% 80% at 50% -10%,rgba(6,182,212,.16),transparent 60%),var(--bg);color:var(--text);font-size:16px;line-height:1.75;font-family:system-ui,-apple-system,"Segoe UI","PingFang TC","Microsoft JhengHei",sans-serif;word-break:break-word}
+.wrap{max-width:980px;margin:0 auto;padding:18px 16px 48px}
+a{color:var(--blue);text-decoration:underline;font-weight:600}
+a:hover{filter:brightness(1.12)}
+h1{font-size:clamp(1.55rem,4.2vw,2.45rem);line-height:1.35;margin:0 0 12px;color:#fff;letter-spacing:.2px}
+h2{font-size:clamp(1.2rem,2.8vw,1.65rem);line-height:1.4;margin:0 0 12px;color:#fff}
+h3{font-size:1.08rem;line-height:1.45;margin:0 0 8px;color:#fff}
+p{margin:0 0 12px}
+ul,ol{margin:0 0 12px;padding-left:1.25rem}
+li{margin:0 0 6px}
+code{background:rgba(56,189,248,.12);border:1px solid rgba(56,189,248,.25);border-radius:6px;padding:1px 5px;font-size:.92em}
+.nav{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 16px}
+.brand{font-weight:900;color:#fff}
+.hero{padding:22px 0 10px}
+.hero p{max-width:820px;color:#cbd5e1;margin:0}
+.tip{margin:14px 0;padding:14px 16px;border:1px solid rgba(251,191,36,.35);background:linear-gradient(135deg,rgba(251,191,36,.12),rgba(15,23,42,.9));border-radius:var(--radius);color:#fde68a}
+.tip strong{color:#fff}
+.card{margin:18px 0;padding:18px;border:1px solid var(--line);background:linear-gradient(180deg,rgba(15,23,42,.96),rgba(11,18,32,.96));border-radius:var(--radius);box-shadow:0 16px 40px rgba(0,0,0,.28)}
+.card p:last-child{margin-bottom:0}
+.meta,.dish,.whisper{margin:8px 0 0;font-size:.92rem}
+.meta{color:#a5b4fc}
+.dish{color:#cbd5e1}
+.whisper{color:#a5f3fc}
+.cb-pocket-btn{display:inline-flex;align-items:center;gap:8px;margin:0 0 14px;padding:10px 14px;border:1px solid rgba(6,182,212,.45);border-radius:999px;background:rgba(6,182,212,.12);color:#a5f3fc;font-weight:800;cursor:pointer}
+.cb-mesh-section{margin:0 0 18px;padding:16px;border:1px solid var(--line);border-radius:16px;background:rgba(15,23,42,.65)}
+.cb-mesh-heading{margin:0 0 10px;font-size:1.05rem}
+.cb-mesh-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:0 0 10px}
+.cb-mesh-card{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;border:1px solid rgba(255,255,255,.08);border-radius:10px;background:rgba(2,6,23,.55);color:#cbd5e1;text-decoration:none;font-size:.85rem}
+.cb-mesh-card:hover{border-color:rgba(6,182,212,.45);color:#fff}
+.cb-mesh-title{min-width:0}
+.cb-mesh-arrow{flex:0 0 auto;color:#67e8f9}
+.cb-mesh-index-btn{display:inline-flex;margin-top:4px;padding:9px 13px;border-radius:999px;background:rgba(6,182,212,.12);border:1px solid rgba(6,182,212,.35);color:#a5f3fc;text-decoration:none;font-weight:800;font-size:.85rem}
+.preview{margin:14px 0;padding:14px;border:1px solid rgba(6,182,212,.35);border-radius:18px;background:radial-gradient(120% 120% at 0% 0%,#10233a 0%,#0b1220 55%,#070b14 100%);box-shadow:0 20px 50px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.06)}
+.preview-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 10px;color:#a5f3fc;font-size:.82rem;font-weight:800}
+.preview-head span:last-child{margin-left:auto;color:#cbd5e1}
+.preview-dot{width:8px;height:8px;border-radius:50%;background:#22d3ee;box-shadow:0 0 0 4px rgba(34,211,238,.14)}
+.mock-tool{position:relative;display:flex;gap:12px;align-items:flex-start;padding:12px;margin-top:10px;background:var(--stone);border:1px solid rgba(255,255,255,.08);border-left:4px solid var(--cyan);border-radius:12px}
+.mock-tool-icon{flex:0 0 44px;width:44px;height:44px;border-radius:12px;display:grid;place-items:center;font-size:22px;background:linear-gradient(135deg,rgba(6,182,212,.28),rgba(167,139,250,.22));border:1px solid rgba(255,255,255,.12)}
+.mock-tool-body{min-width:0;flex:1}
+.mock-tool-top{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.mock-tool-top h4{margin:0;font-size:.92rem;line-height:1.4;color:#fff;flex:1 1 220px;min-width:0}
+.mock-tool-tag{flex:0 0 auto;font-size:.65rem;font-weight:900;padding:3px 8px;border-radius:999px;border:1px solid rgba(6,182,212,.45);background:rgba(6,182,212,.14);color:#a5f3fc;white-space:nowrap}
+.mock-tool-body>p{margin:4px 0 8px;font-size:.82rem;line-height:1.55;color:#94a3b8}
+.mock-link{display:inline-flex;align-items:center;gap:6px;margin:0 0 8px;padding:7px 11px;border-radius:999px;background:linear-gradient(135deg,#06b6d4,#0891b2);color:#fff!important;text-decoration:none!important;font-weight:900;font-size:.78rem;box-shadow:0 8px 20px rgba(6,182,212,.25)}
+.mock-test{margin:0;padding:8px 10px;border:1px solid rgba(6,182,212,.25);border-radius:10px;background:rgba(6,182,212,.10);color:#a5f3fc;font-size:.78rem;line-height:1.5}
+.tbl-wrap{overflow-x:auto;margin:12px 0;border-radius:12px}
+table.food{width:100%;border-collapse:collapse;font-size:.84rem;min-width:0}
+table.food th,table.food td{text-align:left;padding:12px 14px;border-bottom:1px solid rgba(255,255,255,.10);vertical-align:top;color:#cbd5e1}
+table.food th{background:rgba(6,182,212,.12);color:#a5f3fc;font-weight:900;white-space:nowrap}
+table.food td:first-child{white-space:nowrap;min-width:130px}
+table.food tr:last-child td{border-bottom:0}
+table a{color:#38bdf8;text-decoration:underline;font-weight:600}
+.step-card{margin:14px 0;padding:16px;border:1px solid var(--line);border-radius:14px;background:rgba(15,23,42,.72)}
+.step-card h3{margin:0 0 6px;font-size:1.08rem}
+.step-meta{margin:0 0 8px;color:#67e8f9;font-size:.82rem;font-weight:800}
+.step-text{margin:0 0 8px;color:#cbd5e1}
+.whisper{margin:0!important}
+.cta{display:flex;align-items:center;justify-content:center;text-align:center;margin:20px 0 8px;padding:15px 18px;border-radius:14px;background:linear-gradient(135deg,#0891b2,#06b6d4);color:#fff!important;text-decoration:none!important;font-weight:900;font-size:1rem;box-shadow:0 14px 30px rgba(6,182,212,.28)}
+.cta-sub{margin:0 0 12px;text-align:center;color:#94a3b8;font-size:.9rem}
+.soft{margin:10px 0 14px;color:#94a3b8;font-size:.9rem}
+.soft a{color:#38bdf8}
+.foot{margin:22px 0 0;padding-top:16px;border-top:1px solid var(--line);color:#64748b;font-size:.82rem}
+.foot a{color:#7dd3fc}
+@media (max-width:820px){
+  .wrap{padding:14px 12px 36px}
+  .hero{padding:16px 0 6px}
+  .card{padding:15px}
+  .mock-tool{gap:10px;padding:11px}
+  .mock-tool-icon{flex-basis:40px;width:40px;height:40px;font-size:20px}
+  .mock-tool-top h4{flex:1 1 100%}
+  .mock-tool-tag{white-space:normal}
+  .cb-mesh-grid{grid-template-columns:1fr}
+  .cta{align-items:flex-start;flex-direction:column}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+<section class="cb-mesh-section" id="cb-city-mesh">
+<h2 class="cb-mesh-heading">📍 同城延伸閱讀（台中 其他實測指南）</h2>
+<div class="cb-mesh-grid">
+<a class="cb-mesh-card" href="posts/taichung-free-study-room-guide.html"><span class="cb-mesh-title">📖 台中市免費自習室實測避雷指南</span><span class="cb-mesh-arrow">→</span></a>
+<a class="cb-mesh-card" href="posts/taichung-ctsp-tech-guide.html"><span class="cb-mesh-title">💻 台中 科技工作與免費充電避雷指南</span><span class="cb-mesh-arrow">→</span></a>
+<a class="cb-mesh-card" href="posts/taichung-alley-foodie-guide.html"><span class="cb-mesh-title">🍜 台中巷弄美食避雷指南</span><span class="cb-mesh-arrow">→</span></a>
+</div>
+<a class="cb-mesh-index-btn" href="https://taichung-ai-dev.github.io/circle-board/taichung/">查看 台中 所有指南 →</a>
+</section>
+<div class="nav">
+<span class="brand">🧰 Circle Board</span>
+<a href="https://taichung-ai-dev.github.io/circle-board/">← 回圈圈板</a>
+</div>
+<div class="hero">
+<h1>🧰 獨立開發者去哪找真實用戶互測？Side Project 與 Vibe Coding 工具免費曝光實測指南</h1>
+<p>做出小工具之後，最難的不是寫完，而是讓真實的人用一次、遇到 Bug 敢說、回得出有用的意見。本篇用圈圈板的「獨立開發與工具互測」圈，示範怎麼發文、怎麼寫互測重點，讓你的工具被真實用戶看到。</p>
+</div>
+<!-- ⭐ 本機口袋收藏（local_profile_hub.js 接管：零登入、零 Supabase 名額） -->
+<button class="cb-pocket-btn" data-cb-cname="獨立開發與工具互測" data-cb-color="#06b6d4" data-cb-pocket="indie-dev-tool-testing-guide" data-cb-title="獨立開發者去哪找真實用戶互測？Side Project 與 Vibe Coding 工具免費曝光實測指南" type="button">⭐ 收藏進我的口袋主控台</button>
+<div class="tip"><strong>⚠️ 誠實邊界（先看這裡）：</strong>本平台是純前端免費公益社群工具，不託管後端伺服器或執行檔；建議只分享公開網頁連結或開源倉庫，測試前自行備份資料與保護 API 金鑰，切勿在公開測試版中暴露個人付費金鑰。<strong>請依官方最新公告為準</strong>；功能可能改變，請以線上版為準。</div>
+<div class="card">
+<h2>你是不是也這樣？</h2>
+<p>你做完一個小工具，想放出去讓真實人用；結果發社群總是被當廣告刪文，找親友只得到客套的「好讚」，更慲的是：不知道哪個功能卡住、哪個操作太麻煩、哪個 Bug 只有用戶才會遇到。</p>
+<p>不是你不會寫工具，而是缺一個可以讓真實用戶在這邊試、在這邊回訊的展示牆。本篇就是要用「工具名稱＋體驗網址＋互測重點」三件事，讓你的工具被看到、被試、被回饋。</p>
+</div>
+<div class="card">
+<h2>發文後，討論牆會長這樣</h2>
+<p>以下是純 CSS 範例，沒有外部圖片；按一下即可看懂工具卡片的排版、體驗連結與互測重點。</p>
+<div class="preview" aria-label="工具互測卡片預覽">
+<div class="preview-head"><span class="preview-dot"></span> 工具互測討論牆 · 2 張示例 <span>🧰 精裝卡片</span></div>
+<article class="mock-tool">
+<div class="mock-tool-icon" aria-hidden="true">🧮</div>
+<div class="mock-tool-body">
+<div class="mock-tool-top"><h4>一鍵計算分帳小幫手</h4><span class="mock-tool-tag">GitHub Pages</span></div>
+<p>幾個人分帳都能即時算，適合聚會、差旅行前。</p>
+<a class="mock-link" href="https://github.com/" target="_blank" rel="noopener">🚀 體驗連結 ↗</a>
+<div class="mock-test">🧪 互測重點（希望測試者幫忙檢查手機版排版與計算速度）</div>
+</div>
+</article>
+<article class="mock-tool">
+<div class="mock-tool-icon" aria-hidden="true">📝</div>
+<div class="mock-tool-body">
+<div class="mock-tool-top"><h4>Markdown 履歷極速排版器</h4><span class="mock-tool-tag">Vercel</span></div>
+<p>貼上內容就能排出簡潔履歷，適合想快速更新求職介紹的朋友。</p>
+<a class="mock-link" href="https://vercel.com/" target="_blank" rel="noopener">🚀 體驗連結 ↗</a>
+<div class="mock-test">🧪 互測重點（希望測試者幫忙檢查列段間距、行動裝置換行與複製結果）</div>
+</div>
+</article>
+</div>
+</div>
+<div class="card">
+<h2>首屏功能速查表：先知道能做什麼、邊界在哪裡</h2>
+<p>以下是 2026-12-21 線上版的功能對照；第三方行為可能改變，以官方最新公告為準。</p>
+<div class="tbl-wrap">
+<table class="food">
+<thead><tr><th>功能</th><th>怎麼做</th><th>會怎樣</th><th>官方或站點</th></tr></thead>
+<tbody>
+<tr>
+<td>🧰 GitHub 開源專案</td>
+<td>把 GitHub 倉庫網址貼到連結欄，附上工具名稱與一句話用途</td>
+<td>討論牆顯示開源工具卡；讀者可留言、回饋，也能直接跳到倉庫看程式</td>
+<td><a href="https://github.com/" target="_blank" rel="noopener">GitHub 官方首頁</a></td>
+</tr>
+<tr>
+<td>🌐 GitHub Pages / Vercel 網頁工具</td>
+<td>把上線後的網址貼進連結欄；有操作演示再貼 YouTube 影片</td>
+<td>站內顯示「🚀 體驗連結 ↗」與工具名；讀者可直接打開試用</td>
+<td><a href="https://vercel.com/" target="_blank" rel="noopener">Vercel 官方首頁</a></td>
+</tr>
+<tr>
+<td>🎬 演示操作短片（YouTube）</td>
+<td>貼 YouTube 影片網址；或直接按 <code>Ctrl + V</code> 貼上介面截圖自動壓縮轉網址</td>
+<td>可顯示影片或封面，也能保留截圖；不會把大檔直接塞進文章</td>
+<td><a href="https://www.youtube.com/" target="_blank" rel="noopener">YouTube 官方首頁</a></td>
+</tr>
+<tr>
+<td>🎭 網站代號隱私保護</td>
+<td>發文前用「🎭 以網站代號發文」；想累積品牌再切「👤 以 Google 公開名稱發文」</td>
+<td>不暴露真實本名；可累積個人開發者品牌，適合一人開發與 Vibe Coding 玩家</td>
+<td><span>官方公告／付費頁為準</span></td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<div class="card">
+<h2>3 步驟：從散落工具到可被真實用戶試</h2>
+<div class="step-card" id="step-1">
+<h3>第 1 步｜點選「🛠️ 獨立開發與工具互測」並設定發文身份</h3>
+<p class="step-meta">先選圈層，再決定要用代號還是公開名稱</p>
+<p class="step-text">在首頁發文區點擊「🛠️ 獨立開發與工具互測」膠囊按鈕（會自動展開工具名稱與網址欄）。不想暴露個人本名時，保留預設的「🎭 以網站代號發文」；想建立個人開發者品牌，再一鍵切換「👤 以 Google 公開名稱發文」。</p>
+<p class="whisper">🫧 圈內密語：「代號保護私密，公開名稱累積品牌；先想好你要哪一種。」</p>
+</div>
+<div class="step-card" id="step-2">
+<h3>第 2 步｜填寫「工具名稱、體驗網址」與明確的「互測重點」</h3>
+<p class="step-meta">工具名稱＋網址＋想測什麼，三件事都要寫清楚</p>
+<p class="step-text"><b>工具名稱</b>：用一句話說明它解決什麼問題。<b>體驗網址</b>：把上線後的網址貼進連結欄；若有操作演示影片也可貼 YouTube 網址，或直接按 <code>Ctrl + V</code> 貼上介面截圖自動壓縮轉網址。<b>互測重點</b>：在內文寫「目前做到哪一步、最希望對方幫忙測哪個功能」，例如手機版排版、計算速度、按鈕是否好按。</p>
+<p class="whisper">🫧 圈內密語：「網址讓人進來，互測重點讓人回訊；不寫重點，就只會得到『好讚』。」</p>
+</div>
+<div class="step-card" id="step-3">
+<h3>第 3 步｜同步匯入「🎨 我的作品集名片」永久留存</h3>
+<p class="step-meta">討論牆曝光＋作品集名片，雙向留存</p>
+<p class="step-text">送出後不僅在討論牆獲得青藍色精裝卡片曝光，還會自動收錄進你的「我的作品集名片」；日後去各大開發者社群自我介紹時，只要複製名片連結，就能一次展示你做過的所有工具。</p>
+<p class="whisper">🫧 圈內密語：「名片不是連結牆；能試、能回、能回饋，才叫工具互測。」</p>
+</div>
+</div>
+<div class="tip"><strong>⚠️ 誠實邊界：</strong>本平台是純前端免費公益社群工具，不託管後端伺服器或執行檔；建議只分享公開網頁連結或開源倉庫，測試前自行備份資料與保護 API 金鑰，切勿在公開測試版中暴露個人付費金鑰。<strong>請依官方最新公告為準</strong>；功能可能改變，請以線上版為準。</div>
+<a class="cta" href="https://taichung-ai-dev.github.io/circle-board/?c=TECH_FREELANCE">💬 回到「獨立開發與工具互測」討論區，發你的工具並徵詢互測</a>
+<p class="cta-sub">先發文、讓真實用戶試一次，再把回饋變成下一版。</p>
+<p class="soft">💘 還不確定自己屬於哪個圈層？<a href="https://taichung-ai-dev.github.io/circle-board/">先做 36 生活圈層測驗 →</a><br/>🚀 準備好了嗎？<a href="https://taichung-ai-dev.github.io/taichung-dating-mvp/?c=TECH_FREELANCE">前往交友主站 CircleMatch →</a></p>
+<div class="foot">
+本文由 <a href="https://taichung-ai-dev.github.io/circle-board/">Circle Board 圈圈板</a> 自由工作／獨立開發與工具互測 專欄提供 ・
+<a class="soft-link" href="https://taichung-ai-dev.github.io/taichung-dating-mvp/">前往交友主站 CircleMatch</a>
+</div>
+</div>
+<script src="../guide_feedback.js?v=20261208_2"></script>
+<script defer="" src="../local_profile_hub.js?v=20261214_3"></script>
+</body>
+</html>
