@@ -1006,16 +1006,18 @@
     var mByHref = manifestArticlesByHref();
     var circle = getCircle();
     var arts = list.map(function (href) {
-      var man = mByHref[href];
-      // 圈層篩選：若有 circle 參數，只顯示該圈層（含母圈層、NIGHT_OWL 聯動）的文章
-      if (circle && man && man.circle_code && !articleMatchesCircle(man.circle_code, circle)) {
-        return null;
-      }
-      if (man && (man.title || man.subtitle)) {
-        return { emoji: man.emoji || '📄', href: href, key: null, title: man.title, subtitle: man.subtitle };
-      }
-      return meta[href] || { emoji: '📄', href: href, key: null };
-    }).filter(Boolean);
+          var man = mByHref[href];
+          // 工具教學（GCM_INTERACTIVE）專屬上方手冊區，不顯示在城市生活專欄
+          if (man && man.GCM_INTERACTIVE === true) return null;
+          // 圈層篩選：若有 circle 參數，只顯示該圈層（含母圈層、NIGHT_OWL 聯動）的文章
+          if (circle && man && man.circle_code && !articleMatchesCircle(man.circle_code, circle)) {
+            return null;
+          }
+          if (man && (man.title || man.subtitle)) {
+            return { emoji: man.emoji || '📄', href: href, key: null, title: man.title, subtitle: man.subtitle };
+          }
+          return meta[href] || { emoji: '📄', href: href, key: null };
+        }).filter(Boolean);
     
     // 防死板空白彈性補位：若當前城市匹配文章 < 2 篇，補入其他城市同圈層文章
     if (circle && arts.length < 2) {
@@ -1025,14 +1027,15 @@
         if (c === city) return;
         var cityList = (cbManifest.cities[c] && cbManifest.cities[c].articles) || [];
         cityList.forEach(function (a) {
-          if (!a || !a.href) return;
-          var man = mByHref[a.href];
-          if (man && man.circle_code && articleMatchesCircle(man.circle_code, circle)) {
-            if (man && (man.title || man.subtitle)) {
-              otherArts.push({ emoji: man.emoji || '📄', href: a.href, key: null, title: man.title, subtitle: man.subtitle, city: c });
-            }
-          }
-        });
+                  if (!a || !a.href) return;
+                  var man = mByHref[a.href];
+                  if (man && man.GCM_INTERACTIVE === true) return;
+                  if (man && man.circle_code && articleMatchesCircle(man.circle_code, circle)) {
+                    if (man && (man.title || man.subtitle)) {
+                      otherArts.push({ emoji: man.emoji || '📄', href: a.href, key: null, title: man.title, subtitle: man.subtitle, city: c });
+                    }
+                  }
+                });
       });
       if (otherArts.length > 0) {
         arts = arts.concat(otherArts.slice(0, 6)); // 最多補 6 篇
@@ -1249,7 +1252,11 @@
     bridge();
     injectStyles();
     buildColumns();
-    fetchManifest().then(function (m) { cbManifest = m; renderColumns(true); });
+    fetchManifest().then(function (m) {
+      cbManifest = m;
+      window.__cbCircleBoardManifest = m || null;
+      renderColumns(true);
+    });
     var ls = document.getElementById('langSelect');
     if (ls && !ls.__cbColLang) {
       ls.__cbColLang = true;
@@ -1424,14 +1431,10 @@
 
   /* ---- 9 語系文案（與 COL_DICT 同語系集；未知語系回退 zh-TW）---- */
   var DICT = {
-    'zh-TW': { head: '🎬 官方 1 分鐘導覽短片',
-      sub: '60 秒看懂圈圈板：三大生活圈實測 ＋ 36 生活圈層靈魂測驗。',
-      h1: '🍜 巷弄探店避坑表｜5 家只有懂吃的人才知道的隱藏小店',
-      h2: '💻 中科下班充電地圖｜工程師的不限時咖啡與插座',
-      h3: '💪 練後高蛋白補給｜原塊牛排 35g 蛋白、Macros 精準到克',
-      h4: '💘 36 生活圈層靈魂測驗｜10 秒看見你的味蕾與訓練原型',
-      copy: '🔗 複製短片連結分享給朋友', copied: '✅ 已複製短片連結！',
-      note: '用手機看更清楚｜直式 9:16 高畫質' },
+    'zh-TW': { head: '🎬 官方 1 分鐘導覽短片 & 站內工具實戰手冊',
+          sub: '60 秒看懂圈圈板：在地生活避雷指南 ＋ AI 創作與獨立工具展示牆',
+          guideTitle: '📖 站內活水工具圖文手冊',
+          copy: '🔗 複製短片連結分享給朋友', copied: '✅ 已複製短片連結！' },
     'ja': { head: '🎬 公式 1分ツアー動画',
       sub: '60秒でわかるサークルボード：3つの生活サークル実測＋ソウル原型診斷。',
       h1: '🍜 路地裏グルメ探訪ガイド｜本當に美味しい人だけが知る隠れ家5軒',
@@ -1559,7 +1562,18 @@
       + '.cb-promo-frame iframe{position:absolute;top:0;left:0;width:100%;height:100%;border:0;display:block;}'
       + '@supports not (aspect-ratio: 9 / 16){.cb-promo-frame{height:0;padding-bottom:177.78%;}}'
       + '.cb-promo-side{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:12px;}'
-      + '.cb-promo-list{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:9px;}'
+            + '.cb-promo-guide-block{display:flex;flex-direction:column;gap:8px;}'
+            + '.cb-promo-guide-head{font-size:.9rem;color:#f1f5f9;font-weight:900;letter-spacing:.2px;}'
+            + '.cb-promo-guide-list{display:flex;flex-direction:column;gap:7px;}'
+            + '.cb-promo-guide-card{display:flex;align-items:center;gap:9px;padding:9px 11px;border:1px solid rgba(255,255,255,.10);border-radius:12px;background:linear-gradient(160deg,rgba(255,255,255,.075),rgba(255,255,255,.035));text-decoration:none;color:#e5e7eb;transition:.16s;min-width:0;}'
+            + '.cb-promo-guide-card:hover{border-color:rgba(249,115,22,.65);background:linear-gradient(160deg,rgba(249,115,22,.14),rgba(255,255,255,.04));transform:translateY(-1px);}'
+            + '.cb-promo-guide-emoji{flex:0 0 30px;width:30px;height:30px;display:grid;place-items:center;font-size:1.15rem;border-radius:10px;background:rgba(249,115,22,.14);border:1px solid rgba(249,115,22,.28);}'
+            + '.cb-promo-guide-main{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:2px;}'
+            + '.cb-promo-guide-title{font-size:.8rem;font-weight:900;color:#fff;line-height:1.35;}'
+            + '.cb-promo-guide-desc{font-size:.7rem;color:#9ca3af;line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}'
+            + '.cb-promo-guide-arrow{flex:0 0 auto;color:#fb923c;font-weight:900;font-size:.95rem;}'
+            + '.cb-promo-guide-empty{font-size:.74rem;color:#9ca3af;margin:0;}'
+            + '.cb-promo-list{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:9px;}'
       + '.cb-promo-list li{font-size:.83rem;color:#cbd5e1;line-height:1.55;}'
       + '.cb-promo-actions{margin-top:auto;padding-top:8px;display:flex;flex-wrap:wrap;align-items:center;gap:10px;}'
       + '.cb-promo-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;border:0;'
@@ -1601,20 +1615,65 @@
       +       '<button type="button" class="cb-promo-play" id="cbPromoPlay" aria-label="播放導覽短片">▶</button>'
       +     '</div>'
       +   '</div>'
-      +   '<div class="cb-promo-side">'
-      +     '<ul class="cb-promo-list">'
-      +       '<li>' + esc(d.h1) + '</li>'
-      +       '<li>' + esc(d.h2) + '</li>'
-      +       '<li>' + esc(d.h3) + '</li>'
-      +       '<li>' + esc(d.h4) + '</li>'
-      +     '</ul>'
+      + '<div class="cb-promo-side">'
+      +     '<div class="cb-promo-guide-block">'
+      +       '<div class="cb-promo-guide-head">' + esc(d.guideTitle || '📖 站內活水工具圖文手冊') + '</div>'
+      +       '<div id="cbPromoGuideList" class="cb-promo-guide-list"></div>'
+      +     '</div>'
       +     '<div class="cb-promo-actions">'
       +       '<button type="button" class="cb-promo-btn" id="cbPromoCopy"'
       +       ' data-copy="' + esc(d.copy) + '" data-copied="' + esc(d.copied) + '">' + esc(d.copy) + '</button>'
-      +       '<span class="cb-promo-note">' + esc(d.note) + '</span>'
       +     '</div>'
       +   '</div>'
       + '</div>';
+}
+
+  var DEFAULT_GUIDES = [
+    { href:'posts/indie-dev-tool-testing-guide.html', emoji:'🧰', title:'獨立開發者去哪找真實用戶互測？', subtitle:'Side Project 與 Vibe Coding 工具免費曝光與互測實測' },
+    { href:'posts/ai-portfolio-showcase-guide.html', emoji:'🤖', title:'AI 創作提示詞與作品怎麼整理不亂？', subtitle:'AI 作品集名片與 Suno／Midjourney 展示實測' }
+  ];
+
+  function collectGuides() {
+    var m = window.__cbCircleBoardManifest;
+    if (!m || !m.cities) return [];
+    var seen = {};
+    var out = [];
+    Object.keys(m.cities).forEach(function (c) {
+      var arts = (m.cities[c] && m.cities[c].articles) || [];
+      arts.forEach(function (a) {
+        if (!a || !a.href || a.GCM_INTERACTIVE !== true) return;
+        if (seen[a.href]) return;
+        seen[a.href] = true;
+        out.push({ href:a.href, emoji:a.emoji || '🧰', title:a.title || a.href, subtitle:a.subtitle || '' });
+      });
+    });
+    return out;
+  }
+  function getGuides() {
+    if (!window.__cbCircleBoardManifest) return DEFAULT_GUIDES;
+    var guides = collectGuides();
+    return guides.length ? guides : [];
+  }
+  function guideCard(g) {
+    return '<a class="cb-promo-guide-card" href="' + esc(g.href) + '">' +
+      '<span class="cb-promo-guide-emoji" aria-hidden="true">' + esc(g.emoji || '🧰') + '</span>' +
+      '<span class="cb-promo-guide-main">' +
+        '<span class="cb-promo-guide-title">' + esc(g.title || '') + '</span>' +
+        '<span class="cb-promo-guide-desc">' + esc(g.subtitle || '') + '</span>' +
+      '</span>' +
+      '<span class="cb-promo-guide-arrow" aria-hidden="true">→</span>' +
+    '</a>';
+  }
+  function syncGuides() {
+    var list = document.getElementById('cbPromoGuideList');
+    if (!list) return;
+    var guides = getGuides();
+    var sig = guides.map(function (g) { return g.href; }).join('|');
+    if (list.getAttribute('data-sig') === sig) return;
+    list.setAttribute('data-sig', sig);
+    list.innerHTML = guides.length
+      ? guides.map(guideCard).join('')
+      : '<p class="cb-promo-guide-empty">目前站內工具手冊即將上線。</p>';
   }
 
   /* ---- 複製短片連結（clipboard API ＋ execCommand 後備）---- */
@@ -1686,25 +1745,26 @@
   var PROMO = null;   /* 保留同一節點參照 → #cbColumns.innerHTML 被覆寫後插回時，iframe 不會重建 */
 
   function ensure() {
-    var cols = document.getElementById('cbColumns');
-    if (!cols) { return null; }
-    if (!PROMO) {
-      PROMO = document.createElement('div');
-      PROMO.id = 'cbPromo';
-      PROMO.className = 'cb-promo';
+      var cols = document.getElementById('cbColumns');
+      if (!cols) { return null; }
+      if (!PROMO) {
+        PROMO = document.createElement('div');
+        PROMO.id = 'cbPromo';
+        PROMO.className = 'cb-promo';
+      }
+      if (PROMO.parentNode !== cols || cols.firstChild !== PROMO) {
+        cols.insertBefore(PROMO, cols.firstChild);
+      }
+      var lg = lang();
+      if (PROMO.getAttribute('data-lang') !== lg) {
+        PROMO.setAttribute('data-lang', lg);
+        PROMO.innerHTML = build(lg);
+        bindCopy(PROMO);
+        bindPromoPlay(PROMO);
+        syncGuides();
+      }
+      return PROMO;
     }
-    if (PROMO.parentNode !== cols || cols.firstChild !== PROMO) {
-      cols.insertBefore(PROMO, cols.firstChild);
-    }
-    var lg = lang();
-    if (PROMO.getAttribute('data-lang') !== lg) {
-      PROMO.setAttribute('data-lang', lg);
-      PROMO.innerHTML = build(lg);
-      bindCopy(PROMO);
-      bindPromoPlay(PROMO);
-    }
-    return PROMO;
-  }
 
   function observe() {
     var cols = document.getElementById('cbColumns');
@@ -1721,10 +1781,11 @@
   }
 
   function tick() {
-    injectCss();
-    observe();
-    ensure();
-  }
+      injectCss();
+      observe();
+      ensure();
+      syncGuides();
+    }
 
   function boot() {
     injectCss();
