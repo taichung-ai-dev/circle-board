@@ -2600,6 +2600,9 @@
       if (!files || !files.length) return;
       for (var i = 0; i < files.length; i++) {
         if (files[i].type && files[i].type.indexOf('image/') === 0) {
+          /* 已登入會員：交給 imgbb_uploader.js 做 canvas 壓縮＋ImgBB 上傳；
+             未登入或模組未載入時，維持原本外部圖床提示。 */
+          if (window.imgbbOnPaste && window.imgbbOnPaste(ev)) { return; }
           ev.preventDefault();
           showPasteNotice();
           break;
