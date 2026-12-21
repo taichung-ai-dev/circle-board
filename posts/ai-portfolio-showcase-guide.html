@@ -101,7 +101,9 @@ table.food tr:last-child td{border-bottom:0;}
 .mock-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:12px;}
 .mock-card{display:flex;gap:10px;align-items:center;padding:10px;background:#14161f;border:1px solid rgba(255,255,255,.08);border-radius:12px;box-shadow:0 8px 18px rgba(0,0,0,.28);min-width:0;}
 .mock-thumb{width:56px;height:56px;flex:0 0 56px;border-radius:10px;display:grid;place-items:center;font-size:22px;position:relative;background:linear-gradient(135deg,var(--c1,#3b82f6),var(--c2,#a855f7));}
-.mock-thumb::after{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(180deg,transparent 45%,rgba(0,0,0,.35));}
+.mock-thumb::after{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(180deg,transparent 45%,rgba(0,0,0,.35));z-index:0;}
+.mock-thumb img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:10px;z-index:1;display:block;}
+.mock-thumb .mock-domain-icon{position:absolute;right:4px;bottom:4px;z-index:3;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:10px;color:#fff;background:rgba(0,0,0,.72);border:1px solid rgba(255,255,255,.45);pointer-events:none;}
 .mock-body{min-width:0;flex:1;}
 .mock-head{display:flex;align-items:baseline;gap:6px;min-width:0;}
 .mock-head h4{margin:0;font-size:.82rem;line-height:1.35;color:#f8fafc;font-weight:800;flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
@@ -222,49 +224,61 @@ table.food tr:last-child td{border-bottom:0;}
         </div>
 
         <div class="mock-grid">
-          <article class="mock-card">
-            <div class="mock-thumb" style="--c1:#fb923c;--c2:#ea580c">🎵</div>
-            <div class="mock-body">
-              <div class="mock-head"><h4>《天涯・賽博古風電音》</h4><span class="mock-badge suno">Suno</span></div>
-              <p>古風賽博電音，適合夜晚創作</p>
-            </div>
-          </article>
-          <article class="mock-card">
-            <div class="mock-thumb" style="--c1:#f87171;--c2:#dc2626">🎬</div>
-            <div class="mock-body">
-              <div class="mock-head"><h4>《一分鐘 AI 創作導覽短片》</h4><span class="mock-badge youtube">YouTube</span></div>
-              <p>用一分鐘介紹 AI 創作的基本步驟</p>
-            </div>
-          </article>
-          <article class="mock-card">
-            <div class="mock-thumb" style="--c1:#f472b6;--c2:#db2777">🎨</div>
-            <div class="mock-body">
-              <div class="mock-head"><h4>《未來城市霓虹概念圖》</h4><span class="mock-badge art">AI 畫作</span></div>
-              <p>霓虹城市與雨夜的未來想像</p>
-            </div>
-          </article>
-          <article class="mock-card">
-            <div class="mock-thumb" style="--c1:#22d3ee;--c2:#0891b2">🛠️</div>
-            <div class="mock-body">
-              <div class="mock-head"><h4>《同城面交防詐小幫手》</h4><span class="mock-badge tool">獨立工具</span></div>
-              <p>認識同城朋友，先防詐再交心</p>
-            </div>
-          </article>
-          <article class="mock-card">
-            <div class="mock-thumb" style="--c1:#fbbf24;--c2:#d97706">🎥</div>
-            <div class="mock-body">
-              <div class="mock-head"><h4>《AI 賽博雨夜短片分鏡實錄》</h4><span class="mock-badge youtube">YouTube</span></div>
-              <p>雨夜分鏡、賽博光效，一步步拍</p>
-            </div>
-          </article>
-          <article class="mock-card">
-            <div class="mock-thumb" style="--c1:#a78bfa;--c2:#6d28d9">🧩</div>
-            <div class="mock-body">
-              <div class="mock-head"><h4>《個人品牌貼紙小工具》</h4><span class="mock-badge tool">獨立工具</span></div>
-              <p>把自介、圖片與歌曲放一起</p>
-            </div>
-          </article>
-        </div>
+                  <article class="mock-card">
+                    <div class="mock-thumb" style="--c1:#f87171;--c2:#dc2626">
+                      <img src="https://i.ytimg.com/vi/Ut2TzpquOVQ/maxresdefault.jpg" alt="《一分鐘 AI 創作導覽短片》YouTube 縮圖" width="56" height="56" decoding="async" onerror="this.style.display='none'">
+                      <span class="mock-domain-icon" aria-hidden="true">▶</span>
+                    </div>
+                    <div class="mock-body">
+                      <div class="mock-head"><h4>《一分鐘 AI 創作導覽短片》</h4><span class="mock-badge youtube">YouTube</span></div>
+                      <p>用一分鐘介紹 AI 創作的基本步驟</p>
+                    </div>
+                  </article>
+                  <article class="mock-card">
+                    <div class="mock-thumb" style="--c1:#f472b6;--c2:#db2777">
+                      <img src="https://i.ibb.co/5g3n1j9n/cb-cyber-art-56.png" alt="《賽博光影生成實驗圖》AI 畫作縮圖" width="56" height="56" decoding="async" onerror="this.style.display='none'">
+                      <span class="mock-domain-icon" aria-hidden="true">🎨</span>
+                    </div>
+                    <div class="mock-body">
+                      <div class="mock-head"><h4>《賽博光影生成實驗圖》</h4><span class="mock-badge art">AI 畫作</span></div>
+                      <p>賽博光影、霓虹幾何，一步步生成</p>
+                    </div>
+                  </article>
+                  <article class="mock-card">
+                    <div class="mock-thumb" style="--c1:#22d3ee;--c2:#0891b2">
+                      <img src="https://opengraph.githubassets.com/taichung-ai-dev/circle-board" alt="Circle Board 開源架構倉庫預覽圖" width="56" height="56" decoding="async" onerror="this.style.display='none'">
+                      <span class="mock-domain-icon" aria-hidden="true">🛠️</span>
+                    </div>
+                    <div class="mock-body">
+                      <div class="mock-head"><h4>《Circle Board 開源架構倉庫》</h4><span class="mock-badge tool">獨立工具</span></div>
+                      <p>專案結構、功能與上線流程一覽</p>
+                    </div>
+                  </article>
+                  <article class="mock-card">
+                    <div class="mock-thumb" style="--c1:#fbbf24;--c2:#d97706">
+                      <img src="https://i.ytimg.com/vi/b-OaUGi9AFw/hqdefault.jpg" alt="《AI 賽博雨夜短片分鏡實錄》YouTube 縮圖" width="56" height="56" decoding="async" onerror="this.style.display='none'">
+                      <span class="mock-domain-icon" aria-hidden="true">▶</span>
+                    </div>
+                    <div class="mock-body">
+                      <div class="mock-head"><h4>《AI 賽博雨夜短片分鏡實錄》</h4><span class="mock-badge youtube">YouTube</span></div>
+                      <p>雨夜分鏡、賽博光效，一步步拍</p>
+                    </div>
+                  </article>
+                  <article class="mock-card">
+                    <div class="mock-thumb" style="--c1:#fb923c;--c2:#ea580c">🎵</div>
+                    <div class="mock-body">
+                      <div class="mock-head"><h4>《天涯・賽博古風電音》</h4><span class="mock-badge suno">Suno</span></div>
+                      <p>古風賽博電音，適合夜晚創作</p>
+                    </div>
+                  </article>
+                  <article class="mock-card">
+                    <div class="mock-thumb" style="--c1:#a78bfa;--c2:#6d28d9">🧩</div>
+                    <div class="mock-body">
+                      <div class="mock-head"><h4>《個人品牌貼紙小工具》</h4><span class="mock-badge tool">獨立工具</span></div>
+                      <p>把自介、圖片與歌曲放一起</p>
+                    </div>
+                  </article>
+                </div>
         <button class="mock-share" type="button">🔗 複製我的創作名片連結並分享</button>
         <p class="mock-note">此為實際線上介面排版示意，點開任一卡片即可站內試聽或觀看。</p>
   </section>
