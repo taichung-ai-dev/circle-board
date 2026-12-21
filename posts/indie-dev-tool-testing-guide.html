@@ -10,7 +10,7 @@
 <meta content="獨立開發者去哪找真實用戶互測？Side Project 與 Vibe Coding 工具免費曝光實測指南" property="og:title"/>
 <meta content="一人開發者與 Vibe Coding 玩家做出小工具後，怎麼在圈圈板免費曝光、收集真實試用回饋？本文用 3 步驟示範發文、寫互測重點與匯入作品集名片。" property="og:description"/>
 <meta content="https://taichung-ai-dev.github.io/circle-board/posts/indie-dev-tool-testing-guide.html" property="og:url"/>
-<meta content="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230f172a'/%3E%3Crect x='10' y='10' width='44' height='44' rx='12' fill='none' stroke='%2306b6d4' stroke-width='5'/%3E%3Cpath d='M20 42V22h6l8 10 8-10h6v20' fill='none' stroke='%23a5f3fc' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" rel="icon" type="image/svg+xml"/>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230f172a'/%3E%3Ccircle cx='32' cy='32' r='18' fill='none' stroke='%23f97316' stroke-width='5'/%3E%3Ccircle cx='32' cy='32' r='8' fill='%2338bdf8'/%3E%3C/svg%3E">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -174,15 +174,6 @@ table a{color:#38bdf8;text-decoration:underline;font-weight:600}
 </head>
 <body>
 <div class="wrap">
-<section class="cb-mesh-section" id="cb-city-mesh">
-<h2 class="cb-mesh-heading">📍 同城延伸閱讀（台中 其他實測指南）</h2>
-<div class="cb-mesh-grid">
-<a class="cb-mesh-card" href="posts/taichung-free-study-room-guide.html"><span class="cb-mesh-title">📖 台中市免費自習室實測避雷指南</span><span class="cb-mesh-arrow">→</span></a>
-<a class="cb-mesh-card" href="posts/taichung-ctsp-tech-guide.html"><span class="cb-mesh-title">💻 台中 科技工作與免費充電避雷指南</span><span class="cb-mesh-arrow">→</span></a>
-<a class="cb-mesh-card" href="posts/taichung-alley-foodie-guide.html"><span class="cb-mesh-title">🍜 台中巷弄美食避雷指南</span><span class="cb-mesh-arrow">→</span></a>
-</div>
-<a class="cb-mesh-index-btn" href="https://taichung-ai-dev.github.io/circle-board/taichung/">查看 台中 所有指南 →</a>
-</section>
 <div class="nav">
 <span class="brand">🧰 Circle Board</span>
 <a href="https://taichung-ai-dev.github.io/circle-board/">← 回圈圈板</a>
@@ -193,11 +184,11 @@ table a{color:#38bdf8;text-decoration:underline;font-weight:600}
 </div>
 <!-- ⭐ 本機口袋收藏（local_profile_hub.js 接管：零登入、零 Supabase 名額） -->
 <button class="cb-pocket-btn" data-cb-cname="獨立開發與工具互測" data-cb-color="#06b6d4" data-cb-pocket="indie-dev-tool-testing-guide" data-cb-title="獨立開發者去哪找真實用戶互測？Side Project 與 Vibe Coding 工具免費曝光實測指南" type="button">⭐ 收藏進我的口袋主控台</button>
-<div class="tip"><strong>⚠️ 誠實邊界（先看這裡）：</strong>本平台是純前端免費公益社群工具，不託管後端伺服器或執行檔；建議只分享公開網頁連結或開源倉庫，測試前自行備份資料與保護 API 金鑰，切勿在公開測試版中暴露個人付費金鑰。<strong>請依官方最新公告為準</strong>；功能可能改變，請以線上版為準。</div>
+<div class="tip"><strong>⚠️ 誠實邊界（先看這裡）：</strong>本平台是純前端免費公益社群工具，不託管後端伺服器或執行檔；建議只分享公開網頁連結或開源倉庫，測試前自行備份資料與保護 API 金鑰，切勿在公開測試版中暴露個人付費金鑰。功能持續迭代優化中，實際介面與規則請以線上最新版為準。</div>
 <div class="card">
 <h2>你是不是也這樣？</h2>
-<p>你做完一個小工具，想放出去讓真實人用；結果發社群總是被當廣告刪文，找親友只得到客套的「好讚」，更慲的是：不知道哪個功能卡住、哪個操作太麻煩、哪個 Bug 只有用戶才會遇到。</p>
-<p>不是你不會寫工具，而是缺一個可以讓真實用戶在這邊試、在這邊回訊的展示牆。本篇就是要用「工具名稱＋體驗網址＋互測重點」三件事，讓你的工具被看到、被試、被回饋。</p>
+<p>你做完一個小工具，想放出去讓真實人用；結果發社群總是被當廣告刪文，找親友只得到客套的「好讚」，更困擾的是：不知道哪個功能卡住、哪個操作太麻煩、哪個 Bug 只有用戶才會遇到。</p>
+<p>不是你不會寫工具，而是缺一個可以讓真實用戶在這邊試、在這邊留言回饋的展示牆。本篇就是要用「工具名稱＋體驗網址＋互測重點」三件事，讓你的工具被看到、被試、被回饋。</p>
 </div>
 <div class="card">
 <h2>發文後，討論牆會長這樣</h2>
@@ -253,7 +244,7 @@ table a{color:#38bdf8;text-decoration:underline;font-weight:600}
 <td>🎭 網站代號隱私保護</td>
 <td>發文前用「🎭 以網站代號發文」；想累積品牌再切「👤 以 Google 公開名稱發文」</td>
 <td>不暴露真實本名；可累積個人開發者品牌，適合一人開發與 Vibe Coding 玩家</td>
-<td><span>官方公告／付費頁為準</span></td>
+<td><span>Circle Board 首頁</span></td>
 </tr>
 </tbody>
 </table>
@@ -271,7 +262,7 @@ table a{color:#38bdf8;text-decoration:underline;font-weight:600}
 <h3>第 2 步｜填寫「工具名稱、體驗網址」與明確的「互測重點」</h3>
 <p class="step-meta">工具名稱＋網址＋想測什麼，三件事都要寫清楚</p>
 <p class="step-text"><b>工具名稱</b>：用一句話說明它解決什麼問題。<b>體驗網址</b>：把上線後的網址貼進連結欄；若有操作演示影片也可貼 YouTube 網址，或直接按 <code>Ctrl + V</code> 貼上介面截圖自動壓縮轉網址。<b>互測重點</b>：在內文寫「目前做到哪一步、最希望對方幫忙測哪個功能」，例如手機版排版、計算速度、按鈕是否好按。</p>
-<p class="whisper">🫧 圈內密語：「網址讓人進來，互測重點讓人回訊；不寫重點，就只會得到『好讚』。」</p>
+<p class="whisper">🫧 圈內密語：「網址讓人進來，互測重點讓人留言回饋；不寫重點，就只會得到『好讚』。」</p>
 </div>
 <div class="step-card" id="step-3">
 <h3>第 3 步｜同步匯入「🎨 我的作品集名片」永久留存</h3>
@@ -280,11 +271,25 @@ table a{color:#38bdf8;text-decoration:underline;font-weight:600}
 <p class="whisper">🫧 圈內密語：「名片不是連結牆；能試、能回、能回饋，才叫工具互測。」</p>
 </div>
 </div>
-<div class="tip"><strong>⚠️ 誠實邊界：</strong>本平台是純前端免費公益社群工具，不託管後端伺服器或執行檔；建議只分享公開網頁連結或開源倉庫，測試前自行備份資料與保護 API 金鑰，切勿在公開測試版中暴露個人付費金鑰。<strong>請依官方最新公告為準</strong>；功能可能改變，請以線上版為準。</div>
+<div class="tip"><strong>⚠️ 誠實邊界：</strong>本平台是純前端免費公益社群工具，不託管後端伺服器或執行檔；建議只分享公開網頁連結或開源倉庫，測試前自行備份資料與保護 API 金鑰，切勿在公開測試版中暴露個人付費金鑰。功能持續迭代優化中，實際介面與規則請以線上最新版為準。</div>
 <a class="cta" href="https://taichung-ai-dev.github.io/circle-board/?c=TECH_FREELANCE">💬 回到「獨立開發與工具互測」討論區，發你的工具並徵詢互測</a>
 <p class="cta-sub">先發文、讓真實用戶試一次，再把回饋變成下一版。</p>
 <p class="soft">💘 還不確定自己屬於哪個圈層？<a href="https://taichung-ai-dev.github.io/circle-board/">先做 36 生活圈層測驗 →</a><br/>🚀 準備好了嗎？<a href="https://taichung-ai-dev.github.io/taichung-dating-mvp/?c=TECH_FREELANCE">前往交友主站 CircleMatch →</a></p>
+<div class="card">
+<h2>分享與同圈</h2>
+<section class="cb-mesh-section" id="cb-city-mesh">
+<h2 class="cb-mesh-heading">📍 同城延伸閱讀（台中 其他實測指南）</h2>
+<div class="cb-mesh-grid">
+<a class="cb-mesh-card" href="posts/taichung-free-study-room-guide.html"><span class="cb-mesh-title">📖 台中市免費自習室實測避雷指南</span><span class="cb-mesh-arrow">→</span></a>
+<a class="cb-mesh-card" href="posts/taichung-ctsp-tech-guide.html"><span class="cb-mesh-title">💻 台中 科技工作與免費充電避雷指南</span><span class="cb-mesh-arrow">→</span></a>
+<a class="cb-mesh-card" href="posts/taichung-alley-foodie-guide.html"><span class="cb-mesh-title">🍜 台中巷弄美食避雷指南</span><span class="cb-mesh-arrow">→</span></a>
+</div>
+<a class="cb-mesh-index-btn" href="https://taichung-ai-dev.github.io/circle-board/taichung/">查看 台中 所有指南 →</a>
+</section>
+</div>
 <div class="foot">
+本文資訊以線上最新版為準；請依官方最新公告為準。
+<br/>
 本文由 <a href="https://taichung-ai-dev.github.io/circle-board/">Circle Board 圈圈板</a> 自由工作／獨立開發與工具互測 專欄提供 ・
 <a class="soft-link" href="https://taichung-ai-dev.github.io/taichung-dating-mvp/">前往交友主站 CircleMatch</a>
 </div>
