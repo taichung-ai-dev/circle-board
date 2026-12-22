@@ -2188,9 +2188,9 @@
         + '封面圖選填：點擊「🖼️ + 自訂封面圖」展開；留空可從內文自動抓圖。'
     },
     MEETUP: {
-      title: '🎉 同城拼單揪團',
+      title: '⚡ 同城拼單揪團',
       need: [],
-      text: '請在內容寫明活動時間、地點與費用分攤方式；禁止需先付報名費的未經審核活動。'
+      text: '請在內容寫明活動時間、地點與費用分攤方式；在內文寫「目前 1/4 人」即可自動生成成團進度條；嚴禁提前匯款/匯訂金，禁止需先付報名費的未經審核活動。'
     },
     QA: {
       title: '❓ 同圈專業問答',
@@ -2497,9 +2497,9 @@
   }
 
   /* ==========================================================================
-     ⑥ 四大核心功能「專屬精裝卡片版型」升級（2026-12-10）
+     ⑥ 五大核心功能「專屬精裝卡片版型」升級（2026-12-10）
      --------------------------------------------------------------------------
-     依創辦人指示，在 circleboard_v2.js 內強化 4 類貼文的差異化視覺結構：
+     依創辦人指示，在 circleboard_v2.js 內強化 5 類貼文的差異化視覺結構：
        🎨 AI_SHOWCASE → 大圖展示區 ＋ 可一鍵複製的「✨ Prompt 咒語／拍攝參數膠囊」
        🤝 MARKET      → 醒目「💰 NT$ 價格」＋「📍 台中面交地標膠囊」
        ⚡ MEETUP      → 可視化「成團進度條（已湊 X / Y 人・還差 Z 人）」
@@ -2603,6 +2603,11 @@
       } else {
         bar = '<div class="cb4-quota"><div class="cb4-pills"><span class="cb4-pill">⚡ 揪團中・人數進度詳見內文</span></div></div>';
       }
+      var postUrl = location.origin + location.pathname + '?post=' + encodeURIComponent(p.id);
+      bar += '<div class="cb4-meetup-actions">'
+        + '<button type="button" class="cb4-pill" data-cb4-meetup-join="' + e4(p.id) + '">🙋 我要 +1 參與揪團</button>'
+        + '<button type="button" class="cb4-pill" data-cb4-copy="' + kb4(postUrl) + '">🔗 複製揪團連結</button>'
+        + '</div>';
       return '<div class="cb4-meetup"><span class="cb4-tag" style="--c:' + color + '">⚡ 同城拼單揪團</span>' + bar + '</div>';
     }
 
@@ -2650,6 +2655,7 @@
       + '.cb4-meetup{margin:10px 0 4px;padding:12px 13px;border-radius:13px;border:1px solid rgba(245,158,11,.36);'
       + 'background:linear-gradient(150deg,rgba(245,158,11,.13),rgba(217,119,6,.05));}'
       + '.cb4-quota{margin-top:10px;}'
+      + '.cb4-meetup-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;}'
       + '.cb4-qh{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:.78rem;color:#cbd5e1;margin-bottom:6px;}'
       + '.cb4-qh b{color:#fcd34d;font-size:.82rem;}'
       + '.cb4-qbar{height:12px;border-radius:999px;background:rgba(255,255,255,.09);overflow:hidden;box-shadow:0 3px 10px rgba(0,0,0,.35) inset;}'
@@ -2730,6 +2736,45 @@
     }
   }
 
+  /* MEETUP 卡片：+1 留言報名（展開留言並預填） */
+  function cb4CurrentUser() {
+    try { if (typeof currentUser !== 'undefined' && currentUser && currentUser.id) { return currentUser; } } catch (e) {}
+    return window.currentUser || null;
+  }
+  function cb4MeetupJoin(postId) {
+    if (!cb4CurrentUser()) {
+      window.alert('請先 Google 登入後即可 +1 留言報名。');
+      return;
+    }
+    var box = document.getElementById('cm-' + postId);
+    if (!box) { return; }
+    var prefill = '「+1 報名參與！請問集合細節怎麼確認？」';
+    var tries = 0;
+    var apply = function () {
+      var input = document.getElementById('ci-' + postId);
+      if (input) { input.value = prefill; return; }
+      if (tries++ < 20) { setTimeout(apply, 100); }
+    };
+    if (box.classList.contains('hidden')) {
+      if (typeof window.toggleComments === 'function') {
+        var r = window.toggleComments(postId);
+        if (r && typeof r.then === 'function') { r.then(apply, function () {}); }
+        else { setTimeout(apply, 200); }
+      } else {
+        box.classList.remove('hidden');
+        setTimeout(apply, 200);
+      }
+    } else {
+      apply();
+    }
+  }
+  document.addEventListener('click', function (ev) {
+    var btn = ev.target && ev.target.closest ? ev.target.closest('[data-cb4-meetup-join]') : null;
+    if (!btn) { return; }
+    ev.preventDefault();
+    cb4MeetupJoin(btn.getAttribute('data-cb4-meetup-join'));
+  }, true);
+
   /* ★ 以「完整重寫」方式強化 renderPost（保留原 DOM 契約；空字串一律透傳，
      讓 GUIDE_FEEDBACK 過濾器（回空字串）依然生效） */
   function wrapRenderPost4() {
@@ -2742,7 +2787,7 @@
         /* 冪等防重入：若已含精裝區塊，直接透傳，避免 install() 週期重複套疊 */
         if (raw.indexOf('cb4-box') !== -1 || raw.indexOf('cb4-qa') !== -1) { return raw; }
         var ty = p && p.post_type;
-        if (!X4[ty]) { return raw; }                            /* 非四大類 → 原樣 */
+        if (!X4[ty]) { return raw; }                            /* 非五大類 → 原樣 */
         /* 於原卡片內插入本類型專屬精裝區塊（保留原卡片全部內容與事件契約） */
         var body = type4Body(p);
         if (!body) { return raw; }
@@ -2787,12 +2832,13 @@
     return true;
   }
 
-  /* ---- 發文區 4 類型膠囊引導 ---- */
+  /* ---- 發文區 5 類型膠囊引導 ---- */
   var COMPOSE_PILL_TYPES = [
     { code: 'QA', label: '❓ 同圈專業問答' },
     { code: 'MARKET', label: '🤝 同城純面交市集' },
     { code: 'AI_SHOWCASE', label: '🤖 AI 創作展示' },
-    { code: 'TOOL_TEST', label: '🛠️ 獨立開發與工具互測' }
+    { code: 'TOOL_TEST', label: '🛠️ 獨立開發與工具互測' },
+    { code: 'MEETUP', label: '⚡ 同城拼單揪團' }
   ];
 
   function paintComposePills() {
