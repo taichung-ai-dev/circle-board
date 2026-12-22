@@ -815,6 +815,187 @@
       t14:'🏸 ताइचुंग बैडमिंटन व टेनिस कोर्ट गाइड｜5 एयर-कंडीशन, बेहतर फर्श, शुरुआती-अनुकूल स्थान', d14:'चुआनयू, ALL IN, उत्तरी जिला खेल केंद्र, अंतर्राष्ट्रीय टेनिस केंद्र, शालू टेनिस कोर्ट: पता, सुविधाएँ और शुल्क।', t15:'📚 ताइचुंग देर रात पढ़ने व शांत जगह गाइड｜5 स्थान रात्रिचरों के लिए', d15:'स्टेपिंग स्टोन, अनाथापिंडिका, आसाहिकारी, चाओफान, TSUTAYA BOOKSTORE: पता, स्थान का प्रकार और समय।', t16:'🎨 ताइचुंग धातु, मिट्टी व इत्र कार्यशाला गाइड｜5 उच्च-गुणवत्ता स्टूडियो', d16:'Daz.work, ज़ाओमू, D Zack, सनी साइड, हुआशान: पता, गतिविधि और बुकिंग का तरीका。',
       t17:'🐕 ताइचुंग पेट-फ्रेंडली कैफे व पेट मीटअप गाइड｜5 स्थान जहाँ पट्टा बांध सकते हैं, विशाल व सच में पेट-फ्रेंडली', d17:'Momori Café, Homecafe, Forest Path, PAT\'s KITCHEN, Bullet Burger: पता, समय, पेट नियम और पार्किंग।', t18:'🌙 ताइचुंग 24घंटे सेल्फ-सर्विस कार वॉश व नाइट लाइफ गाइड｜5 स्पॉट जहाँ रोशनी तेज, पानी का प्रेशर मजबूत, कोई लाइन नहीं, पार्किंग आसान', d18:'XMOTO ताइवान ब्लव्ड, XMOTO वेस्ट गोंगयी, Cartisans फेंगयुआन, CheJu बेइतुन, CarDuo वूरी: पता, उपकरण स्पेक्स और नाइट लाइटिंग।', t19:'🤝 ताइचुंग लीगल एनिमल शेल्टर व लोकल चैरिटी वॉलंटियर गाइड｜5 पारदर्शी, भरोसेमंद, वीकेंड-एक्सेसिबल वेलफेयर व सर्विस स्पॉट', d19:'नानतुन एनिमल शेल्टर, हौली एनिमल शेल्टर, TUAPA सप्लाई डिपो, SAVE एसोसिएशन, एनिमल प्रोटेक्शन वॉलंटियर्स: पता, विजिटिंग आवर्स, वॉलंटियर सर्विसेस और ऑफिशियल सोर्सेज।' }
   };
+  var GUIDE_ALIASES = [
+    ['宵夜', '深夜', '夜貓', '凌晨', '半夜', '深夜食堂', 'night'],
+    ['讀書', '自習', '自習室', '圖書館', 'k書', '備考', 'exam', 'study'],
+    ['咖啡', '不限時', '插座', '遠端', '辦公', '中科', 'cafe'],
+    ['運動', '健身', '重訓', '高蛋白', '羽球', '網球', '攀岩', '單車', '夜跑'],
+    ['寵物', '毛孩', '狗', '貓', '動物醫院', '急診', '寵物友善'],
+    ['親子', '小孩', '放電', '室內', '雨天', '露營'],
+    ['作品', '作品集', '提示詞', 'prompt', 'suno', 'ai', '音樂', '畫作'],
+    ['工具', '互測', 'side project', 'vibe coding', '獨立開發', 'github'],
+    ['面交', '二手', '詐騙', '防詐', '拼單']
+  ];
+
+  function guideAliasTerms(q) {
+    var raw = String(q || '').trim().toLowerCase();
+    if (!raw) return [];
+    var out = [raw];
+    GUIDE_ALIASES.forEach(function (group) {
+      if (group.indexOf(raw) !== -1) {
+        group.forEach(function (x) {
+          if (out.indexOf(x) === -1) out.push(x);
+        });
+      }
+    });
+    return out;
+  }
+
+  function getGuideIndex() {
+    if (cbGuideIndex && cbGuideIndexManifest === cbManifest) return cbGuideIndex;
+    var idx = [];
+    if (cbManifest && cbManifest.cities) {
+      var meta = metaByHref();
+      var zh = COL_DICT['zh-TW'] || {};
+      Object.keys(cbManifest.cities).forEach(function (city) {
+        var arts = cbManifest.cities[city].articles || [];
+        arts.forEach(function (a) {
+          if (!a || !a.href) return;
+          var man = meta[a.href] || {};
+          var key = man.key || '';
+          var title = a.title || (key ? zh[key] : '') || a.href;
+          var subtitle = a.subtitle || (key ? zh[key + 'd'] : '') || '';
+          var circle = a.circle_code || man.circle_code || '';
+          idx.push({
+            href: a.href,
+            city: city,
+            cityLabel: cityLabel(city),
+            circle_code: circle,
+            GCM_INTERACTIVE: a.GCM_INTERACTIVE === true,
+            emoji: a.emoji || man.emoji || '📄',
+            title: title,
+            subtitle: subtitle,
+            haystack: (title + ' ' + subtitle + ' ' + cityLabel(city) + ' ' + circle + ' ' + key).toLowerCase()
+          });
+        });
+      });
+    }
+    cbGuideIndex = idx;
+    cbGuideIndexManifest = cbManifest;
+    return idx;
+  }
+
+  function injectGuideSearchStyle() {
+    if (document.getElementById('cbGuideSearchStyle')) return;
+    var css = ''
+      + '.cb-guide-search{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 0 12px;padding:10px;'
+      + 'border-radius:16px;background:linear-gradient(160deg,rgba(30,32,42,.94),rgba(16,17,24,.98));'
+      + 'border:1px solid rgba(255,255,255,.12);box-shadow:0 12px 32px rgba(0,0,0,.45);}'
+      + '.cb-guide-search input{flex:1 1 240px;min-width:0;box-sizing:border-box;width:100%;'
+      + 'background:#0b0e14;color:#e5e7eb;border:1px solid rgba(255,255,255,.16);border-radius:12px;'
+      + 'padding:11px 12px;font-size:.9rem;outline:none;font-family:inherit;}'
+      + '.cb-guide-search input::placeholder{color:#6b7280;}'
+      + '.cb-guide-search input:focus{border-color:rgba(249,115,22,.65);box-shadow:0 0 0 3px rgba(249,115,22,.15);}'
+      + '.cb-guide-search button{border:none;border-radius:999px;padding:10px 12px;font-size:.78rem;'
+      + 'font-weight:800;cursor:pointer;white-space:nowrap;transition:.15s;}'
+      + '.cb-guide-search .cb-guide-clear{background:rgba(255,255,255,.08);color:#cbd5e1;}'
+      + '.cb-guide-search .cb-guide-clear:hover{background:rgba(239,68,68,.18);color:#fecaca;}'
+      + '.cb-guide-search .cb-guide-scope{background:rgba(249,115,22,.14);color:#fdba74;border:1px solid rgba(249,115,22,.35);}'
+      + '.cb-guide-search .cb-guide-scope:hover{background:rgba(249,115,22,.22);}'
+      + '.cb-guide-results-head{margin:12px 0 8px;font-size:1rem;font-weight:800;color:#f1f5f9;}'
+      + '.cb-guide-city{display:inline-block;margin:0 0 4px;padding:1px 7px;border-radius:999px;'
+      + 'background:rgba(236,72,153,.16);border:1px solid rgba(244,114,182,.35);color:#f9a8d4;'
+      + 'font-size:.65rem;font-weight:800;letter-spacing:.02em;}'
+      + '@media (max-width:767px){.cb-guide-search input{flex:1 1 100%;}.cb-guide-search button{flex:1 1 auto;}}';
+    var st = document.createElement('style'); st.id = 'cbGuideSearchStyle'; st.textContent = css;
+    document.head.appendChild(st);
+  }
+
+  function ensureGuideSearchUI() {
+    var wrap = document.getElementById('cbColumns');
+    if (!wrap) return;
+    injectGuideSearchStyle();
+    var box = document.getElementById('cbGuideSearchBox');
+    if (!box) {
+      box = document.createElement('div');
+      box.id = 'cbGuideSearchBox';
+      box.setAttribute('role', 'search');
+      box.innerHTML =
+        '<input id="cbGuideSearchInput" type="text" placeholder="🔍 秒搜七都避雷指南或工具教學（試試：宵夜、讀書、咖啡、寵物、面交、作品集...）" aria-label="搜尋指南">' +
+        '<button id="cbGuideSearchClear" type="button" class="cb-guide-clear">✕ 清除</button>' +
+        '<button id="cbGuideSearchScope" type="button" class="cb-guide-scope" aria-pressed="true">🌐 搜全台灣七都</button>';
+      wrap.parentNode.insertBefore(box, wrap);
+      var input = document.getElementById('cbGuideSearchInput');
+      var clear = document.getElementById('cbGuideSearchClear');
+      var scope = document.getElementById('cbGuideSearchScope');
+      if (input) {
+        input.addEventListener('input', function () {
+          if (cbGuideTimer) clearTimeout(cbGuideTimer);
+          cbGuideTimer = setTimeout(function () {
+            cbGuideTimer = null;
+            cbGuideQuery = input.value.trim();
+            renderColumns(true);
+          }, 250);
+        });
+      }
+      if (clear) {
+        clear.addEventListener('click', function () {
+          if (cbGuideTimer) { clearTimeout(cbGuideTimer); cbGuideTimer = null; }
+          if (input) input.value = '';
+          cbGuideQuery = '';
+          renderColumns(true);
+          if (input && input.focus) input.focus();
+        });
+      }
+      if (scope) {
+        scope.addEventListener('click', function () {
+          if (cbGuideTimer) { clearTimeout(cbGuideTimer); cbGuideTimer = null; }
+          cbGuideQuery = input ? input.value.trim() : '';
+          cbGuideScope = (cbGuideScope === 'all') ? 'city' : 'all';
+          scope.textContent = (cbGuideScope === 'all') ? '🌐 搜全台灣七都' : '📍 僅搜當前城市';
+          scope.setAttribute('aria-pressed', cbGuideScope === 'all' ? 'true' : 'false');
+          renderColumns(true);
+        });
+      }
+    }
+    if (box.nextElementSibling !== wrap) {
+      wrap.parentNode.insertBefore(box, wrap);
+    }
+  }
+
+  function renderGuideResults() {
+    var wrap = document.getElementById('cbColumns');
+    if (!wrap) return;
+    var body = getGuideColumnsBody(wrap);
+    var lang = colLang();
+    var d = COL_DICT[lang] || COL_DICT['zh-TW'];
+    var terms = guideAliasTerms(cbGuideQuery);
+    var idx = getGuideIndex();
+    var scored = [];
+    idx.forEach(function (it) {
+      if (cbGuideScope === 'city' && it.city !== getCity()) return;
+      var score = 0;
+      terms.forEach(function (t) {
+        if (it.haystack.indexOf(t) !== -1) {
+          score += 3;
+          if (it.title.toLowerCase().indexOf(t) !== -1) score += 6;
+          if (it.subtitle.toLowerCase().indexOf(t) !== -1) score += 2;
+          if (it.cityLabel.toLowerCase().indexOf(t) !== -1) score += 1;
+        }
+      });
+      if (score > 0) scored.push({ item: it, score: score });
+    });
+    scored.sort(function (a, b) {
+      return b.score - a.score || a.item.cityLabel.localeCompare(b.item.cityLabel) || a.item.title.localeCompare(b.item.title);
+    });
+    var cards = scored.map(function (x) {
+      var it = x.item;
+      var badge = cbGuideScope === 'all' ? '<span class="cb-guide-city">[' + esc2(it.cityLabel) + ']</span>' : '';
+      return '<a class="cb-col-card" href="' + esc2(it.href) + '">' +
+        '<span class="cb-col-emoji">' + esc2(it.emoji || '📄') + '</span>' +
+        '<span class="cb-col-main">' + badge +
+          '<b>' + esc2(it.title || it.href) + '</b>' +
+          '<span class="cb-col-desc">' + esc2(it.subtitle || '') + '</span>' +
+          '<span class="cb-col-go">' + esc2(d.read) + '</span>' +
+        '</span></a>';
+    }).join('');
+    var head = '<div class="cb-guide-results-head">🔍 找到 ' + scored.length + ' 篇相關指南</div>';
+    if (!scored.length) {
+      head += '<p class="cb-cols-sub">沒有找到相關指南，試試：宵夜、讀書、咖啡、寵物、面交、作品集。</p>';
+    }
+    body.innerHTML = head + '<div class="cb-col-grid">' + (scored.length ? cards : '') + '</div>';
+  }
+
   /* 日後新增文章：於此陣列追加 { emoji, href, key }，並在 COL_DICT 各語系補上 key/keyd 文案即可。 */
   var COL_ARTICLES = [ { emoji:'🌙', href:'posts/taichung-night-owl-guide.html', key:'t1' }, { emoji:'🍜', href:'posts/taichung-alley-foodie-guide.html', key:'t2' }, { emoji:'💻', href:'posts/taichung-ctsp-tech-guide.html', key:'t3' }, { emoji:'💪', href:'posts/taichung-fitness-protein-guide.html', key:'t4' }, { emoji:'🐾', href:'posts/taichung-pet-emergency-park-guide.html', key:'t5' }, { emoji:'📖', href:'posts/taichung-study-space-guide.html', key:'t6' }, { emoji:'📷', href:'posts/taichung-photo-spots-guide.html', key:'t7' }, { emoji:'👶', href:'posts/taichung-parenting-indoor-guide.html', key:'t8' }, { emoji:'🎵', href:'posts/taichung-indie-music-guide.html', key:'t9' }, { emoji:'🚴', href:'posts/taichung-cycling-night-ride-guide.html', key:'t10' }, { emoji:'🚗', href:'posts/taichung-free-parking-scenic-guide.html', key:'t11' }, { emoji:'🧘', href:'posts/taichung-dropin-yoga-climbing-guide.html', key:'t12' }, { emoji:'🎲', href:'posts/taichung-boardgame-private-cinema-guide.html', key:'t13' }, { emoji:'🏸', href:'posts/taichung-badminton-tennis-court-guide.html', key:'t14' }, { emoji:'📚', href:'posts/taichung-late-night-bookstore-quiet-guide.html', key:'t15' }, { emoji:'🎨', href:'posts/taichung-handmade-workshop-date-guide.html', key:'t16' }, { emoji:'🐕', href:'posts/taichung-pet-friendly-cafe-guide.html', key:'t17' }, { emoji:'🌙', href:'posts/taichung-24h-laundry-car-wash-guide.html', key:'t18' }, { emoji:'🤝', href:'posts/taichung-volunteer-charity-public-welfare-guide.html', key:'t19' } ];
 
@@ -926,6 +1107,11 @@
   ];
 
   var cbManifest = null;
+  var cbGuideQuery = '';
+  var cbGuideScope = 'all';
+  var cbGuideTimer = null;
+  var cbGuideIndex = null;
+  var cbGuideIndexManifest = null;
   function getCity() {
     try {
       var sp = new URLSearchParams(location.search || '');
@@ -1173,6 +1359,18 @@
     document.head.appendChild(st);
   }
 
+  function getGuideColumnsBody(wrap) {
+    var body = wrap.querySelector(':scope > .cb-cols-body');
+    if (body) return body;
+    body = document.createElement('div');
+    body.className = 'cb-cols-body';
+    var promo = wrap.querySelector('#cbPromo');
+    if (promo && promo.nextSibling) wrap.insertBefore(body, promo.nextSibling);
+    else if (promo) wrap.appendChild(body);
+    else wrap.prepend(body);
+    return body;
+  }
+
   function renderColumns(force) {
     var wrap = document.getElementById('cbColumns');
     if (!wrap) { return; }
@@ -1183,6 +1381,8 @@
     wrap.setAttribute('data-lang', sig);
     ensureCityUI();
     ensureCircleUI();
+    ensureGuideSearchUI();
+    if (cbGuideQuery.trim()) { renderGuideResults(); return; }
     var d = COL_DICT[lang] || COL_DICT['zh-TW'];
     var arts = articlesFor(city);
     var badgeEl = document.getElementById('cbCityBadge');
@@ -1224,7 +1424,7 @@
           '</a>';
         }).join('')
       : '<p class="cb-cols-sub">' + esc2('此城市專欄暫無內容，將陸續上線。') + '</p>';
-    wrap.innerHTML =
+    getGuideColumnsBody(wrap).innerHTML =
       '<h3 class="cb-cols-title">' + esc2(d.head) + '</h3>' +
       '<p class="cb-cols-sub">' + esc2(d.sub) + '</p>' +
       '<div class="cb-col-grid">' + cards + '</div>';
@@ -1265,6 +1465,8 @@
     setInterval(function () { bridge(); buildColumns(); renderColumns(false); }, 1500);
   }
   if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', boot); } else { boot(); }
+
+
 })();
 
 /* ==========================================================================
