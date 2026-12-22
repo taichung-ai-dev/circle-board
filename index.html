@@ -81,7 +81,18 @@
     .vote-btn:hover{background:#f1f5f9;}
     .comment{border-left:3px solid #e2e8f0;padding:6px 12px;margin:6px 0;font-size:.85rem;background:#f8fafc;border-radius:0 8px 8px 0;}
     .ad-banner{background:linear-gradient(135deg,#0f172a,#334155);color:#fff;border-radius:14px;padding:16px 20px;margin-bottom:16px;}
-    .dm-panel{position:fixed;right:20px;bottom:20px;width:360px;max-height:520px;background:#fff;border-radius:16px;box-shadow:0 10px 40px rgba(0,0,0,.2);z-index:60;display:flex;flex-direction:column;overflow:hidden;}
+    .dm-panel{position:fixed;left:50%;right:auto;bottom:110px;transform:translateX(-50%);width:min(380px,calc(100vw - 32px));max-height:min(520px,calc(100vh - 180px));background:#fff;border-radius:16px;box-shadow:0 10px 40px rgba(0,0,0,.2);z-index:60;display:flex;flex-direction:column;overflow:hidden;}
+    .dm-inbox-item{display:block;width:100%;text-align:left;padding:10px 12px;border:1px solid #e2e8f0;border-radius:12px;background:#fff;margin-bottom:8px;cursor:pointer;font:inherit;color:#0f172a;}
+    .dm-inbox-item:hover{background:#f8fafc;border-color:#7dd3fc;}
+    .dm-inbox-top{display:flex;justify-content:space-between;gap:8px;align-items:baseline;}
+    .dm-inbox-name{font-weight:800;}
+    .dm-inbox-time{font-size:.72rem;color:#64748b;white-space:nowrap;}
+    .dm-inbox-preview{margin-top:4px;font-size:.85rem;color:#334155;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+    .dm-inbox-meta{margin-top:4px;font-size:.7rem;color:#94a3b8;}
+    .dm-inbox-head{padding:4px 2px 8px;}
+    @media (max-width:640px){
+      .dm-panel{left:12px;right:12px;bottom:90px;transform:none;width:auto;max-height:min(520px,calc(100vh - 180px));}
+    }
     .dm-msg{padding:8px 12px;border-radius:12px;max-width:80%;font-size:.85rem;margin:4px 0;}
     .dm-mine{background:#0ea5e9;color:#fff;align-self:flex-end;}
     .dm-other{background:#f1f5f9;align-self:flex-start;}
@@ -131,6 +142,7 @@
             <button id="guestArea" class="btn btn-primary" onclick="onGoogleLogin()">🔵 <span data-i18n="login">Google 登入</span></button>
             <div id="userArea" class="hidden flex items-center gap-2">
                 <span id="userBadge" class="chip chip-circle">Lv.1</span>
+                <button id="dmInboxBtn" class="btn btn-ghost" onclick="openDmInbox()">💌 私訊匣 <span id="dmUnreadDot" class="hidden" style="display:inline-block;padding:1px 6px;border-radius:999px;background:#ef4444;color:#fff;font-size:.72rem;font-weight:800;margin-left:4px;">新</span></button>
                 <button class="btn btn-ghost" onclick="doLogout()">登出</button>
             </div>
         </div>
@@ -228,7 +240,7 @@
     </div>
     <div id="dmMessages" class="flex-1 overflow-y-auto p-3 flex flex-col" style="max-height:380px;"></div>
     <div id="dmWarn" class="warn hidden mx-3 mb-2"></div>
-    <div class="p-3 border-t flex gap-2">
+    <div id="dmComposer" class="p-3 border-t flex gap-2">
         <input id="dmInput" class="flex-1 border rounded-lg px-3 py-2 text-sm" placeholder="輸入訊息...">
         <button class="btn btn-primary" onclick="sendDm()">送出</button>
     </div>
@@ -324,7 +336,7 @@ const I18N = {
 
 const DANGER_WORDS = ['賣貨便假','先匯款','投資穩賺','穩賺不賠','高報酬','保證獲利','轉帳到','帳號密碼','bit.ly','tinyurl','goo.gl','t.cn','reurl.cc','短網址'];
 
-let currentUser = null, dmPartner = null, dmChannel = null, lang = 'zh-TW', countryCode = 'TW';
+let currentUser = null, dmPartner = null, dmChannel = null, dmGlobalChannel = null, dmInboxMode = false, dmPollTimer = null, lang = 'zh-TW', countryCode = 'TW';
 
 function t(k){ return (I18N[lang] && I18N[lang][k]) || (I18N['zh-TW'][k]) || k; }
 function applyI18n(){ document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = t(el.getAttribute('data-i18n')); }); }
@@ -787,8 +799,11 @@ function openDm(partnerId, partnerName){
     if(!currentUser) return alert('請先 Google 登入才能私訊');
     const badCheck = checkDanger(partnerName);
     if(badCheck.length) return alert('⚠ 該帳號名稱含高風險關鍵字，已阻止私訊。');
+    dmInboxMode = false;
     dmPartner = partnerId;
     document.getElementById('dmTitle').textContent = '💌 與 ' + partnerName + ' 的私訊';
+    const composer = document.getElementById('dmComposer');
+    if (composer) composer.classList.remove('hidden');
     document.getElementById('dmPanel').classList.remove('hidden');
     loadDm();
     if(dmChannel) sbClient.removeChannel(dmChannel);
@@ -796,16 +811,54 @@ function openDm(partnerId, partnerName){
     dmChannel = sbClient.channel('forum-dm-' + a + '-' + b)
         .on('postgres_changes', { event:'INSERT', schema:'public', table:'forum_dms' }, () => loadDm()).subscribe();
 }
-function closeDm(){ document.getElementById('dmPanel').classList.add('hidden'); dmPartner = null; if(dmChannel){ sbClient.removeChannel(dmChannel); dmChannel = null; } }
-function setupDmListener(){ /* 私訊頻道在 openDm 時建立 */ }
+function closeDm(){
+    document.getElementById('dmPanel').classList.add('hidden');
+    dmInboxMode = false;
+    dmPartner = null;
+    if(dmChannel){ sbClient.removeChannel(dmChannel); dmChannel = null; }
+}
+function setupDmListener(){
+    if(!currentUser) return;
+    if(!dmGlobalChannel){
+        dmGlobalChannel = sbClient.channel('forum-dm-all-' + currentUser.id)
+            .on('postgres_changes', {
+                event:'INSERT',
+                schema:'public',
+                table:'forum_dms',
+                filter:'receiver_id=eq.' + currentUser.id
+            }, function(payload){
+                const m = payload && payload.new;
+                if(!m || m.receiver_id !== currentUser.id) return;
+                if(dmInboxMode){ loadDmInbox(); return; }
+                if(dmPartner && m.sender_id === dmPartner){ loadDm(); return; }
+                refreshDmUnread();
+            })
+            .subscribe();
+    }
+    refreshDmUnread();
+    if (dmPollTimer) clearInterval(dmPollTimer);
+    dmPollTimer = setInterval(function(){
+        if (!currentUser || document.hidden) return;
+        if (dmInboxMode) loadDmInbox();
+        else if (dmPartner) loadDm();
+        else refreshDmUnread();
+    }, 5000);
+}
+
 async function loadDm(){
     if(!currentUser || !dmPartner) return;
-    const { data } = await sbClient.from('forum_dms').select('*')
-        .or(`and(from_user.eq.${currentUser.id},to_user.eq.${dmPartner}),and(from_user.eq.${dmPartner},to_user.eq.${currentUser.id})`)
+    localStorage.setItem('cb_dm_seen_' + currentUser.id + '_' + dmPartner, String(Date.now()));
+    const { data, error } = await sbClient.from('forum_dms').select('*')
+        .or(`and(sender_id.eq.${currentUser.id},receiver_id.eq.${dmPartner}),and(sender_id.eq.${dmPartner},receiver_id.eq.${currentUser.id})`)
         .order('created_at', { ascending:true });
     const box = document.getElementById('dmMessages');
-    box.innerHTML = (data || []).map(m => `<div class="dm-msg ${m.from_user === currentUser.id ? 'dm-mine' : 'dm-other'}">${esc(m.content)}</div>`).join('');
+    if(error){
+        box.innerHTML = '<div class="p-3 text-center text-red-600">載入對話失敗：' + esc(error.message) + '</div>';
+        return;
+    }
+    box.innerHTML = (data || []).map(m => `<div class="dm-msg ${m.sender_id === currentUser.id ? 'dm-mine' : 'dm-other'}">${esc(m.content)}</div>`).join('');
     box.scrollTop = box.scrollHeight;
+    refreshDmUnread();
 }
 async function sendDm(){
     if(!currentUser || !dmPartner) return;
@@ -816,10 +869,135 @@ async function sendDm(){
     const warn = document.getElementById('dmWarn');
     if(bad.length){ warn.textContent = '⚠ 訊息含高風險詐騙關鍵字／短網址，已攔截：' + bad.join('、'); warn.classList.remove('hidden'); return; }
     warn.classList.add('hidden');
-    const { error } = await sbClient.from('forum_dms').insert({ from_user: currentUser.id, to_user: dmPartner, content: text });
+    const { error } = await sbClient.from('forum_dms').insert({ sender_id: currentUser.id, receiver_id: dmPartner, content: text });
     if(error) return alert('私訊失敗：' + error.message);
     input.value = '';
     loadDm();
+}
+
+function dmTime(value){
+    try { return new Date(value).toLocaleString('zh-TW', { month:'2-digit', day:'2-digit', hour:'2-digit', minute:'2-digit' }); }
+    catch(e){ return ''; }
+}
+
+function groupDmRows(rows, meId){
+    const groups = new Map();
+    (rows || []).forEach(function(m){
+        if(!m) return;
+        const partnerId = m.sender_id === meId ? m.receiver_id : m.sender_id;
+        if(!partnerId || partnerId === meId) return;
+        if(!groups.has(partnerId)) groups.set(partnerId, []);
+        groups.get(partnerId).push(m);
+    });
+    return Array.from(groups.entries()).map(function(entry){
+        return { partnerId: entry[0], latest: entry[1][0], count: entry[1].length };
+    }).sort(function(a,b){
+        return new Date(b.latest.created_at) - new Date(a.latest.created_at);
+    });
+}
+
+function countDmUnread(rows){
+    if(!currentUser) return 0;
+    let n = 0;
+    (rows || []).forEach(function(r){
+        if(r.latest.sender_id === currentUser.id) return;
+        const seen = Number(localStorage.getItem('cb_dm_seen_' + currentUser.id + '_' + r.partnerId) || 0);
+        const t = new Date(r.latest.created_at).getTime();
+        if(!seen || t > seen) n++;
+    });
+    return n;
+}
+
+function updateDmUnreadDot(count){
+    const dot = document.getElementById('dmUnreadDot');
+    if(!dot) return;
+    const n = Number(count) || 0;
+    dot.classList.toggle('hidden', n <= 0);
+    dot.textContent = '新';
+    dot.title = n > 0 ? ('未讀 ' + n + ' 位對話') : '';
+    dot.setAttribute('aria-label', n > 0 ? ('未讀 ' + n + ' 位對話') : '沒有未讀');
+}
+
+async function fetchDmPartnerNames(ids){
+    const map = {};
+    const unique = (ids || []).filter(function(id){ return id && id !== currentUser.id; });
+    if(!unique.length) return map;
+    try {
+        const { data } = await sbClient.from('forum_posts')
+            .select('author_id,author_name')
+            .in('author_id', unique)
+            .order('created_at', { ascending:false });
+        (data || []).forEach(function(p){
+            if(p && p.author_id && p.author_name && !map[p.author_id]) map[p.author_id] = p.author_name;
+        });
+    } catch(e) {}
+    return map;
+}
+
+function renderDmInbox(rows, names){
+    const box = document.getElementById('dmMessages');
+    if(!rows || !rows.length){
+        box.innerHTML = '<div class="p-4 text-center text-slate-500">目前沒有私訊。<br>可從貼文按「💌 私訊洽談」開始。</div>';
+        return;
+    }
+    box.innerHTML = '<div class="dm-inbox-head"><div class="font-bold">💌 我的私訊收件匣</div><div class="text-xs text-slate-500">依最新訊息排序</div></div>'
+        + rows.map(function(r){
+            const name = (names && names[r.partnerId]) || ('朋友 ' + String(r.partnerId).slice(0,8));
+            const mine = r.latest.sender_id === currentUser.id;
+            return '<button type="button" class="dm-inbox-item" data-partner="' + esc(r.partnerId) + '" data-name="' + esc(name) + '">'
+                + '<div class="dm-inbox-top"><span class="dm-inbox-name">' + esc(name) + '</span><span class="dm-inbox-time">' + esc(dmTime(r.latest.created_at)) + '</span></div>'
+                + '<div class="dm-inbox-preview">' + (mine ? '我：' : '') + esc(r.latest.content || '') + '</div>'
+                + '<div class="dm-inbox-meta">' + esc(String(r.partnerId).slice(0,8)) + ' ・ ' + r.count + ' 則</div>'
+                + '</button>';
+        }).join('');
+    box.querySelectorAll('.dm-inbox-item').forEach(function(btn){
+        btn.addEventListener('click', function(){
+            openDm(btn.getAttribute('data-partner'), btn.getAttribute('data-name'));
+        });
+    });
+}
+
+async function loadDmInbox(){
+    if(!currentUser) return alert('請先 Google 登入才能查看私訊');
+    const box = document.getElementById('dmMessages');
+    box.innerHTML = '<div class="p-4 text-center text-slate-500">載入私訊收件匣中...</div>';
+    const { data, error } = await sbClient.from('forum_dms')
+        .select('*')
+        .or('receiver_id.eq.' + currentUser.id + ',sender_id.eq.' + currentUser.id)
+        .order('created_at', { ascending:false })
+        .limit(100);
+    if(error){
+        box.innerHTML = '<div class="p-4 text-center text-red-600">私訊載入失敗：' + esc(error.message) + '</div>';
+        return;
+    }
+    const rows = groupDmRows(data || [], currentUser.id);
+    const names = await fetchDmPartnerNames(rows.map(function(r){ return r.partnerId; }));
+    renderDmInbox(rows, names);
+    updateDmUnreadDot(countDmUnread(rows));
+}
+
+async function openDmInbox(){
+    if(!currentUser) return alert('請先 Google 登入才能查看私訊');
+    setupDmListener();
+    dmInboxMode = true;
+    dmPartner = null;
+    if(dmChannel){ sbClient.removeChannel(dmChannel); dmChannel = null; }
+    const composer = document.getElementById('dmComposer');
+    if(composer) composer.classList.add('hidden');
+    document.getElementById('dmTitle').textContent = '💌 我的私訊收件匣';
+    document.getElementById('dmPanel').classList.remove('hidden');
+    await loadDmInbox();
+}
+
+async function refreshDmUnread(){
+    if(!currentUser) return;
+    const { data, error } = await sbClient.from('forum_dms')
+        .select('*')
+        .or('receiver_id.eq.' + currentUser.id + ',sender_id.eq.' + currentUser.id)
+        .order('created_at', { ascending:false })
+        .limit(100);
+    if(error) return;
+    updateDmUnreadDot(countDmUnread(groupDmRows(data || [], currentUser.id)));
 }
 
 function init(){
