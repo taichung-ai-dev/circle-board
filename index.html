@@ -90,7 +90,7 @@
 .gal-scroll{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 2px 10px;margin:8px 0;-webkit-overflow-scrolling:touch;}
 .gal-scroll::-webkit-scrollbar{height:6px;}
 .gal-scroll::-webkit-scrollbar-thumb{background:#cbd5e1;border-radius:99px;}
-.gal-slide{position:relative;flex:0 0 auto;height:180px;border-radius:12px;overflow:hidden;cursor:zoom-in;scroll-snap-align:start;background:#f1f5f9;}
+.gal-slide{position:relative;flex:0 0 auto;height:180px;border-radius:12px;overflow:hidden;cursor:zoom-in;scroll-snap-align:start;background:rgba(255,255,255,.06);}
 .gal-slide img{height:100%;width:auto;max-width:none;object-fit:cover;display:block;border-radius:12px;}
 .gal-num{position:absolute;right:8px;bottom:8px;background:rgba(15,23,42,.75);color:#fff;font-size:11px;font-weight:bold;padding:2px 8px;border-radius:99px;letter-spacing:.5px;}
 /* 全螢幕燈箱 */
@@ -600,7 +600,7 @@ function renderPost(p){
     if(gallery.length){
         const slides = gallery.map((u, i) =>
             `<div class="gal-slide" onclick="openLightbox(${JSON.stringify(gallery).replace(/"/g,'&quot;')}, ${i})" title="點擊放大檢視">
-                <img src="${esc(u)}" alt="貼文圖片 ${i+1}" loading="lazy">
+                <img src="${esc(u)}" alt="貼文圖片 ${i+1}" loading="lazy" decoding="async">
                 <span class="gal-num">${i+1}/${gallery.length}</span>
              </div>`).join('');
         galleryHtml = `<div class="gal-scroll" onclick="event.stopPropagation()">${slides}</div>`;
