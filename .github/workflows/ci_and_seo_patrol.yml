@@ -181,8 +181,8 @@ jobs:
           ng circleboard_v2.js "if (_rp.__cb4) { w.__cb4 = true; }" "wrapRenderPost 不得誤複製 __cb4（會永久跳過 enhancer）"
 
           echo "---- (6) 版本遞增 ＋ OAuth 未受影響 ----"
-          g index.html "circleboard_v2.js?v=20261211_2" "circleboard_v2 版號已遞增"
-          ng index.html "circleboard_v2.js?v=20261210_2" "舊版號已換掉"
+          g index.html "circleboard_v2.js?v=20261222_3" "circleboard_v2 版號已遞增"
+                    ng index.html "circleboard_v2.js?v=20261210_2" "舊版號已換掉"
           g index.html "signInWithOAuth" "OAuth 登入仍在（未被干涉）"
 
           echo "---- (7) ★ 上方版面完整保留（創辦人明令：不得拿掉或縮小）----"

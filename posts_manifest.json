@@ -8,6 +8,15 @@
       "articles": [
         {
           "city": "taichung",
+          "href": "posts/local-meetup-anti-scam-guide.html",
+          "emoji": "🛡️",
+          "title": "同城面交怎麼防詐騙？二手交易與同城拼單純面交安全自保實測指南",
+          "subtitle": "台中同城二手交易與拼單湊免運的防詐實戰：四大詐騙套路、3 步驟純面交操作、2 張精裝卡片預覽與 165 查證入口；不依賴外部圖片，零店家公休風險。",
+          "circle_code": "LIFE_MEETUP",
+          "GCM_INTERACTIVE": true
+        },
+        {
+          "city": "taichung",
           "href": "posts/indie-dev-tool-testing-guide.html",
           "emoji": "🧰",
           "title": "獨立開發者去哪找真實用戶互測？Side Project 與 Vibe Coding 工具免費曝光實測指南",
