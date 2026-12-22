@@ -80,35 +80,46 @@
 
   /* ---------- 影片/圖片/工具解析 ---------- */
   function ytId(u){
-    try{
-      if(!u) return '';
-      var s = String(u);
-      var m = s.match(/(?:youtu\.be\/|youtube(?:-nocookie)?\.com\/(?:watch\?v=|embed\/|shorts\/|live\/))([A-Za-z0-9_-]{11})/);
-      if(m) return m[1];
-      m = s.match(/^([A-Za-z0-9_-]{11})$/);
-      return m ? m[1] : '';
-    }catch(e){ return ''; }
-  }
+      try{
+        if(!u) return '';
+        var s = String(u);
+        var m = s.match(/(?:youtu\.be\/|youtube(?:-nocookie)?\.com\/(?:watch\?v=|embed\/|shorts\/|live\/))([A-Za-z0-9_-]{11})/);
+        if(m) return m[1];
+        m = s.match(/^([A-Za-z0-9_-]{11})$/);
+        return m ? m[1] : '';
+      }catch(e){ return ''; }
+    }
 
-  function domainIcon(url){
-    try{
-      var host = String(url || '').toLowerCase();
-      if(host.indexOf('github') !== -1) return '🚀';
-      if(host.indexOf('vercel') !== -1 || host.indexOf('netlify') !== -1 || host.indexOf('pages.dev') !== -1 || host.indexOf('replit') !== -1) return '🧩';
-      if(host.indexOf('suno') !== -1 || host.indexOf('udio') !== -1) return '🎵';
-      if(host.indexOf('youtube') !== -1 || host.indexOf('youtu.be') !== -1) return '▶';
-      if(host.indexOf('instagram') !== -1) return '📸';
-      if(host.indexOf('facebook') !== -1) return '👥';
-      return '🌐';
-    }catch(e){ return '🌐'; }
-  }
+    function sunoId(u){
+      try{
+        if(!u) return '';
+        var s = String(u);
+        var m = s.match(/suno\.com\/(?:song|s)\/([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})/);
+        return m ? m[1] : '';
+      }catch(e){ return ''; }
+    }
 
-  function thumbFor(p){
-    if(p.image_url) return { src: p.image_url, kind: 'image' };
-    var id = ytId(p.external_url);
-    if(id) return { src: 'https://i.ytimg.com/vi/' + id + '/hqdefault.jpg', kind: 'video' };
-    return { src: '', kind: 'link' };
-  }
+    function domainIcon(url){
+      try{
+        var host = String(url || '').toLowerCase();
+        if(host.indexOf('github') !== -1) return '🚀';
+        if(host.indexOf('vercel') !== -1 || host.indexOf('netlify') !== -1 || host.indexOf('pages.dev') !== -1 || host.indexOf('replit') !== -1) return '🧩';
+        if(host.indexOf('suno') !== -1 || host.indexOf('udio') !== -1) return '🎵';
+        if(host.indexOf('youtube') !== -1 || host.indexOf('youtu.be') !== -1) return '▶';
+        if(host.indexOf('instagram') !== -1) return '📸';
+        if(host.indexOf('facebook') !== -1) return '👥';
+        return '🌐';
+      }catch(e){ return '🌐'; }
+    }
+
+    function thumbFor(p){
+      if(p.image_url) return { src: p.image_url, kind: 'image' };
+      var yid = ytId(p.external_url);
+      if(yid) return { src: 'https://i.ytimg.com/vi/' + yid + '/hqdefault.jpg', kind: 'video' };
+      var sid = sunoId(p.external_url);
+      if(sid) return { src: 'https://cdn2.suno.ai/image_large_' + sid + '.jpeg', kind: 'audio' };
+      return { src: '', kind: 'link' };
+    }
 
   function badgeFor(p){
     var t = String(p.type || p.post_type || '');
