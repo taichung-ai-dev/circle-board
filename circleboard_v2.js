@@ -901,57 +901,87 @@
     document.head.appendChild(st);
   }
 
-  function ensureGuideSearchUI() {
-    var wrap = document.getElementById('cbColumns');
-    if (!wrap) return;
-    injectGuideSearchStyle();
-    var box = document.getElementById('cbGuideSearchBox');
-    if (!box) {
-      box = document.createElement('div');
-      box.id = 'cbGuideSearchBox';
-      box.setAttribute('role', 'search');
-      box.innerHTML =
-        '<input id="cbGuideSearchInput" type="text" placeholder="🔍 秒搜七都避雷指南或工具教學（試試：宵夜、讀書、咖啡、寵物、面交、作品集...）" aria-label="搜尋指南">' +
-        '<button id="cbGuideSearchClear" type="button" class="cb-guide-clear">✕ 清除</button>' +
-        '<button id="cbGuideSearchScope" type="button" class="cb-guide-scope" aria-pressed="true">🌐 搜全台灣七都</button>';
-      wrap.parentNode.insertBefore(box, wrap);
-      var input = document.getElementById('cbGuideSearchInput');
-      var clear = document.getElementById('cbGuideSearchClear');
-      var scope = document.getElementById('cbGuideSearchScope');
-      if (input) {
-        input.addEventListener('input', function () {
-          if (cbGuideTimer) clearTimeout(cbGuideTimer);
-          cbGuideTimer = setTimeout(function () {
-            cbGuideTimer = null;
-            cbGuideQuery = input.value.trim();
+  function placeGuideSearchBox(wrap, box) {
+      var promo = wrap.querySelector('#cbPromo');
+      var body = wrap.querySelector(':scope > .cb-cols-body');
+      if (promo) {
+        if (body && promo.nextSibling === body) {
+          wrap.insertBefore(box, body);
+        } else if (promo.nextSibling) {
+          wrap.insertBefore(box, promo.nextSibling);
+        } else {
+          wrap.appendChild(box);
+        }
+      } else if (body) {
+        wrap.insertBefore(box, body);
+      } else {
+        wrap.appendChild(box);
+      }
+    }
+
+    function ensureGuideSearchUI() {
+      var wrap = document.getElementById('cbColumns');
+      if (!wrap) return;
+      injectGuideSearchStyle();
+      var box = document.getElementById('cbGuideSearchBox');
+      if (!box) {
+        box = document.createElement('div');
+        box.id = 'cbGuideSearchBox';
+        box.className = 'cb-guide-search';
+        box.setAttribute('role', 'search');
+        box.innerHTML =
+          '<input id="cbGuideSearchInput" type="text" placeholder="🔍 秒搜七都避雷指南或工具教學（試試：宵夜、讀書、咖啡、寵物、面交、作品集...）" aria-label="搜尋指南">' +
+          '<button id="cbGuideSearchClear" type="button" class="cb-guide-clear">✕ 清除</button>' +
+          '<button id="cbGuideSearchScope" type="button" class="cb-guide-scope" aria-pressed="true">🌐 搜全台灣七都</button>';
+        placeGuideSearchBox(wrap, box);
+
+        var input = document.getElementById('cbGuideSearchInput');
+        var clear = document.getElementById('cbGuideSearchClear');
+        var scope = document.getElementById('cbGuideSearchScope');
+        if (input) {
+          input.addEventListener('input', function () {
+            if (cbGuideTimer) clearTimeout(cbGuideTimer);
+            cbGuideTimer = setTimeout(function () {
+              cbGuideTimer = null;
+              cbGuideQuery = input.value.trim();
+              renderColumns(true);
+            }, 250);
+          });
+        }
+        if (clear) {
+          clear.addEventListener('click', function () {
+            if (cbGuideTimer) { clearTimeout(cbGuideTimer); cbGuideTimer = null; }
+            if (input) input.value = '';
+            cbGuideQuery = '';
             renderColumns(true);
-          }, 250);
-        });
+            if (input && input.focus) input.focus();
+          });
+        }
+        if (scope) {
+          scope.addEventListener('click', function () {
+            if (cbGuideTimer) { clearTimeout(cbGuideTimer); cbGuideTimer = null; }
+            cbGuideQuery = input ? input.value.trim() : '';
+            cbGuideScope = (cbGuideScope === 'all') ? 'city' : 'all';
+            scope.textContent = (cbGuideScope === 'all') ? '🌐 搜全台灣七都' : '📍 僅搜當前城市';
+            scope.setAttribute('aria-pressed', cbGuideScope === 'all' ? 'true' : 'false');
+            renderColumns(true);
+          });
+        }
+        return;
       }
-      if (clear) {
-        clear.addEventListener('click', function () {
-          if (cbGuideTimer) { clearTimeout(cbGuideTimer); cbGuideTimer = null; }
-          if (input) input.value = '';
-          cbGuideQuery = '';
-          renderColumns(true);
-          if (input && input.focus) input.focus();
-        });
-      }
-      if (scope) {
-        scope.addEventListener('click', function () {
-          if (cbGuideTimer) { clearTimeout(cbGuideTimer); cbGuideTimer = null; }
-          cbGuideQuery = input ? input.value.trim() : '';
-          cbGuideScope = (cbGuideScope === 'all') ? 'city' : 'all';
-          scope.textContent = (cbGuideScope === 'all') ? '🌐 搜全台灣七都' : '📍 僅搜當前城市';
-          scope.setAttribute('aria-pressed', cbGuideScope === 'all' ? 'true' : 'false');
-          renderColumns(true);
-        });
+
+      // 已建立：只在未建立、脫離或順序錯誤時校正；聚焦輸入時不得移動。
+      var input = document.getElementById('cbGuideSearchInput');
+      var body = wrap.querySelector(':scope > .cb-cols-body');
+      if (!body) body = getGuideColumnsBody(wrap);
+      var promo = wrap.querySelector('#cbPromo');
+      var anchored = !!(promo && body &&
+        box.previousElementSibling === promo &&
+        box.nextElementSibling === body);
+      if (!anchored && (!input || document.activeElement !== input)) {
+        placeGuideSearchBox(wrap, box);
       }
     }
-    if (box.nextElementSibling !== wrap) {
-      wrap.parentNode.insertBefore(box, wrap);
-    }
-  }
 
   function renderGuideResults() {
     var wrap = document.getElementById('cbColumns');
@@ -1360,16 +1390,22 @@
   }
 
   function getGuideColumnsBody(wrap) {
-    var body = wrap.querySelector(':scope > .cb-cols-body');
-    if (body) return body;
-    body = document.createElement('div');
-    body.className = 'cb-cols-body';
-    var promo = wrap.querySelector('#cbPromo');
-    if (promo && promo.nextSibling) wrap.insertBefore(body, promo.nextSibling);
-    else if (promo) wrap.appendChild(body);
-    else wrap.prepend(body);
-    return body;
-  }
+      var body = wrap.querySelector(':scope > .cb-cols-body');
+      if (body) return body;
+      body = document.createElement('div');
+      body.className = 'cb-cols-body';
+      var box = wrap.querySelector('#cbGuideSearchBox');
+      if (box) {
+        if (box.nextSibling) wrap.insertBefore(body, box.nextSibling);
+        else wrap.appendChild(body);
+        return body;
+      }
+      var promo = wrap.querySelector('#cbPromo');
+      if (promo && promo.nextSibling) wrap.insertBefore(body, promo.nextSibling);
+      else if (promo) wrap.appendChild(body);
+      else wrap.prepend(body);
+      return body;
+    }
 
   function renderColumns(force) {
     var wrap = document.getElementById('cbColumns');
