@@ -433,7 +433,8 @@
       el.dataset.workExcerpt = String(p.content || '').slice(0, 220);
       el.dataset.workCategory = b.label;
       el.dataset.workLink = String(p.external_url || '');
-      el.addEventListener('click', function(){ openInlinePlayer(p); });
+            el.dataset.workImage = String(th.src || '');
+            el.addEventListener('click', function(){ openInlinePlayer(p); });
       return el;
     }
 
@@ -660,11 +661,13 @@
   }
 
   function setCreatorQuote(uid, text){
-    try {
-      localStorage.setItem(creatorStoreKey(uid, 'quote'), String(text || ''));
-      return true;
-    } catch(e) { return false; }
-  }
+      try {
+        localStorage.setItem(creatorStoreKey(uid, 'quote'), String(text || ''));
+        window.__addonCreatorUid = uid;
+        window.__addonCreatorQuote = String(text || '');
+        return true;
+      } catch(e) { return false; }
+    }
 
   function setSettingsStatus(id, msg, warn){
     var el = document.getElementById(id);
@@ -858,7 +861,9 @@
       window.__addonBoardAvatar = boardAvatarUrl;
       var quoteEl = document.getElementById('addonAuthorQuote');
       var savedQuote = getCreatorQuote(uid);
-      if(quoteEl){
+            window.__addonCreatorUid = uid;
+            window.__addonCreatorQuote = savedQuote;
+            if(quoteEl){
         quoteEl.textContent = savedQuote;
         quoteEl.classList.toggle('hidden', !savedQuote);
       }
