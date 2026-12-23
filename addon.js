@@ -939,6 +939,89 @@
   /* 對外仍以 window.openCreatorPortfolio 暴露（不破壞既有呼叫契約） */
   window.openCreatorPortfolio = openCreatorPortfolio;
 
+  function profileRowsFor(field, value) {
+    var v = String(value || '').trim();
+    if (!v) return Promise.resolve([]);
+    return supabaseFetch('users_profile?' + field + '=eq.' + encodeURIComponent(v) + '&select=*', { method: 'GET' })
+      .then(function (resp) { return resp.json().catch(function(){ return []; }); })
+      .catch(function () { return []; });
+  }
+
+  async function findCreatorIdByName(name) {
+    var clean = String(name || '').trim();
+    if (!clean) return null;
+    if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(clean)) return clean;
+    var rows = await profileRowsFor('nickname', clean);
+    if (rows && rows.length > 0 && rows[0] && rows[0].id) return rows[0].id;
+    return null;
+  }
+
+  function showPortfolioNotFound(name) {
+    ensurePortfolioModal();
+    var modal = document.getElementById('addonPortfolioModal');
+    if (modal) {
+      modal.classList.remove('hidden');
+      modal.classList.add('flex', 'flex-col');
+      modal.scrollTop = 0;
+      try { document.body.style.overflow = 'hidden'; } catch (e) {}
+    }
+    var nameEl = document.getElementById('addonAuthorName');
+    var circleEl = document.getElementById('addonAuthorCircle');
+    var grid = document.getElementById('addonPortfolioGrid');
+    if (nameEl) nameEl.innerText = '作品集展覽館';
+    if (circleEl) circleEl.innerText = '生活圈層：請確認創作者名稱';
+    if (grid) {
+      grid.innerHTML = '<div class="p-6 text-center text-slate-400 col-span-full">' +
+        '尚未找到「' + String(name || '') + '」的作品集。請確認創作者名稱，或聯絡創作者。</div>';
+    }
+    return null;
+  }
+
+  async function openCreatorPortfolioByName(name) {
+    try {
+      ensurePortfolioModal();
+      var modal = document.getElementById('addonPortfolioModal');
+      if (modal) {
+        modal.classList.remove('hidden');
+        modal.classList.add('flex', 'flex-col');
+        modal.scrollTop = 0;
+        try { document.body.style.overflow = 'hidden'; } catch (e) {}
+      }
+      var nameEl = document.getElementById('addonAuthorName');
+      var circleEl = document.getElementById('addonAuthorCircle');
+      var grid = document.getElementById('addonPortfolioGrid');
+      if (nameEl) nameEl.innerText = '載入中...';
+      if (circleEl) circleEl.innerText = '生活圈層：讀取中';
+      if (grid) grid.innerHTML = '<div class="p-6 text-center text-slate-400 col-span-full">⏳ 正在載入作品集...</div>';
+      var uid = await findCreatorIdByName(name);
+      if (!uid) {
+        showPortfolioNotFound(name);
+        return null;
+      }
+      await openCreatorPortfolio(uid);
+      return uid;
+    } catch (e) {
+      console.warn('deep link portfolio failed:', e);
+      showPortfolioNotFound(name);
+      return null;
+    }
+  }
+
+  function bootDeepLinkPortfolio() {
+    try {
+      if (window.__addonDeepLinkOpened) return;
+      var deep = new URLSearchParams(window.location.search).get('portfolio');
+      if (!deep) return;
+      window.__addonDeepLinkOpened = true;
+      setTimeout(function () { openCreatorPortfolioByName(deep); }, 600);
+    } catch (e) {
+      console.warn('deep link parse failed:', e);
+    }
+  }
+
+  document.addEventListener('DOMContentLoaded', bootDeepLinkPortfolio);
+  if (document.readyState !== 'loading') setTimeout(bootDeepLinkPortfolio, 300);
+
   window.closeCreatorPortfolio = function(){
     var modal = document.getElementById('addonPortfolioModal');
     if(modal){ modal.classList.add('hidden'); modal.classList.remove('flex'); modal.scrollTop = 0; }

@@ -9,7 +9,7 @@
 (function () {
   'use strict';
 
-  var VERSION = '20261223_7';
+  var VERSION = '20261223_8';
   var W = 1080;
   var H = 1920;
   var DEFAULT_CIRCLE = 'NIGHT_OWL';
@@ -311,9 +311,16 @@
       u.hash = '';
       u.searchParams.set('circle', code);
       u.searchParams.set('src', 'poster');
+      if (currentOptions && currentOptions.creatorName) {
+        u.searchParams.set('portfolio', currentOptions.creatorName);
+      }
       return u.toString();
     } catch (e) {
-      return SITE_URL + '?circle=' + encodeURIComponent(code) + '&src=poster';
+      var fallback = SITE_URL + '?circle=' + encodeURIComponent(code) + '&src=poster';
+      if (currentOptions && currentOptions.creatorName) {
+        fallback += '&portfolio=' + encodeURIComponent(currentOptions.creatorName);
+      }
+      return fallback;
     }
   }
 
@@ -942,11 +949,12 @@
             '<label class="cb-poster-field">主標題<input id="cbPosterTitle" type="text" maxlength="120" /></label>' + '<label class="cb-poster-field">副標金句<textarea id="cbPosterSubtitle" maxlength="240"></textarea></label>'
             + '<div class="cb-poster-field">✨ 挑選海報展示作品（最多勾選 3 件）<div id="cbPosterWorks" class="cb-poster-works"></div><span id="cbPosterWorkStatus" class="cb-poster-work-status"></span></div>'
             + '<div class="cb-poster-actions">' +
-              '<button id="cbPosterDownload" type="button">⬇️ 下載 PNG</button>' +
+              '<button id="cbPosterDownload" type="button">⬇ 存圖發限動 / LINE</button>' +
               '<button id="cbPosterShare" type="button">📤 分享</button>' +
-              '<button id="cbPosterCopy" type="button">🔗 複製連結</button>' +
+              '<button id="cbPosterCopy" type="button">🔗 複製展覽館邀請網址</button>' +
             '</div>' +
             '<p id="cbPosterStatus" class="cb-poster-status">準備生成...</p>' +
+            '<p id="cbPosterShareHint" style="margin:6px 0 0;font-size:.76rem;line-height:1.5;color:#94a3b8">發圖片請按【存圖發限動】；傳網址給朋友請按【複製邀請網址】，對方點開將直達你的作品集</p>' +
           '</div>' +
         '</div>' +
       '</div>';
