@@ -623,12 +623,13 @@
         for (var fs = 68; fs >= 52; fs -= 2) {
           ctx.font = '900 ' + fs + 'px "PingFang TC","Microsoft JhengHei","Noto Sans TC",system-ui,sans-serif';
           var candidate = wrapLines(ctx, displayTitle, 800);
-          if (candidate.length <= 2) { titleSize = fs; pTitleLines = candidate; break; }
+          var lineLimit = fs <= 60 ? 3 : 2;
+          if (candidate.length <= lineLimit) { titleSize = fs; pTitleLines = candidate; break; }
           pTitleLines = candidate;
         }
-        if (pTitleLines.length > 2) {
-          pTitleLines = pTitleLines.slice(0, 2);
-          pTitleLines[1] = trimToWidth(ctx, pTitleLines[1], 800);
+        if (pTitleLines.length > 3) {
+          pTitleLines = pTitleLines.slice(0, 3);
+          pTitleLines[2] = trimToWidth(ctx, pTitleLines[2], 800);
         }
         ctx.font = '900 ' + titleSize + 'px "PingFang TC","Microsoft JhengHei","Noto Sans TC",system-ui,sans-serif';
         ctx.fillStyle = '#f8fafc';
