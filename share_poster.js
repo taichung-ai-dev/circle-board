@@ -9,7 +9,7 @@
 (function () {
   'use strict';
 
-  var VERSION = '20261223_4';
+  var VERSION = '20261223_5';
   var W = 1080;
   var H = 1920;
   var DEFAULT_CIRCLE = 'NIGHT_OWL';
@@ -193,11 +193,18 @@
       if(!grid) return [];
       var cards = grid.querySelectorAll('.addon-card');
       var out = [];
-      for (var i = 0; i < cards.length && out.length < 3; i++) {
+      for (var i = 0; i < cards.length && out.length < 100; i++) {
         var card = cards[i];
         var title = card.getAttribute('data-work-title') || '';
         var category = card.getAttribute('data-work-category') || '';
         var excerpt = card.getAttribute('data-work-excerpt') || '';
+        var link = String(card.getAttribute('data-work-link') || '');
+        var dataSunoUuid = String(card.getAttribute('data-suno-uuid') || '');
+        var sunoUuid = dataSunoUuid;
+        if (!sunoUuid) {
+          var sunoMatch = link.match(/\/song\/([A-Za-z0-9]+)/);
+          if (sunoMatch) sunoUuid = sunoMatch[1];
+        }
         if (!title) {
           var titleEl = card.querySelector('h4');
           title = titleEl ? titleEl.textContent.trim() : '';
@@ -212,7 +219,15 @@
           domSrc = domImg.currentSrc || domImg.getAttribute('src') || domImg.src || '';
         }
         var dataSrc = String(card.getAttribute('data-work-image') || '').slice(0, 2048);
-        if (title) out.push({ title: title, category: category, excerpt: excerpt, image: String(domSrc || dataSrc).slice(0, 2048) });
+        var sunoFallback = sunoUuid ? 'https://cdn2.suno.ai/image_large_' + sunoUuid + '.jpeg' : '';
+        if (title) out.push({
+          title: title,
+          category: category,
+          excerpt: excerpt,
+          image: String(domSrc || dataSrc || sunoFallback).slice(0, 2048),
+          sunoUuid: sunoUuid || '',
+          isSuno: !!sunoUuid
+        });
       }
       return out;
     } catch (e) {
@@ -381,6 +396,12 @@
     }
   }
 
+  function renderPoster() {
+    if (!currentOptions || currentOptions._sunoRefreshDone) return;
+    currentOptions._sunoRefreshDone = true;
+    regenPoster();
+  }
+
   function loadWorkImage(ctx, work, x, y, size, palette) {
     if (!work.image) return;
     var proxy = posterCoverProxyUrl(work.image);
@@ -414,6 +435,7 @@
             var preview = document.getElementById('cbPosterImg');
             if (data && preview) preview.src = data;
           }
+          if (work.sunoUuid) renderPoster();
         } catch (e) {}
       };
       img.onerror = function () {
@@ -513,9 +535,12 @@
       var title = String(options.title || '我的 Circle Board 作品集').trim() || '我的 Circle Board 作品集';
       var subtitle = String(options.subtitle || '用一張海報，分享你的生活圈與創作').trim();
       var siteUrl = String(options.siteUrl || SITE_URL);
-      var works = Array.isArray(options.works) ? options.works.slice(0, 3) : [];
+      var allWorks = Array.isArray(options.works) ? options.works : [];
+      var selectedIndexes = Array.isArray(options.selectedWorkIndexes) ? options.selectedWorkIndexes.slice(0, 3) : [0, 1, 2];
+      var works = selectedIndexes.map(function (i) { return allWorks[i]; }).filter(Boolean).slice(0, 3);
+      var totalWorks = allWorks.length;
       var creatorName = String(options.creatorName || '').trim();
-      var isPortfolio = options.mode === 'portfolio' && works.length > 0;
+      var isPortfolio = options.mode === 'portfolio' && allWorks.length > 0;
       var palette = getCirclePalette(circle.code, getActiveCircleCodes().indexOf(circle.code), options.hueOffset);
 
       /* 該圈層專屬暗夜漸層 */
@@ -598,21 +623,21 @@
 
       /* 圈層 chip */
       var chipText = circle.emoji + ' ' + circle.name;
-      ctx.font = '800 30px "PingFang TC","Microsoft JhengHei",system-ui,sans-serif';
+      ctx.font = '800 28px "PingFang TC","Microsoft JhengHei",system-ui,sans-serif';
       var chipW = Math.min(800, 150 + ctx.measureText(chipText).width);
       ctx.fillStyle = palette.chipBg;
-      roundRect(ctx, 145, 386, chipW, 66, 33);
+      roundRect(ctx, 145, 330, chipW, 66, 33);
       ctx.fill();
       ctx.strokeStyle = palette.chipBorder;
       ctx.lineWidth = 1.5;
       ctx.stroke();
-      ctx.fillStyle = palette.accent;
+      ctx.fillStyle = '#ffffff';
       ctx.textAlign = 'left';
-      ctx.fillText(chipText, 175, 431);
+      ctx.fillText(chipText, 175, 371);
 
       /* 強調線：即時跟隨圈層 */
       ctx.fillStyle = palette.accent;
-      roundRect(ctx, 145, 362, 96, 6, 3);
+      roundRect(ctx, 145, 306, 96, 6, 3);
       ctx.fill();
 
       /* 主標題 / 副標（作品集版會把作品卡放到中央） */
@@ -634,7 +659,8 @@
         ctx.font = '900 ' + titleSize + 'px "PingFang TC","Microsoft JhengHei","Noto Sans TC",system-ui,sans-serif';
         ctx.fillStyle = '#f8fafc';
         var titleLineHeight = Math.round(titleSize * 1.18);
-        var cursorY = 430;
+        var badgeBottom = 330 + 66;
+        var cursorY = badgeBottom + 26 + Math.round(titleSize * 0.72);
         pTitleLines.forEach(function (line, idx) {
           ctx.fillText(line, 145, cursorY + idx * titleLineHeight);
         });
@@ -647,16 +673,17 @@
         var subText = isPortfolio
           ? (subtitle || '在同頻的生活圈裡，遇見懂你作品的人')
           : (subtitle || '用一張海報，分享你的生活圈與創作');
-        ctx.font = '400 27px "PingFang TC","Microsoft JhengHei",system-ui,sans-serif';
+        ctx.font = '400 32px "PingFang TC","Microsoft JhengHei",system-ui,sans-serif';
         ctx.fillStyle = '#cbd5e1';
         var pSubLines = wrapLines(ctx, subText, 800);
-        if (pSubLines.length > 2) {
-          pSubLines = pSubLines.slice(0, 2);
-          pSubLines[1] = trimToWidth(ctx, pSubLines[1], 800);
+        var maxSubLines = pTitleLines.length >= 3 ? 1 : 2;
+        if (pSubLines.length > maxSubLines) {
+          pSubLines = pSubLines.slice(0, maxSubLines);
+          if (maxSubLines > 0) pSubLines[maxSubLines - 1] = trimToWidth(ctx, pSubLines[maxSubLines - 1], 800);
         }
         var subtitleY = separatorY + 34;
         pSubLines.forEach(function (line, idx) {
-          ctx.fillText(line, 145, subtitleY + idx * 38);
+          ctx.fillText(line, 145, subtitleY + idx * 44);
         });
 
         /* 精選作品展示區：920px 核心視覺 */
@@ -671,9 +698,12 @@
         ctx.lineWidth = 1.5;
         ctx.stroke();
 
+        var worksLabel = isPortfolio && totalWorks > 3
+          ? '✨ 精選代表作（全館共 ' + totalWorks + ' 件）'
+          : '✨ 精選作品';
         ctx.fillStyle = '#f8fafc';
         ctx.font = '900 30px "PingFang TC","Microsoft JhengHei",system-ui,sans-serif';
-        ctx.fillText('✨ 精選作品', wx + 30, wy + 52);
+        ctx.fillText(worksLabel, wx + 30, wy + 52);
         if (creatorName) {
           ctx.fillStyle = palette.muted;
           ctx.font = '800 18px system-ui,sans-serif';
@@ -858,6 +888,12 @@
       + '.cb-poster-field select:focus,.cb-poster-field input:focus,.cb-poster-field textarea:focus{border-color:rgba(168,85,247,.75);'
       + 'box-shadow:0 0 0 3px rgba(168,85,247,.15);}'
       + '.cb-poster-field textarea{min-height:72px;resize:vertical;}'
+      + '.cb-poster-works{display:flex;flex-direction:column;gap:6px;max-height:180px;overflow:auto;border:1px solid rgba(255,255,255,.14);border-radius:12px;background:rgba(0,0,0,.28);padding:8px;}'
+      + '.cb-poster-works label{display:flex;gap:8px;align-items:flex-start;font-size:.76rem;font-weight:600;color:#cbd5e1;line-height:1.45;cursor:pointer;}'
+      + '.cb-poster-works input{margin:3px 0 0;flex:0 0 auto;accent-color:#a855f7;}'
+      + '.cb-poster-works label span{min-width:0;}'
+      + '.cb-poster-work-empty{font-size:.78rem;color:#94a3b8;padding:8px;}'
+      + '.cb-poster-work-status{font-size:.72rem;color:#94a3b8;}'
       + '.cb-poster-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px;}'
       + '.cb-poster-actions button{border:0;border-radius:999px;padding:11px 14px;font-size:.82rem;font-weight:900;cursor:pointer;white-space:nowrap;}'
       + '#cbPosterDownload{background:linear-gradient(135deg,#a855f7,#ec4899);color:#fff;}'
@@ -899,9 +935,9 @@
           '<div class="cb-poster-controls">' +
             '<label class="cb-poster-field">生活圈層<select id="cbPosterCircle"></select></label>' +
             '<label class="cb-poster-field">色相微調<input id="cbPosterHue" type="range" min="-60" max="60" step="1" value="0" aria-label="色相微調" /></label>' +
-            '<label class="cb-poster-field">主標題<input id="cbPosterTitle" type="text" maxlength="120" /></label>' +
-            '<label class="cb-poster-field">副標金句<textarea id="cbPosterSubtitle" maxlength="240"></textarea></label>' +
-            '<div class="cb-poster-actions">' +
+            '<label class="cb-poster-field">主標題<input id="cbPosterTitle" type="text" maxlength="120" /></label>' + '<label class="cb-poster-field">副標金句<textarea id="cbPosterSubtitle" maxlength="240"></textarea></label>'
+            + '<div class="cb-poster-field">✨ 挑選海報展示作品（最多勾選 3 件）<div id="cbPosterWorks" class="cb-poster-works"></div><span id="cbPosterWorkStatus" class="cb-poster-work-status"></span></div>'
+            + '<div class="cb-poster-actions">' +
               '<button id="cbPosterDownload" type="button">⬇️ 下載 PNG</button>' +
               '<button id="cbPosterShare" type="button">📤 分享</button>' +
               '<button id="cbPosterCopy" type="button">🔗 複製連結</button>' +
@@ -1009,11 +1045,75 @@
     el.className = 'cb-poster-status' + (warn ? ' warn' : '');
   }
 
+  function workPickerIndexes() {
+    var box = document.getElementById('cbPosterWorks');
+    if (!box) return [];
+    return Array.prototype.slice.call(box.querySelectorAll('input[type="checkbox"]:checked'))
+      .map(function (cb) { return Number(cb.dataset.index); });
+  }
+
+  function updateWorkPickerStatus() {
+    var el = document.getElementById('cbPosterWorkStatus');
+    if (!el) return;
+    var n = workPickerIndexes().length;
+    var total = currentOptions && currentOptions.mode === 'portfolio' && Array.isArray(currentOptions.works)
+      ? currentOptions.works.length : 0;
+    el.textContent = '已選 ' + n + ' / 3' + (total > 3 ? '（全館 ' + total + ' 件）' : '');
+  }
+
+  function populateWorkPicker() {
+    var box = document.getElementById('cbPosterWorks');
+    if (!box) return;
+    box.innerHTML = '';
+    var works = currentOptions && currentOptions.mode === 'portfolio' && Array.isArray(currentOptions.works)
+      ? currentOptions.works : [];
+    if (!works.length) {
+      var empty = document.createElement('div');
+      empty.className = 'cb-poster-work-empty';
+      empty.textContent = currentOptions && currentOptions.mode === 'portfolio' ? '此作品集還沒有可選作品' : '此模式不展示作品選取';
+      box.appendChild(empty);
+      updateWorkPickerStatus();
+      return;
+    }
+    var selected = {};
+    (currentOptions.selectedWorkIndexes || []).forEach(function (i) { selected[Number(i)] = true; });
+    works.forEach(function (work, i) {
+      var label = document.createElement('label');
+      var cb = document.createElement('input');
+      cb.type = 'checkbox';
+      cb.dataset.index = String(i);
+      cb.checked = !!selected[i];
+      cb.addEventListener('change', function () {
+        var checked = workPickerIndexes();
+        if (checked.length > 3) {
+          cb.checked = false;
+          setPosterStatus('最多勾選 3 件作品。', true);
+        }
+        currentOptions.selectedWorkIndexes = workPickerIndexes();
+        updateWorkPickerStatus();
+        regenPoster();
+      });
+      var span = document.createElement('span');
+      span.textContent = (i + 1) + '. ' + (work.title || '無題') + (work.category ? ' · ' + work.category : '');
+      label.appendChild(cb);
+      label.appendChild(span);
+      box.appendChild(label);
+    });
+    updateWorkPickerStatus();
+  }
+
   function openPosterModal(options) {
     try {
       ensurePosterModal();
       var opts = options || {};
       var ctx = opts.circle ? circleInfo(opts.circle) : defaultCircle();
+      var sourceWorks = Array.isArray(opts.works) ? opts.works : [];
+      var mappedWorks = sourceWorks.slice(0, opts.mode === 'portfolio' ? 100 : 3).map(function (w) {
+        return typeof w === 'string' ? { title: w, category: '', excerpt: '' } : (w || {});
+      });
+      var selectedIndexes = Array.isArray(opts.selectedWorkIndexes)
+        ? opts.selectedWorkIndexes.slice(0, 3)
+        : [0, 1, 2].filter(function (i) { return !!mappedWorks[i]; });
       currentOptions = {
         circle: ctx,
         title: String(opts.title || ctx.name || '我的 Circle Board 作品集').slice(0, 120),
@@ -1022,9 +1122,8 @@
         mode: opts.mode || '',
         creatorName: opts.creatorName || '',
         hueOffset: Number(opts.hueOffset || 0),
-        works: (Array.isArray(opts.works) ? opts.works : []).slice(0, 3).map(function (w) {
-          return typeof w === 'string' ? { title: w, category: '', excerpt: '' } : (w || {});
-        })
+        works: mappedWorks,
+        selectedWorkIndexes: selectedIndexes
       };
       window.__lastPosterOptions = currentOptions;
       currentShareUrl = buildShareUrl(currentOptions.circle.code);
@@ -1037,6 +1136,7 @@
       if (titleEl) titleEl.value = currentOptions.title;
       if (subEl) subEl.value = currentOptions.subtitle;
       if (hueEl) hueEl.value = String(currentOptions.hueOffset);
+      populateWorkPicker();
 
       currentCanvas = renderCirclePoster(currentOptions);
       if (currentCanvas) {
