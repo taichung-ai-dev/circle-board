@@ -113,13 +113,30 @@
     }
 
     function sunoShortId(u){
-        try{
-          if(!u) return '';
-          var s = String(u);
-          var m = s.match(/(?:https?:\/\/)?(?:www\.)?suno\.com\/s\/([A-Za-z0-9]{10,32})(?:[?#].*)?$/i);
-          return m ? m[1] : '';
-        }catch(e){ return ''; }
-      }
+      try{
+        if(!u) return '';
+        var s = String(u);
+        var m = s.match(/(?:https?:\/\/)?(?:www\.)?suno\.com\/s\/([A-Za-z0-9]{10,32})(?:[?#].*)?$/i);
+        return m ? m[1] : '';
+      }catch(e){ return ''; }
+    }
+
+    function sunoShortCacheKey(shortId){ return 'suno_uuid_' + shortId; }
+
+    function sunoReadShortCover(shortId){
+      try{
+        var uuid = localStorage.getItem(sunoShortCacheKey(shortId)) || '';
+        var cover = localStorage.getItem('suno_cover_' + shortId) || '';
+        return { uuid: uuid, cover: cover };
+      }catch(e){ return { uuid: '', cover: '' }; }
+    }
+
+    function sunoWriteShortCover(shortId, parsed){
+      try{
+        if(parsed && parsed.uuid) localStorage.setItem(sunoShortCacheKey(shortId), parsed.uuid);
+        if(parsed && parsed.cover) localStorage.setItem('suno_cover_' + shortId, parsed.cover);
+      }catch(e){}
+    }
 
       function isUuid(s){
         return /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/.test(String(s || ''));
@@ -289,11 +306,20 @@
         var yid = ytId(p.external_url);
         if(yid) return { src: 'https://i.ytimg.com/vi/' + yid + '/hqdefault.jpg', kind: 'video' };
         var sid = sunoId(p.external_url);
-        if(sid) {
+        if (sid) {
           var steps = sunoCdnSteps(sid);
           return { src: steps[0], kind: 'audio', uuid: sid, steps: steps, isSuno: true };
         }
-        if(sunoShortId(p.external_url)) return { src: '', kind: 'audio', needsResolve: true, isSuno: true };
+        var shortId = sunoShortId(p.external_url);
+        if (shortId) {
+          var cached = sunoReadShortCover(shortId);
+          if (cached.uuid && isUuid(cached.uuid)) {
+            var cachedSteps = sunoCdnSteps(cached.uuid);
+            return { src: cachedSteps[0], kind: 'audio', uuid: cached.uuid, steps: cachedSteps, isSuno: true };
+          }
+          if (cached.cover) return { src: cached.cover, kind: 'audio', cover: cached.cover, steps: [cached.cover], isSuno: true };
+          return { src: '', kind: 'audio', needsResolve: true, isSuno: true };
+        }
         return { src: '', kind: 'link' };
       }
 
@@ -421,10 +447,12 @@
         else thumbImg.addEventListener('error', function(){ replaceWithFallback(this, p); });
       }
       var placeholder = el.querySelector('[data-suno-placeholder="1"]');
-      if(placeholder && th.needsResolve){
+      if (placeholder && th.needsResolve) {
         el.dataset.sunoResolve = '1';
+        var shortId = sunoShortId(p.external_url);
         resolveSunoShortCover(p.external_url, function(parsed){
           if(!parsed || (!parsed.uuid && !parsed.cover)) return;
+          if(shortId) sunoWriteShortCover(shortId, parsed);
           replacePlaceholderWithCover(placeholder, parsed, p);
         });
       }

@@ -9,7 +9,7 @@
 (function () {
   'use strict';
 
-  var VERSION = '20261223_6';
+  var VERSION = '20261223_7';
   var W = 1080;
   var H = 1920;
   var DEFAULT_CIRCLE = 'NIGHT_OWL';
@@ -434,6 +434,10 @@
             var data = canvasDataURL(ctx.canvas);
             var preview = document.getElementById('cbPosterImg');
             if (data && preview) preview.src = data;
+          }
+          if (work.image && currentOptions && !currentOptions._proxyRedrawDone) {
+            currentOptions._proxyRedrawDone = true;
+            renderPoster();
           }
           if (work.sunoUuid) renderPoster();
         } catch (e) {}
@@ -1171,11 +1175,27 @@
     }
   }
 
+  function selectedCircleCode() {
+    try {
+      var sel = document.getElementById('cbPosterCircle');
+      if (sel) {
+        if (sel.selectedIndex >= 0 && sel.options && sel.options[sel.selectedIndex]) {
+          var v = sel.options[sel.selectedIndex].value;
+          if (v) return v;
+        }
+        if (sel.value) return sel.value;
+      }
+    } catch (e) {}
+    return (currentOptions && currentOptions.circle && currentOptions.circle.code) || DEFAULT_CIRCLE;
+  }
+
   function copyCurrent() {
     try {
-      if (!currentShareUrl) currentShareUrl = buildShareUrl(currentOptions ? currentOptions.circle.code : DEFAULT_CIRCLE);
+      var code = selectedCircleCode();
+      if (currentOptions) currentOptions.circle = circleInfo(code);
+      currentShareUrl = buildShareUrl(code);
       copyText(currentShareUrl).then(function (ok) {
-        setPosterStatus(ok ? '✅ 已複製分享連結（?circle=&src=poster）' : '複製失敗，請手動複製', !ok);
+        setPosterStatus(ok ? '✅ 已複製分享連結（?circle=' + encodeURIComponent(code) + '&src=poster）' : '複製失敗，請手動複製', !ok);
       }, function () {
         setPosterStatus('複製失敗，請手動複製', true);
       });
