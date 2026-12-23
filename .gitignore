@@ -19,3 +19,10 @@ report_*.html
 report_*.pdf
 youtube_promo_pack.md
 error.log
+
+# ── Playwright 測試暫存與 npm  lock（2026-12-23） ─
+node_modules/
+test-results/
+tmp/
+.tmp/
+package-lock.json
