@@ -112,14 +112,190 @@
       }catch(e){ return '🌐'; }
     }
 
-    function thumbFor(p){
-      if(p.image_url) return { src: p.image_url, kind: 'image' };
-      var yid = ytId(p.external_url);
-      if(yid) return { src: 'https://i.ytimg.com/vi/' + yid + '/hqdefault.jpg', kind: 'video' };
-      var sid = sunoId(p.external_url);
-      if(sid) return { src: 'https://cdn2.suno.ai/image_large_' + sid + '.jpeg', kind: 'audio' };
-      return { src: '', kind: 'link' };
-    }
+    function sunoShortId(u){
+        try{
+          if(!u) return '';
+          var s = String(u);
+          var m = s.match(/(?:https?:\/\/)?(?:www\.)?suno\.com\/s\/([A-Za-z0-9]{10,32})(?:[?#].*)?$/i);
+          return m ? m[1] : '';
+        }catch(e){ return ''; }
+      }
+
+      function isUuid(s){
+        return /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/.test(String(s || ''));
+      }
+
+      function sunoUuidFromAny(s){
+        try{
+          var m = String(s || '').match(/([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})/);
+          return m ? m[1] : '';
+        }catch(e){ return ''; }
+      }
+
+      function sunoCdnSteps(uuid){
+        return [
+          'https://cdn2.suno.ai/image_large_' + uuid + '.jpeg',
+          'https://cdn1.suno.ai/image_large_' + uuid + '.jpeg',
+          'https://cdn2.suno.ai/image_' + uuid + '.jpeg',
+          'https://cdn1.suno.ai/image_' + uuid + '.jpeg'
+        ];
+      }
+
+      function isHttpImageUrl(u){
+        var s = String(u || '');
+        if(!/^https?:\/\//i.test(s)) return false;
+        return /\.(jpe?g|png|webp|gif)(\?.*)?$/i.test(s) || /cdn[12]\.suno\.ai\/image/i.test(s);
+      }
+
+      function extractOgImage(html){
+        try{
+          var s = String(html || '');
+          return (s.match(/<meta[^>]+(?:property|name)=["']og:image["'][^>]+content=["']([^"']+)["'][^>]*>/i)
+            || s.match(/<meta[^>]+content=["']([^"']+)["'][^>]+(?:property|name)=["']og:image["'][^>]*>/i)
+            || s.match(/<meta[^>]+(?:property|name)=["']twitter:image["'][^>]+content=["']([^"']+)["'][^>]*>/i)
+            || s.match(/<meta[^>]+content=["']([^"']+)["'][^>]+(?:property|name)=["']twitter:image["'][^>]*>/i) || [''])[1] || '';
+        }catch(e){ return ''; }
+      }
+
+      function extractPreloadImage(html){
+        try{
+          var s = String(html || '');
+          return (s.match(/<link[^>]+rel=["']preload["'][^>]+as=["']image["'][^>]+href=["']([^"']+)["'][^>]*>/i)
+            || s.match(/<link[^>]+href=["']([^"']+)["'][^>]+rel=["']preload["'][^>]+as=["']image["'][^>]*>/i) || [''])[1] || '';
+        }catch(e){ return ''; }
+      }
+
+      function extractSunoUrlFromText(s){
+        try{
+          var m = String(s || '').match(/https?:\/\/(?:www\.)?suno\.com\/(?:song|s)\/[^\s"'<>)]+/i);
+          return m ? m[0].replace(/[),.;:!?]+$/, '') : '';
+        }catch(e){ return ''; }
+      }
+
+      function parseSunoResolverPayload(text, externalUrl){
+        var html = '';
+        var thumbnail = '';
+        if (text) {
+          var t = String(text).trim();
+          if (t.charAt(0) === '{') {
+            try {
+              var obj = JSON.parse(t);
+              thumbnail = obj.thumbnail_url || obj.thumbnail || obj.image || obj.image_url || '';
+              html = obj.html || obj.contents || '';
+            } catch(e) { html = t; }
+          } else {
+            html = t;
+          }
+        }
+        if (!thumbnail) thumbnail = extractOgImage(html) || extractPreloadImage(html);
+        if (!thumbnail) {
+          var m = html.match(/(https?:\/\/cdn[12]\.suno\.ai\/image(?:_large)?_[0-9a-fA-F-]{36}\.jpeg)/i);
+          if (m) thumbnail = m[1];
+        }
+        var url = extractSunoUrlFromText(html || externalUrl);
+        var uuid = sunoUuidFromAny(url) || sunoUuidFromAny(thumbnail);
+        if (thumbnail && isHttpImageUrl(thumbnail)) {
+          return { uuid: uuid, cover: thumbnail, steps: uuid ? sunoCdnSteps(uuid) : [thumbnail] };
+        }
+        if (uuid) return { uuid: uuid, cover: '', steps: sunoCdnSteps(uuid) };
+        return { uuid: '', cover: '', steps: [] };
+      }
+
+      function fetchTextWithTimeout(url, timeoutMs, extraHeaders){
+          return new Promise(function(resolve, reject){
+            var timer = setTimeout(function(){ reject(new Error('timeout')); }, timeoutMs || 9000);
+            fetch(url, { headers: Object.assign({ 'Accept': 'text/html,application/json;q=0.9,*/*;q=0.8' }, extraHeaders || {}) })
+              .then(function(r){
+                if(!r.ok) throw new Error('HTTP ' + r.status);
+                return r.text();
+              })
+              .then(function(t){ clearTimeout(timer); resolve(t); },
+                    function(e){ clearTimeout(timer); reject(e); });
+          });
+        }
+
+        function resolveSunoShortCover(externalUrl, done){
+          var endpoints = [
+            { url: 'https://noembed.com/embed?url=' + encodeURIComponent(externalUrl), headers: {} },
+            { url: 'https://api.allorigins.win/get?url=' + encodeURIComponent(externalUrl), headers: {} },
+            { url: 'https://r.jina.ai/http://' + String(externalUrl).replace(/^https?:\/\//i, ''), headers: { 'X-Return-Format': 'html' } }
+          ];
+          var i = 0;
+          function next(){
+            if(i >= endpoints.length){ done(null); return; }
+            var item = endpoints[i++];
+            fetchTextWithTimeout(item.url, 9000, item.headers).then(function(text){
+              var parsed = parseSunoResolverPayload(text, externalUrl);
+              if(parsed.uuid || parsed.cover) done(parsed);
+              else next();
+            }).catch(next);
+          }
+          next();
+        }
+
+      function makeSunoFallback(p){
+        var kind = /suno|udio/i.test(String(p.external_url || '')) ? '🎵' : (p.tool_name ? '🛠️' : '🎨');
+        var box = document.createElement('div');
+        box.className = 'addon-thumb-fallback w-14 h-14 rounded-lg bg-gradient-to-br from-purple-500/30 to-indigo-500/20 flex items-center justify-center text-2xl shrink-0';
+        box.textContent = kind;
+        return box;
+      }
+
+      function replaceWithFallback(img, p){
+        if(!img || !img.parentNode) return;
+        img.parentNode.replaceChild(makeSunoFallback(p), img);
+      }
+
+      function attachSunoCover(img, steps, p){
+        img.dataset.step = '0';
+        img.addEventListener('error', function(){
+          var step = Number(this.dataset.step || 0);
+          if(step < steps.length - 1){
+            this.dataset.step = String(step + 1);
+            this.src = steps[step + 1];
+          } else {
+            replaceWithFallback(this, p);
+          }
+        });
+      }
+
+      function replacePlaceholderWithCover(placeholder, parsed, p){
+        if(!placeholder || !placeholder.parentNode) return;
+        var steps = (parsed.steps && parsed.steps.length) ? parsed.steps : (parsed.cover ? [parsed.cover] : []);
+        if(!steps.length) return;
+        var img = document.createElement('img');
+        img.className = 'addon-thumb-img w-14 h-14 rounded-lg object-cover bg-white/5 shrink-0';
+        img.alt = '';
+        img.loading = 'lazy';
+        img.referrerPolicy = 'no-referrer';
+        img.style.cssText = 'width:56px;height:56px;aspect-ratio:1/1;object-fit:cover;opacity:0;transition:opacity .25s ease;';
+        img.dataset.step = '0';
+        img.addEventListener('error', function(){
+          var step = Number(this.dataset.step || 0);
+          if(step < steps.length - 1){
+            this.dataset.step = String(step + 1);
+            this.src = steps[step + 1];
+          } else {
+            replaceWithFallback(this, p);
+          }
+        });
+        img.src = steps[0];
+        if(placeholder.parentNode) placeholder.parentNode.replaceChild(img, placeholder);
+        requestAnimationFrame(function(){ if(img.isConnected) img.style.opacity = '1'; });
+      }
+
+      function thumbFor(p){
+        if(p.image_url) return { src: p.image_url, kind: 'image' };
+        var yid = ytId(p.external_url);
+        if(yid) return { src: 'https://i.ytimg.com/vi/' + yid + '/hqdefault.jpg', kind: 'video' };
+        var sid = sunoId(p.external_url);
+        if(sid) {
+          var steps = sunoCdnSteps(sid);
+          return { src: steps[0], kind: 'audio', uuid: sid, steps: steps, isSuno: true };
+        }
+        if(sunoShortId(p.external_url)) return { src: '', kind: 'audio', needsResolve: true, isSuno: true };
+        return { src: '', kind: 'link' };
+      }
 
   function badgeFor(p){
     var t = String(p.type || p.post_type || '');
@@ -216,38 +392,46 @@
   }
 
   function renderAddonCard(p){
-    var el = document.createElement('div');
-    el.className = 'addon-card flex gap-3 p-3 bg-[#111827] border border-white/10 rounded-xl cursor-pointer hover:border-purple-400/70 hover:bg-[#151b2b] transition';
-    var th = thumbFor(p);
-    var b = badgeFor(p);
-    var thumbHtml = th.src
-      ? '<img src="' + esc(th.src) + '" alt="" loading="lazy" class="addon-thumb-img w-14 h-14 rounded-lg object-cover bg-white/5 shrink-0" />'
-      : '<div class="w-14 h-14 rounded-lg bg-white/5 flex items-center justify-center text-2xl shrink-0">' + esc(domainIcon(p.external_url)) + '</div>';
-    el.innerHTML =
-      '<div class="flex gap-3 p-3">' + thumbHtml +
-        '<div class="min-w-0 flex-1">' +
-          '<div class="flex flex-wrap items-center gap-1 mb-1">' +
-            '<span class="text-[10px] px-2 py-0.5 rounded-full border ' + b.cls + '">' + esc(b.label) + '</span>' +
-            '<span class="text-[10px] text-slate-500">▲ ' + (p.upvotes || 0) + '</span>' +
+      var el = document.createElement('div');
+      el.className = 'addon-card flex gap-3 p-3 bg-[#111827] border border-white/10 rounded-xl cursor-pointer hover:border-purple-400/70 hover:bg-[#151b2b] transition';
+      var th = thumbFor(p);
+      var b = badgeFor(p);
+      var thumbHtml;
+      if(th.src){
+        thumbHtml = '<img src="' + esc(th.src) + '" alt="" loading="lazy" referrerpolicy="no-referrer" class="addon-thumb-img w-14 h-14 rounded-lg object-cover bg-white/5 shrink-0" style="width:56px;height:56px;aspect-ratio:1/1;object-fit:cover;" />';
+      } else if(th.needsResolve){
+        thumbHtml = '<div class="addon-thumb-fallback addon-suno-placeholder w-14 h-14 rounded-lg bg-gradient-to-br from-purple-500/30 to-indigo-500/20 flex items-center justify-center text-2xl shrink-0" data-suno-placeholder="1">🎵</div>';
+      } else {
+        thumbHtml = '<div class="w-14 h-14 rounded-lg bg-white/5 flex items-center justify-center text-2xl shrink-0">' + esc(domainIcon(p.external_url)) + '</div>';
+      }
+      el.innerHTML =
+        '<div class="flex gap-3 p-3">' + thumbHtml +
+          '<div class="min-w-0 flex-1">' +
+            '<div class="flex flex-wrap items-center gap-1 mb-1">' +
+              '<span class="text-[10px] px-2 py-0.5 rounded-full border ' + b.cls + '">' + esc(b.label) + '</span>' +
+              '<span class="text-[10px] text-slate-500">▲ ' + (p.upvotes || 0) + '</span>' +
+            '</div>' +
+            '<h4 class="text-sm font-bold text-slate-100 line-clamp-1 mb-0.5">' + esc(p.title || '無題') + '</h4>' +
+            '<p class="text-xs text-slate-400 line-clamp-1">' + esc(p.content || '') + '</p>' +
           '</div>' +
-          '<h4 class="text-sm font-bold text-slate-100 line-clamp-1 mb-0.5">' + esc(p.title || '無題') + '</h4>' +
-          '<p class="text-xs text-slate-400 line-clamp-1">' + esc(p.content || '') + '</p>' +
-        '</div>' +
-      '</div>';
-    var thumbImg = el.querySelector('.addon-thumb-img');
-    if(thumbImg){
-      thumbImg.addEventListener('error', function(){
-        var kind = /suno|udio/i.test(String(p.external_url || '')) ? '🎵' : (p.tool_name ? '🛠️' : '🎨');
-        var box = document.createElement('div');
-        box.className = 'addon-thumb-fallback w-14 h-14 rounded-lg bg-gradient-to-br from-purple-500/30 to-indigo-500/20 flex items-center justify-center text-2xl shrink-0';
-        box.textContent = kind;
-        if(thumbImg.parentNode) thumbImg.parentNode.replaceChild(box, thumbImg);
-      });
+        '</div>';
+      var thumbImg = el.querySelector('.addon-thumb-img');
+      if(thumbImg){
+        if(th.isSuno && th.steps && th.steps.length) attachSunoCover(thumbImg, th.steps, p);
+        else thumbImg.addEventListener('error', function(){ replaceWithFallback(this, p); });
+      }
+      var placeholder = el.querySelector('[data-suno-placeholder="1"]');
+      if(placeholder && th.needsResolve){
+        el.dataset.sunoResolve = '1';
+        resolveSunoShortCover(p.external_url, function(parsed){
+          if(!parsed || (!parsed.uuid && !parsed.cover)) return;
+          replacePlaceholderWithCover(placeholder, parsed, p);
+        });
+      }
+      el.title = '點擊預覽';
+      el.addEventListener('click', function(){ openInlinePlayer(p); });
+      return el;
     }
-    el.title = '點擊預覽';
-    el.addEventListener('click', function(){ openInlinePlayer(p); });
-    return el;
-  }
 
   function ensurePortfolioModal(){
     if(!document.getElementById('addonFolioStyle')){
