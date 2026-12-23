@@ -429,6 +429,10 @@
         });
       }
       el.title = '點擊預覽';
+      el.dataset.workTitle = String(p.title || '').slice(0, 120);
+      el.dataset.workExcerpt = String(p.content || '').slice(0, 220);
+      el.dataset.workCategory = b.label;
+      el.dataset.workLink = String(p.external_url || '');
       el.addEventListener('click', function(){ openInlinePlayer(p); });
       return el;
     }
@@ -466,7 +470,52 @@
         + '.addon-hero-stats{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;}'
         + '.addon-hero-publish{cursor:pointer;border:0;border-radius:999px;padding:12px 20px;font-size:.9rem;font-weight:900;color:#0b0c10;background:linear-gradient(135deg,#ffffff,#e5e7eb);box-shadow:0 8px 22px rgba(0,0,0,.35);white-space:nowrap;}'
         + '.addon-hero-publish:hover{filter:brightness(.96);}'
-        + '.addon-hero-publish.hidden{display:none;}';
+        + '.addon-hero-publish.hidden{display:none;}'
+        + '.addon-quote{margin:6px 0 0;font-size:.9rem;line-height:1.5;color:#c4b5fd;white-space:pre-wrap;word-break:break-word;}'
+        + '.addon-quote:empty{display:none;}'
+        + '.addon-settings-backdrop{position:fixed;inset:0;z-index:99998;background:rgba(2,4,8,.62);'
+        + '-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);opacity:0;pointer-events:none;transition:opacity .2s ease;}'
+        + '.addon-settings-backdrop.show{opacity:1;pointer-events:auto;}'
+        + '.addon-settings-drawer{position:fixed;top:0;right:0;bottom:0;z-index:99999;width:min(430px,100%);'
+        + 'display:flex;flex-direction:column;background:linear-gradient(180deg,#111827,#0b0f19);'
+        + 'border-left:1px solid rgba(168,85,247,.45);box-shadow:-20px 0 60px rgba(0,0,0,.55);'
+        + 'transform:translateX(102%);visibility:hidden;transition:transform .22s ease,visibility .22s;}'
+        + '.addon-settings-drawer.open{transform:translateX(0);visibility:visible;}'
+        + '.addon-settings-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;'
+        + 'padding:18px 20px;border-bottom:1px solid rgba(255,255,255,.10);}'
+        + '.addon-settings-head b{font-size:1rem;color:#f8fafc;}'
+        + '.addon-settings-head small{display:block;margin-top:3px;font-size:.7rem;font-weight:600;color:#94a3b8;}'
+        + '.addon-settings-close{width:36px;height:36px;border-radius:50%;border:1px solid rgba(255,255,255,.18);'
+        + 'background:rgba(255,255,255,.06);color:#e5e7eb;cursor:pointer;font-size:1rem;}'
+        + '.addon-settings-body{flex:1 1 auto;overflow-y:auto;padding:18px 20px;display:flex;flex-direction:column;gap:16px;}'
+        + '.addon-settings-section{border:1px solid rgba(255,255,255,.10);border-radius:16px;padding:14px;'
+        + 'background:rgba(255,255,255,.035);}'
+        + '.addon-settings-label{margin:0 0 10px;font-size:.78rem;font-weight:900;color:#e5e7eb;}'
+        + '.addon-settings-label small{display:block;margin-top:3px;font-size:.68rem;font-weight:600;color:#94a3b8;line-height:1.5;}'
+        + '.addon-settings-section textarea,.addon-settings-section input{width:100%;box-sizing:border-box;'
+        + 'border:1px solid rgba(255,255,255,.16);background:rgba(0,0,0,.35);color:#f8fafc;'
+        + 'border-radius:12px;padding:10px 12px;font:inherit;font-size:.82rem;outline:none;}'
+        + '.addon-settings-section textarea{min-height:78px;resize:vertical;}'
+        + '.addon-settings-section textarea:focus,.addon-settings-section input:focus{'
+        + 'border-color:rgba(168,85,247,.75);box-shadow:0 0 0 3px rgba(168,85,247,.15);}'
+        + '.addon-settings-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;}'
+        + '.addon-settings-actions button{border:0;border-radius:999px;padding:10px 14px;font-size:.78rem;'
+        + 'font-weight:900;cursor:pointer;white-space:nowrap;}'
+        + '#addonSaveQuoteBtn{background:linear-gradient(135deg,#a855f7,#ec4899);color:#fff;}'
+        + '#addonSaveAvatarBtn{background:#ffffff;color:#111827;}'
+        + '.addon-settings-status{font-size:.72rem;color:#94a3b8;line-height:1.5;margin:8px 0 0;min-height:1.4em;}'
+        + '.addon-settings-status.warn{color:#fca5a5;}'
+        + '.addon-settings-avatar-row{display:flex;align-items:center;gap:12px;margin-bottom:10px;}'
+        + '.addon-settings-avatar{width:56px;height:56px;border-radius:16px;overflow:hidden;flex:0 0 auto;'
+        + 'background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);display:flex;align-items:center;justify-content:center;}'
+        + '.addon-settings-avatar img{width:100%;height:100%;object-fit:cover;display:block;}'
+        + '.addon-settings-meta{min-width:0;}'
+        + '.addon-settings-meta p{margin:0 0 4px;font-size:.8rem;font-weight:900;color:#f8fafc;}'
+        + '.addon-settings-meta p:last-child{margin:0;font-size:.7rem;font-weight:600;color:#94a3b8;line-height:1.5;}'
+        + '.addon-settings-foot{padding:14px 20px calc(14px + env(safe-area-inset-bottom));'
+        + 'border-top:1px solid rgba(255,255,255,.10);display:flex;justify-content:flex-end;}'
+        + '.addon-settings-foot button{border:0;border-radius:999px;padding:11px 20px;font-size:.82rem;'
+        + 'font-weight:900;cursor:pointer;color:#0b0c10;background:linear-gradient(135deg,#ffffff,#e5e7eb);}';
       document.head.appendChild(s);
     }
     if(!document.getElementById('addonPlayerStyle')){
@@ -498,6 +547,7 @@
             <div id="addonAuthorAvatarContainer"></div>
             <div class="addon-hero-info min-w-0">
               <h3 id="addonAuthorName">創作者藝術展覽館</h3>
+              <p id="addonAuthorQuote" class="addon-quote"></p>
               <p id="addonAuthorCircle">生活圈層：載入中</p>
               <div class="addon-hero-stats">
                 <span class="addon-stat-capsule" id="addonStatWorks">🎨 0 件收錄作品</span>
@@ -520,12 +570,212 @@
           <button id="addonCopyLinkBtn" class="btn btn-primary w-full py-3 font-medium shadow-lg">🔗 複製我的創作者展覽館網址分享</button>
         </div>
         <div id="addonMiniPlayer" class="fixed bottom-0 left-0 right-0 z-[100000] hidden p-3 bg-black/85 backdrop-blur border-t border-white/10"></div>
+        <div id="addonSettingsBackdrop" class="addon-settings-backdrop"></div>
+        <aside id="addonSettingsDrawer" class="addon-settings-drawer" role="dialog" aria-modal="true" aria-labelledby="addonSettingsTitle">
+          <div class="addon-settings-head">
+            <div>
+              <b id="addonSettingsTitle">⚙ 名片設定</b>
+              <small>本機儲存 · 未來可對接 users_profile</small>
+            </div>
+            <button id="addonSettingsClose" class="addon-settings-close" type="button" aria-label="關閉設定">✕</button>
+          </div>
+          <div class="addon-settings-body">
+            <section class="addon-settings-section">
+              <p class="addon-settings-label">✨ 展覽館自介金句
+                <small>儲存在 localStorage，立刻顯示在名片大標題下方；未來可對接使用者資料表。</small>
+              </p>
+              <textarea id="addonQuoteInput" maxlength="160" rows="3" placeholder="例如：用光與聲音，記錄夜晚的樣子。"></textarea>
+              <div class="addon-settings-actions">
+                <button id="addonSaveQuoteBtn" type="button">💾 儲存金句</button>
+              </div>
+              <p id="addonQuoteStatus" class="addon-settings-status"></p>
+            </section>
+            <section class="addon-settings-section">
+              <p class="addon-settings-label">🖼️ 佈告欄專用公開頭像（僅本人可見）
+                <small>此設定只影響佈告欄頭像；作品集名片仍使用名片顯示。</small>
+              </p>
+              <div class="addon-settings-avatar-row">
+                <div id="addonSettingsAvatar" class="addon-settings-avatar"></div>
+                <div class="addon-settings-meta">
+                  <p id="addonSettingsCircle">生活圈層：讀取中</p>
+                  <p>目前頭像與圈層狀態會同步顯示在這個面板。</p>
+                </div>
+              </div>
+              <input id="addonAvatarInput" type="text" placeholder="輸入圖片網址（留空則使用漸層首字母）" />
+              <div class="addon-settings-actions">
+                <button id="addonSaveAvatarBtn" type="button">💾 儲存頭像</button>
+              </div>
+              <p id="addonAvatarStatus" class="addon-settings-status"></p>
+            </section>
+            <section class="addon-settings-section">
+              <p class="addon-settings-label">📦 作品與狀態
+                <small>設定只在本機生效；不改 Auth、不寫後端。</small>
+              </p>
+              <p id="addonSettingsWorks" class="addon-settings-status"></p>
+            </section>
+          </div>
+          <div class="addon-settings-foot">
+            <button id="addonSettingsDone" type="button">完成</button>
+          </div>
+        </aside>
       `;
       document.body.appendChild(modal);
 
       modal.addEventListener('click', function(e){
         if(e.target.id === 'addonCloseModalBtn'){ window.closeCreatorPortfolio(); }
       });
+
+      var settingsToggle = modal.querySelector('#addonSettingsToggle');
+      if(settingsToggle && !settingsToggle.dataset.bound){
+        settingsToggle.dataset.bound = '1';
+        settingsToggle.addEventListener('click', function(e){
+          e.preventDefault();
+          e.stopPropagation();
+          openCreatorSettings(currentUserId());
+        });
+      }
+      var settingsClose = modal.querySelector('#addonSettingsClose');
+      if(settingsClose) settingsClose.addEventListener('click', closeCreatorSettings);
+      var settingsDone = modal.querySelector('#addonSettingsDone');
+      if(settingsDone) settingsDone.addEventListener('click', closeCreatorSettings);
+      var settingsBackdrop = modal.querySelector('#addonSettingsBackdrop');
+      if(settingsBackdrop) settingsBackdrop.addEventListener('click', closeCreatorSettings);
+      var saveQuoteBtn = modal.querySelector('#addonSaveQuoteBtn');
+      if(saveQuoteBtn) saveQuoteBtn.addEventListener('click', function(){ saveCreatorQuote(currentUserId()); });
+      var saveAvatarBtn = modal.querySelector('#addonSaveAvatarBtn');
+      if(saveAvatarBtn) saveAvatarBtn.addEventListener('click', function(){ saveCreatorAvatar(currentUserId()); });
+      document.addEventListener('keydown', function(e){
+        if(e.key === 'Escape') closeCreatorSettings();
+      });
+    }
+  }
+
+  function creatorStoreKey(uid, suffix){
+    return 'cb_creator_' + suffix + '_' + (uid || 'guest');
+  }
+
+  function getCreatorQuote(uid){
+    try { return localStorage.getItem(creatorStoreKey(uid, 'quote')) || ''; }
+    catch(e) { return ''; }
+  }
+
+  function setCreatorQuote(uid, text){
+    try {
+      localStorage.setItem(creatorStoreKey(uid, 'quote'), String(text || ''));
+      return true;
+    } catch(e) { return false; }
+  }
+
+  function setSettingsStatus(id, msg, warn){
+    var el = document.getElementById(id);
+    if(!el) return;
+    el.textContent = msg || '';
+    el.className = 'addon-settings-status' + (warn ? ' warn' : '');
+  }
+
+  function renderSettingsAvatar(uid){
+    var box = document.getElementById('addonSettingsAvatar');
+    if(!box) return;
+    var avatarContainer = document.getElementById('addonAuthorAvatarContainer');
+    var nameEl = document.getElementById('addonAuthorName');
+    var name = nameEl ? nameEl.textContent || '創作者' : '創作者';
+    if(avatarContainer && avatarContainer.innerHTML.trim()){
+      box.innerHTML = avatarContainer.innerHTML;
+    } else {
+      box.innerHTML = renderAvatarHtml(name, null, 'w-full h-full');
+    }
+  }
+
+  function populateCreatorSettings(uid){
+    var quote = getCreatorQuote(uid);
+    var quoteInput = document.getElementById('addonQuoteInput');
+    if(quoteInput) quoteInput.value = quote;
+    setSettingsStatus('addonQuoteStatus', quote ? '✅ 已讀取本地金句' : '尚未設定金句', false);
+
+    var circleEl = document.getElementById('addonAuthorCircle');
+    var settingsCircle = document.getElementById('addonSettingsCircle');
+    if(settingsCircle && circleEl) settingsCircle.textContent = circleEl.textContent || '生活圈層：讀取中';
+
+    var statWorks = document.getElementById('addonStatWorks');
+    var settingsWorks = document.getElementById('addonSettingsWorks');
+    if(settingsWorks && statWorks) settingsWorks.textContent = statWorks.textContent || '';
+
+    var avatarInput = document.getElementById('addonAvatarInput');
+    if(avatarInput) avatarInput.value = window.__addonBoardAvatar || '';
+
+    renderSettingsAvatar(uid);
+  }
+
+  function openCreatorSettings(uid){
+    try {
+      var drawer = document.getElementById('addonSettingsDrawer');
+      if(!drawer) return;
+      populateCreatorSettings(uid);
+      drawer.classList.add('open');
+      var backdrop = document.getElementById('addonSettingsBackdrop');
+      if(backdrop) backdrop.classList.add('show');
+      setTimeout(function(){
+        var input = document.getElementById('addonQuoteInput');
+        if(input) input.focus();
+      }, 60);
+    } catch(e) {
+      console.warn('[addon] open settings failed:', e);
+    }
+  }
+
+  function closeCreatorSettings(){
+    var drawer = document.getElementById('addonSettingsDrawer');
+    if(drawer) drawer.classList.remove('open');
+    var backdrop = document.getElementById('addonSettingsBackdrop');
+    if(backdrop) backdrop.classList.remove('show');
+  }
+
+  async function saveCreatorQuote(uid){
+    var input = document.getElementById('addonQuoteInput');
+    if(!input) return;
+    var text = input.value.trim();
+    if(!setCreatorQuote(uid, text)){
+      setSettingsStatus('addonQuoteStatus', '儲存失敗：此瀏覽器拒絕 localStorage', true);
+      return;
+    }
+    var quoteEl = document.getElementById('addonAuthorQuote');
+    if(quoteEl){
+      quoteEl.textContent = text;
+      quoteEl.classList.toggle('hidden', !text);
+    }
+    setSettingsStatus('addonQuoteStatus', text ? '✅ 已儲存到本機 localStorage' : '已清空本地金句', false);
+    showToast(text ? '✅ 創作者金句已儲存' : '已清空創作者金句');
+  }
+
+  async function saveCreatorAvatar(uid){
+    var input = document.getElementById('addonAvatarInput');
+    if(!input) return;
+    var url = input.value.trim();
+    if(!uid){
+      setSettingsStatus('addonAvatarStatus', '無法辨識使用者，請重新登入', true);
+      return;
+    }
+    try {
+      var resp = await supabaseFetch('users_profile?id=eq.' + encodeURIComponent(uid), {
+        method: 'PATCH',
+        body: JSON.stringify({ board_avatar_url: url || null })
+      });
+      if(!resp.ok){
+        var errData = await resp.json().catch(function(){ return {}; });
+        throw new Error((errData && errData.message) || ('HTTP ' + resp.status));
+      }
+      window.__addonBoardAvatar = url || null;
+      var nameEl = document.getElementById('addonAuthorName');
+      var name = nameEl ? nameEl.textContent || '創作者' : '創作者';
+      var avatarHtml = renderAvatarHtml(name, url || null, 'w-full h-full');
+      var avatarContainer = document.getElementById('addonAuthorAvatarContainer');
+      if(avatarContainer) avatarContainer.innerHTML = avatarHtml;
+      var settingsAvatar = document.getElementById('addonSettingsAvatar');
+      if(settingsAvatar) settingsAvatar.innerHTML = avatarHtml;
+      setSettingsStatus('addonAvatarStatus', '✅ 佈告欄公開頭像已更新', false);
+      showToast('✅ 佈告欄公開頭像更新成功！');
+    } catch(err) {
+      setSettingsStatus('addonAvatarStatus', '更新失敗：' + (err && err.message ? err.message : 'unknown'), true);
     }
   }
 
@@ -605,30 +855,12 @@
       nameEl.innerText = nick + ' 的 AI 藝術與應用展覽館';
       circleEl.innerText = '生活圈層：' + homeCircleLabel(circle);
       avatarContainer.innerHTML = renderAvatarHtml(nick, boardAvatarUrl);
-
-      if(isOwner){
-        avatarConfigArea.classList.remove('hidden');
-        avatarConfigArea.innerHTML =
-          '<div class="p-3 rounded-xl border border-purple-400/30 bg-purple-500/10 backdrop-blur">' +
-            '<p class="text-xs font-bold text-purple-200 mb-2">🖼️ 佈告欄專用公開頭像隱私設定（僅本人可見）</p>' +
-            '<div class="flex gap-2">' +
-              '<input type="text" id="addonAvatarInput" placeholder="輸入圖片網址 (留空則使用漸層首字母)" value="' + esc(boardAvatarUrl || '') + '" class="input input-bordered input-sm flex-1 text-xs bg-black/40 text-white border-white/15" />' +
-              '<button id="addonSaveAvatarBtn" class="btn btn-sm btn-primary text-xs">儲存頭像</button>' +
-            '</div>' +
-          '</div>';
-        document.getElementById('addonSaveAvatarBtn').addEventListener('click', async function(){
-          var newUrl = document.getElementById('addonAvatarInput').value.trim();
-          try {
-            await supabaseFetch('users_profile?id=eq.' + uid, {
-              method: 'PATCH',
-              body: JSON.stringify({ board_avatar_url: newUrl || null })
-            });
-            showToast('✅ 佈告欄公開頭像更新成功！');
-            openCreatorPortfolio(uid);
-          } catch(err){
-            alert('更新失敗：' + err.message);
-          }
-        });
+      window.__addonBoardAvatar = boardAvatarUrl;
+      var quoteEl = document.getElementById('addonAuthorQuote');
+      var savedQuote = getCreatorQuote(uid);
+      if(quoteEl){
+        quoteEl.textContent = savedQuote;
+        quoteEl.classList.toggle('hidden', !savedQuote);
       }
 
       var resp = await supabaseFetch('forum_posts?author_id=eq.' + encodeURIComponent(uid) + '&order=created_at.desc', {method:'GET'});
@@ -677,6 +909,7 @@
   window.closeCreatorPortfolio = function(){
     var modal = document.getElementById('addonPortfolioModal');
     if(modal){ modal.classList.add('hidden'); modal.classList.remove('flex'); modal.scrollTop = 0; }
+    closeCreatorSettings();
     closeInlinePlayer();
     try { document.body.style.overflow = ''; } catch(e){}
   };

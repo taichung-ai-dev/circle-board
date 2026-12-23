@@ -89,16 +89,49 @@
     return { circle: defaultCircle(), title: title, subtitle: subtitle };
   }
 
+  function getPortfolioWorks() {
+    try {
+      var grid = document.getElementById('addonPortfolioGrid');
+      if(!grid) return [];
+      var cards = grid.querySelectorAll('.addon-card');
+      var out = [];
+      for (var i = 0; i < cards.length && out.length < 3; i++) {
+        var card = cards[i];
+        var title = card.getAttribute('data-work-title') || '';
+        var category = card.getAttribute('data-work-category') || '';
+        var excerpt = card.getAttribute('data-work-excerpt') || '';
+        if (!title) {
+          var titleEl = card.querySelector('h4');
+          title = titleEl ? titleEl.textContent.trim() : '';
+        }
+        if (!category) {
+          var badgeEl = card.querySelector('.addon-card span');
+          category = badgeEl ? badgeEl.textContent.trim() : '✨ 作品';
+        }
+        if (title) out.push({ title: title, category: category, excerpt: excerpt });
+      }
+      return out;
+    } catch (e) {
+      console.warn('[share_poster] portfolio works read failed:', e);
+      return [];
+    }
+  }
+
   function portfolioContext() {
     var circleEl = document.getElementById('addonAuthorCircle');
     var nameEl = document.getElementById('addonAuthorName');
     var label = circleEl ? circleEl.textContent || '' : '';
     var code = codeFromLabel(label) || urlCircle() || (window.__sqResult && window.__sqResult.code) || DEFAULT_CIRCLE;
     var name = nameEl ? nameEl.textContent || '' : '';
+    var works = getPortfolioWorks();
+    var creatorName = String(name).replace(/\s*的 AI 藝術與應用展覽館\s*$/i, '').trim() || '創作者';
     return {
       circle: circleInfo(code),
-      title: '我的作品集名片',
-      subtitle: (name && name.indexOf('的 AI') === -1 ? name : 'AI 藝術、音樂影音與網站作品展覽館')
+      mode: 'portfolio',
+      creatorName: creatorName,
+      works: works,
+      title: creatorName + ' 的作品集',
+      subtitle: '自動帶入你的創作者名稱與精選作品，一鍵存圖發 IG 限動／LINE 吸引同頻夥伴'
     };
   }
 
@@ -218,6 +251,9 @@
       var title = String(options.title || '我的 Circle Board 作品集').trim() || '我的 Circle Board 作品集';
       var subtitle = String(options.subtitle || '用一張海報，分享你的生活圈與創作').trim();
       var siteUrl = String(options.siteUrl || SITE_URL);
+      var works = Array.isArray(options.works) ? options.works.slice(0, 3) : [];
+      var creatorName = String(options.creatorName || '').trim();
+      var isPortfolio = options.mode === 'portfolio' && works.length > 0;
 
       /* 暗黑曜石漸層底色 */
       var bg = ctx.createLinearGradient(0, 0, W, H);
@@ -282,8 +318,9 @@
       ctx.restore();
 
       /* 內容卡 */
+      var panelH = isPortfolio ? 940 : 690;
       ctx.fillStyle = 'rgba(7,11,18,.62)';
-      roundRect(ctx, 100, 320, 880, 690, 30);
+      roundRect(ctx, 100, 320, 880, panelH, 30);
       ctx.fill();
       ctx.strokeStyle = 'rgba(255,255,255,.13)';
       ctx.lineWidth = 1.5;
@@ -303,28 +340,93 @@
       ctx.textAlign = 'left';
       ctx.fillText(chipText, 175, 431);
 
-      /* 主標題 */
-      ctx.font = '900 72px "PingFang TC","Microsoft JhengHei","Noto Sans TC",system-ui,sans-serif';
-      ctx.fillStyle = '#f8fafc';
-      var titleLines = wrapLines(ctx, title, 800);
-      if (titleLines.length > 3) {
-        titleLines = titleLines.slice(0, 3);
-        titleLines[2] = trimToWidth(ctx, titleLines[2], 800);
-      }
-      var ty = 540;
-      titleLines.forEach(function (line, idx) {
-        ctx.fillText(line, 145, ty + idx * 88);
-      });
+      /* 主標題 / 副標（作品集版會把作品卡放到中央） */
+      if (isPortfolio) {
+        var displayTitle = creatorName ? (creatorName + ' 的作品集') : title;
+        ctx.font = '900 60px "PingFang TC","Microsoft JhengHei","Noto Sans TC",system-ui,sans-serif';
+        ctx.fillStyle = '#f8fafc';
+        var pTitleLines = wrapLines(ctx, displayTitle, 800);
+        if (pTitleLines.length > 2) {
+          pTitleLines = pTitleLines.slice(0, 2);
+          pTitleLines[1] = trimToWidth(ctx, pTitleLines[1], 800);
+        }
+        var ty = 540;
+        pTitleLines.forEach(function (line, idx) {
+          ctx.fillText(line, 145, ty + idx * 74);
+        });
 
-      /* 副標 */
-      ctx.font = '400 33px "PingFang TC","Microsoft JhengHei",system-ui,sans-serif';
-      ctx.fillStyle = '#cbd5e1';
-      var subLines = wrapLines(ctx, subtitle, 800);
-      if (subLines.length > 4) subLines = subLines.slice(0, 4);
-      var sy = ty + titleLines.length * 88 + 34;
-      subLines.forEach(function (line, idx) {
-        ctx.fillText(line, 145, sy + idx * 48);
-      });
+        var subText = subtitle || '自動帶入你的創作者名稱與精選作品，一鍵存圖發 IG 限動／LINE 吸引同頻夥伴';
+        ctx.font = '400 27px "PingFang TC","Microsoft JhengHei",system-ui,sans-serif';
+        ctx.fillStyle = '#cbd5e1';
+        var pSubLines = wrapLines(ctx, subText, 800);
+        if (pSubLines.length > 2) pSubLines = pSubLines.slice(0, 2);
+        var sy = ty + pTitleLines.length * 74 + 22;
+        pSubLines.forEach(function (line, idx) {
+          ctx.fillText(line, 145, sy + idx * 38);
+        });
+
+        /* 精選作品展示卡 */
+        var wx = 140;
+        var wy = 860;
+        var ww = 760;
+        var wh = 360;
+        ctx.fillStyle = 'rgba(255,255,255,.045)';
+        roundRect(ctx, wx, wy, ww, wh, 22);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(255,255,255,.12)';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        ctx.fillStyle = '#f8fafc';
+        ctx.font = '900 24px "PingFang TC","Microsoft JhengHei",system-ui,sans-serif';
+        ctx.fillText('✨ 精選作品', wx + 30, wy + 50);
+        if (creatorName) {
+          ctx.fillStyle = '#a78bfa';
+          ctx.font = '800 18px system-ui,sans-serif';
+          ctx.fillText('創作者：' + trimToWidth(ctx, creatorName, 620), wx + 30, wy + 82);
+        }
+
+        var rowY = wy + 112;
+        works.forEach(function (work, idx) {
+          var y = rowY + idx * 82;
+          ctx.fillStyle = 'rgba(255,255,255,.045)';
+          roundRect(ctx, wx + 24, y, ww - 48, 72, 16);
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(255,255,255,.10)';
+          ctx.lineWidth = 1;
+          ctx.stroke();
+
+          ctx.fillStyle = '#c4b5fd';
+          ctx.font = '800 18px system-ui,sans-serif';
+          ctx.fillText(trimToWidth(ctx, work.category || '✨ 作品', 690), wx + 52, y + 25);
+          ctx.fillStyle = '#f8fafc';
+          ctx.font = '800 23px "PingFang TC","Microsoft JhengHei",system-ui,sans-serif';
+          ctx.fillText(trimToWidth(ctx, work.title || '無題', 690), wx + 52, y + 56);
+        });
+      } else {
+        /* 主標題 */
+        ctx.font = '900 72px "PingFang TC","Microsoft JhengHei","Noto Sans TC",system-ui,sans-serif';
+        ctx.fillStyle = '#f8fafc';
+        var titleLines = wrapLines(ctx, title, 800);
+        if (titleLines.length > 3) {
+          titleLines = titleLines.slice(0, 3);
+          titleLines[2] = trimToWidth(ctx, titleLines[2], 800);
+        }
+        var ty = 540;
+        titleLines.forEach(function (line, idx) {
+          ctx.fillText(line, 145, ty + idx * 88);
+        });
+
+        /* 副標 */
+        ctx.font = '400 33px "PingFang TC","Microsoft JhengHei",system-ui,sans-serif';
+        ctx.fillStyle = '#cbd5e1';
+        var subLines = wrapLines(ctx, subtitle, 800);
+        if (subLines.length > 4) subLines = subLines.slice(0, 4);
+        var sy = ty + titleLines.length * 88 + 34;
+        subLines.forEach(function (line, idx) {
+          ctx.fillText(line, 145, sy + idx * 48);
+        });
+      }
 
       /* 底部引導框 */
       var cta = ctx.createLinearGradient(100, 1430, 980, 1700);
@@ -484,7 +586,7 @@
     modal.innerHTML =
       '<div class="cb-poster-card" role="document">' +
         '<div class="cb-poster-head">' +
-          '<div><b>📸 限動海報 / 同頻邀請</b><small>1080×1920 · 本機 Canvas 生成 · 零後端</small></div>' +
+          '<div><b>生成專屬作品集 IG 限動海報</b><small>自動帶入你的創作者名稱與精選作品，一鍵存圖發 IG 限動／LINE 吸引同頻夥伴</small></div>' +
           '<button id="cbPosterClose" class="cb-poster-close" type="button" aria-label="關閉">✕</button>' +
         '</div>' +
         '<div class="cb-poster-body">' +
@@ -578,8 +680,14 @@
         circle: ctx,
         title: String(opts.title || ctx.name || '我的 Circle Board 作品集').slice(0, 120),
         subtitle: String(opts.subtitle || '用一張海報，分享你的生活圈與創作').slice(0, 240),
-        siteUrl: SITE_URL
+        siteUrl: SITE_URL,
+        mode: opts.mode || '',
+        creatorName: opts.creatorName || '',
+        works: (Array.isArray(opts.works) ? opts.works : []).slice(0, 3).map(function (w) {
+          return typeof w === 'string' ? { title: w, category: '', excerpt: '' } : (w || {});
+        })
       };
+      window.__lastPosterOptions = currentOptions;
       currentShareUrl = buildShareUrl(currentOptions.circle.code);
 
       var sel = document.getElementById('cbPosterCircle');
