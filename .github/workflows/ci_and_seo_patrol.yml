@@ -222,7 +222,7 @@ jobs:
           g index.html "setTimeout(off, 1200)" "1200ms 保底自動解鎖（防卡死）"
           g circleboard_v2.js "typeof window.__cbBootOff === 'function'" "外掛就緒提早解鎖"
           echo "---- (11) ★ defer：慢資源不得阻塞 parser（消滅 readyState 卡在 loading）----"
-          for js in "./addon.js?v=20261223_3" "./share_poster.js?v=20261223_5" "circleboard_v2.js?v=20261222_4" "soul_quiz.js?v=20261211_1" "local_profile_hub.js?v=20261214_4"; do
+          for js in "./addon.js?v=20261223_3" "./share_poster.js?v=20261223_6" "circleboard_v2.js?v=20261222_4" "soul_quiz.js?v=20261211_1" "local_profile_hub.js?v=20261214_4"; do
             g index.html "<script defer src=\"$js\"" "defer 載入 $js"
           done
           ng index.html '<script src="circleboard_v2.js' "舊同步載入已移除"
