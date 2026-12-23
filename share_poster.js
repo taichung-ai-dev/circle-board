@@ -9,7 +9,7 @@
 (function () {
   'use strict';
 
-  var VERSION = '20261223_8';
+  var VERSION = '20261223_9';
   var W = 1080;
   var H = 1920;
   var DEFAULT_CIRCLE = 'NIGHT_OWL';
@@ -899,6 +899,7 @@
       + '.cb-poster-field select:focus,.cb-poster-field input:focus,.cb-poster-field textarea:focus{border-color:rgba(168,85,247,.75);'
       + 'box-shadow:0 0 0 3px rgba(168,85,247,.15);}'
       + '.cb-poster-field textarea{min-height:72px;resize:vertical;}'
+      + '.cb-poster-field input[type="range"]{padding:0 !important;border:none !important;background:transparent !important;box-shadow:none !important;cursor:pointer;}'
       + '.cb-poster-works{display:flex;flex-direction:column;gap:6px;max-height:180px;overflow:auto;border:1px solid rgba(255,255,255,.14);border-radius:12px;background:rgba(0,0,0,.28);padding:8px;}'
       + '.cb-poster-works label{display:flex;gap:10px;align-items:center;font-size:.82rem;font-weight:600;color:#cbd5e1;line-height:1.4;cursor:pointer;padding:6px 8px;border-radius:8px;}'
       + '.cb-poster-works input{width:18px !important;height:18px !important;min-width:18px;padding:0 !important;margin:0;flex:0 0 18px;accent-color:#a855f7;cursor:pointer;}'
