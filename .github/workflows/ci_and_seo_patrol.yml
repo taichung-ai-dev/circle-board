@@ -98,7 +98,7 @@ jobs:
       - name: 必要檔案存在性檢查
         run: |
           fail=0
-          for f in index.html sitemap.xml robots.txt circleboard_v2.js soul_quiz.js manifest.json pwa_install.js assets/pwa-icon-192.png assets/pwa-icon-512.png; do
+          for f in index.html sitemap.xml robots.txt circleboard_v2.js circleboard_interactions.js circleboard_interactions.css soul_quiz.js manifest.json pwa_install.js assets/pwa-icon-192.png assets/pwa-icon-512.png scripts/verify_circle_interactions.js; do
             if [ -f "$f" ]; then echo "  ✅ $f ($(stat -c%s "$f") bytes)"; else echo "::error::$f 不存在"; fail=1; fi
           done
           exit ${fail}
@@ -182,8 +182,23 @@ jobs:
 
           echo "---- (6) 版本遞增 ＋ OAuth 未受影響 ----"
           g index.html "circleboard_v2.js?v=20261224_1" "circleboard_v2 版號已遞增"
-                    ng index.html "circleboard_v2.js?v=20261210_2" "舊版號已換掉"
+          ng index.html "circleboard_v2.js?v=20261210_2" "舊版號已換掉"
           g index.html "signInWithOAuth" "OAuth 登入仍在（未被干涉）"
+
+          echo "---- (6b) 貼文互動列 v20261224_2：一人一票/⋯ 選單/移除底部檢舉 ----"
+          g index.html "circleboard_interactions.js?v=20261224_2" "互動 JS 版號已載入"
+          g index.html "circleboard_interactions.css?v=20261224_2" "互動 CSS 版號已載入"
+          g index.html "cbVotePost" "index 互動列呼叫 cbVotePost"
+          g index.html "▼ 倒讚" "index 底部已有 ▼ 倒讚"
+          ng index.html 'onclick="reportPost(' "index 已移除 reportPost 按鈕"
+          ng index.html "▼ 檢舉" "index 底部無檢舉文字"
+          g circleboard_interactions.js "function computeVote" "JS 含互斥切換狀態機"
+          g circleboard_interactions.js "function cbVotePost" "JS 含 cbVotePost"
+          g circleboard_interactions.js "function cbOpenReport" "JS 含檢舉流程"
+          g circleboard_interactions.js "function cbDeletePost" "JS 含刪除流程"
+          g circleboard_interactions.js "function cbTogglePostMenu" "JS 含 ⋯ 選單"
+          g circleboard_interactions.css ".cb-post-menu" "CSS 含 ⋯ 選單樣式"
+          g circleboard_interactions.css ".cb-vote-on" "CSS 含投票 active 樣式"
 
           echo "---- (7) ★ 上方版面完整保留（創辦人明令：不得拿掉或縮小）----"
           g index.html 'class="ai-hero' "AI 創作無偏見展示基地 粉紅橫幅容器"
@@ -222,7 +237,7 @@ jobs:
           g index.html "setTimeout(off, 1200)" "1200ms 保底自動解鎖（防卡死）"
           g circleboard_v2.js "typeof window.__cbBootOff === 'function'" "外掛就緒提早解鎖"
           echo "---- (11) ★ defer：慢資源不得阻塞 parser（消滅 readyState 卡在 loading）----"
-          for js in "./addon.js?v=20261224_14" "./share_poster.js?v=20261224_14" "circleboard_v2.js?v=20261224_1" "soul_quiz.js?v=20261211_1" "local_profile_hub.js?v=20261214_4" "./pwa_install.js?v=20261224_1"; do
+          for js in "./addon.js?v=20261224_14" "./share_poster.js?v=20261224_14" "circleboard_v2.js?v=20261224_1" "circleboard_interactions.js?v=20261224_2" "soul_quiz.js?v=20261211_1" "local_profile_hub.js?v=20261214_4" "./pwa_install.js?v=20261224_1"; do
             g index.html "<script defer src=\"$js\"" "defer 載入 $js"
           done
           ng index.html '<script src="circleboard_v2.js' "舊同步載入已移除"
@@ -241,6 +256,9 @@ jobs:
           if [ -f _check/verify_loggedin.js ]; then echo "  ✅ 雙視角驗收腳本存在"; else echo "  ⏭️ _check/verify_loggedin.js 未納入 Git，跳過（本地驗證用）"; fi
 
           exit ${fail}
+
+      - name: 貼文互動列 mock 驗證（一人一票/500ms/⋯ 選單/檢舉防重）
+        run: node scripts/verify_circle_interactions.js
 
   # ② sitemap.xml 自動對齊與同步
   #    掃描 posts/ 全部 .html → 確保 100% 收錄 + 自動更新 <lastmod>
