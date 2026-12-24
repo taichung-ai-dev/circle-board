@@ -28,6 +28,13 @@
   var MAIN_SITE = 'https://taichung-ai-dev.github.io/taichung-dating-mvp/';
   var LOGIN_BTN_ID = 'cbV2GuestArea';
 
+  /* 目前選中的圈層 → 交友站 URL；無圈層時才用裸主站 */
+  window.cbCircleHref = function () {
+    var el = document.getElementById('circleSelect');
+    var c = el && el.value ? el.value : '';
+    return MAIN_SITE + (c ? '?c=' + encodeURIComponent(c) : '');
+  };
+
   /* ---------------- 1) 深色毛玻璃主題 ---------------- */
   function injectStyles() {
     if (document.getElementById('cbV2Style')) { return; }
@@ -114,8 +121,33 @@
     b.innerHTML =
       '<h2>找到懂你生活節奏的人</h2>' +
       '<p>36 個生活圈的私房情報與同好交流站</p>' +
-      '<a class="cb-v2-cta" href="' + MAIN_SITE + '">🔥 加入同圈層認識朋友（前往圈圈 CircleMatch 主站 →）</a>';
+      '<a class="cb-v2-cta" href="' + window.cbCircleHref() + '">🔥 加入同圈層認識朋友（前往圈圈 CircleMatch 主站 →）</a>';
     main.insertBefore(b, main.firstChild);
+    syncBannerCta();
+  }
+
+  function syncBannerCta() {
+    var a = document.querySelector('.cb-v2-cta');
+    if (a) { a.setAttribute('href', window.cbCircleHref()); }
+  }
+
+  function watchCircleSelect() {
+    var el = document.getElementById('circleSelect');
+    if (!el) { return; }
+    syncBannerCta();
+    el.addEventListener('change', syncBannerCta);
+    el.addEventListener('input', syncBannerCta);
+    /* 頁面其他地方以程式方式改圈層時，onFilterChange 會被包一層再同步 */
+    if (typeof window.onFilterChange === 'function' && !window.onFilterChange.__cbBannerSync) {
+      var _of = window.onFilterChange;
+      var wrapped = function () {
+        var r = _of.apply(this, arguments);
+        syncBannerCta();
+        return r;
+      };
+      wrapped.__cbBannerSync = true;
+      window.onFilterChange = wrapped;
+    }
   }
 
   /* ---------------- 3) 修復未登入「只看我的圈層」空白 ---------------- */
@@ -151,6 +183,7 @@
   function boot() {
     injectStyles();
     buildBanner();
+    watchCircleSelect();
     wrapSetView();
     /* 保險：若登入狀態稍後才載入，仍保持正確（不做任何 token/OAuth 操作） */
     setInterval(function () {
@@ -1617,7 +1650,8 @@
     return window.sbClient.from('site_ads').select('*').eq('is_active', true).limit(3).then(function (r) {
       var data = r && r.data;
       if (!data || !data.length) { slot.classList.add('hidden'); return; }
-      var dest = (typeof window.funnelUrl === 'function') ? window.funnelUrl() : 'https://taichung-ai-dev.github.io/taichung-dating-mvp/';
+      var dest = (typeof window.cbCircleHref === 'function') ? window.cbCircleHref()
+                : ((typeof window.funnelUrl === 'function') ? window.funnelUrl() : 'https://taichung-ai-dev.github.io/taichung-dating-mvp/');
       slot.innerHTML = data.map(function (a) {
         return '<div class="flex flex-wrap justify-between items-center gap-3">'
           + '<div><b>' + esc(a.title || '站長推薦') + '</b>'
