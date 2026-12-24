@@ -1,5 +1,5 @@
 /* Circle Board 貼文互動列 — 一人一票互斥切換 ＋ 右上角 ⋯ 檢舉/刪除選單
-   v20261224_2：僅互動列；不觸碰 Auth/OAuth、不改 posts 主結構。 */
+   v20261224_3：▼ 倒讚公開計數、data-my-vote 重新渲染保留亮燈；不觸碰 Auth/OAuth、不改 posts 主結構。 */
 .cb-post-head{
   display:flex;
   align-items:flex-start;
@@ -76,6 +76,21 @@
   color:#075985;
   font-weight:700;
 }
+/* 重新 renderPost 後用 data-my-vote 保留亮燈（不依賴 JS 事件） */
+.cb-vote-btn[data-my-vote="up"]{
+  border-color:#0ea5e9;
+  background:#e0f2fe;
+  color:#075985;
+  font-weight:700;
+}
+.cb-vote-btn[data-my-vote="down"]{
+  border-color:#f59e0b;
+  background:#fff7ed;
+  color:#92400e;
+  font-weight:700;
+}
+.cb-vote-btn{white-space:nowrap;}
+.cb-down-count{font-variant-numeric:tabular-nums;}
 .cb-down-btn.cb-vote-on{
   border-color:#f59e0b;
   background:#fff7ed;

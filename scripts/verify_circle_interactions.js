@@ -9,7 +9,8 @@
  *   ③ cbVotePost 5 次點擊（600ms 間隔）→ 1 → 0 → 1 → 0 → 1
  *   ④ 500ms 防連點：100ms 內第二次點擊被忽略
  *   ⑤ 右上角 ⋯ 選單：作者顯示刪除、非作者顯示檢舉
- *   ⑥ 舊 footer 轉換：移除 ▼ 檢舉，插入 ▼ 倒讚與 ⋯ 選單
+ *   ⑥ 舊 footer 轉換：移除 ▼ 檢舉，插入 ▼ 倒讚（公開計數）與 ⋯ 選單
+ *   ⑦ ▼ 倒讚 公開計數 0→1→0、推→倒/倒→推 互斥切換、downvotes 缺失本地降級
  *
  * 不需要 Supabase / 瀏覽器；window.sbClient 以 mock 提供。
  */
@@ -51,8 +52,8 @@ function sampleNew(p) {
   <p class="text-slate-600">${p.content}</p>
   <div class="flex flex-wrap items-center gap-2 mt-3 border-t pt-3">
     <div class="cb-vote-group" style="display:flex;gap:6px;flex-wrap:wrap;">
-      <button id="upbtn-${p.id}" class="vote-btn cb-vote-btn cb-up-btn" data-vote="up" data-post="${p.id}" data-up="${p.upvotes}" data-down="${p.downvote_flags}" onclick="cbVotePost('${p.id}','up',event)">▲ 推文 <span id="up-${p.id}">${p.upvotes}</span></button>
-      <button id="dnbtn-${p.id}" class="vote-btn cb-vote-btn cb-down-btn" data-vote="down" data-post="${p.id}" data-up="${p.upvotes}" data-down="${p.downvote_flags}" onclick="cbVotePost('${p.id}','down',event)">▼ 倒讚</button>
+      <button id="upbtn-${p.id}" class="vote-btn cb-vote-btn cb-up-btn" data-vote="up" data-post="${p.id}" data-up="${p.upvotes}" data-down="${p.downvote_flags}" data-my-vote="" onclick="cbVotePost('${p.id}','up',event)">▲ 推文 <span id="up-${p.id}">${p.upvotes}</span></button>
+      <button id="dnbtn-${p.id}" class="vote-btn cb-vote-btn cb-down-btn" data-vote="down" data-post="${p.id}" data-up="${p.upvotes}" data-down="${p.downvote_flags}" data-my-vote="" onclick="cbVotePost('${p.id}','down',event)">▼ 倒讚 <span id="dn-${p.id}" class="cb-down-count">${p.downvote_flags}</span></button>
     </div>
     <button class="vote-btn" onclick="toggleComments('${p.id}')">💬 留言</button>
     <button class="vote-btn" onclick="openDm('${p.author_id}','${p.author_name}')">💌 私訊洽談</button>
@@ -111,6 +112,10 @@ function makeBtn(up, down) {
   };
 }
 
+function textOf(html) {
+  return String(html).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+}
+
 function makeEl(tag) {
   return {
     tagName: tag,
@@ -137,12 +142,19 @@ async function main() {
   const css = fs.readFileSync(path.join(ROOT, 'circleboard_interactions.css'), 'utf8');
   const index = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
 
-  ok(js.includes('var VERSION = \'20261224_2\';'), 'JS 版號 20261224_2');
-  ok(index.includes('circleboard_interactions.js?v=20261224_2'), 'index 載入 JS 版號 20261224_2');
-  ok(index.includes('circleboard_interactions.css?v=20261224_2'), 'index 載入 CSS 版號 20261224_2');
+  ok(js.includes('var VERSION = \'20261224_3\';'), 'JS 版號 20261224_3');
+  ok(index.includes('circleboard_interactions.js?v=20261224_3'), 'index 載入 JS 版號 20261224_3');
+  ok(index.includes('circleboard_interactions.css?v=20261224_3'), 'index 載入 CSS 版號 20261224_3');
   ok(index.includes('cbVotePost'), 'index 互動列使用 cbVotePost');
   ok(index.includes('▼ 倒讚'), 'index 底部有 ▼ 倒讚');
-  ok(!/▼ 倒讚\s*<span/.test(index), '倒讚不公開顯示負面/數字');
+  ok(index.includes('▼ 倒讚 <span'), 'index 倒讚公開顯示計數');
+  ok(!index.includes('▼ 倒讚</button>'), 'index 已移除舊無計數倒讚按鈕');
+  ok(index.includes('data-my-vote='), 'index 含 data-my-vote 狀態屬性');
+  ok(js.includes('data-my-vote='), 'JS 含 data-my-vote 狀態屬性');
+  ok(js.includes('function getVoteMeta'), 'JS 含票數/狀態 meta');
+  ok(js.includes('localOnly'), 'JS 含欄位缺失本地降級');
+  ok(js.includes('▼ 倒讚 <span'), 'JS 倒讚公開計數渲染');
+  ok(js.includes('Math.max(0, currentUp - 1)'), 'JS 推→倒讚會減 up');
   ok(index.includes('💬 留言') && index.includes('💌 私訊洽談') && index.includes('✨ 同頻收藏') && index.includes('🔗 分享'), '底部保留留言/私訊/收藏/分享');
   const footerStart = index.indexOf('cb-vote-group');
   const footerEnd = index.indexOf('id="cm-', footerStart);
@@ -202,17 +214,18 @@ async function main() {
   vm.createContext(sandbox);
   vm.runInContext(js, sandbox, { filename: 'circleboard_interactions.js' });
   const T = sandbox.window.__cbInteractionsTest;
-  ok(T && T.version === '20261224_2', '外掛啟動並暴露測試 hook');
+  ok(T && T.version === '20261224_3', '外掛啟動並暴露測試 hook');
 
   console.log('\n[C] computeVote 狀態機');
   eq(T.computeVote(null, 'up', 0, 0), { vote: 'up', up: 1, down: 0 }, '未投票 → 推 +1');
   eq(T.computeVote('up', 'up', 1, 0), { vote: null, up: 0, down: 0 }, '已推 → 收回 -1');
   eq(T.computeVote(null, 'up', 1, 0), { vote: 'up', up: 2, down: 0 }, '未投票再推 +1');
-  eq(T.computeVote('up', 'down', 2, 0), { vote: 'down', up: 2, down: 1 }, '推 → 倒讚互斥切換');
+  eq(T.computeVote('up', 'down', 2, 0), { vote: 'down', up: 1, down: 1 }, '推 → 倒讚互斥切換（up 2→1、down 0→1）');
   eq(T.computeVote('down', 'up', 2, 1), { vote: 'up', up: 3, down: 0 }, '倒讚 → 推自動退倒讚');
   eq(T.computeVote('down', 'down', 2, 1), { vote: null, up: 2, down: 0 }, '已倒讚 → 收回 -1');
   eq(T.computeVote(null, 'down', 2, 0), { vote: 'down', up: 2, down: 1 }, '未投票 → 倒讚 +1');
   eq(T.computeVote('up', 'down', 0, 0), { vote: 'down', up: 0, down: 1 }, '不會出現負數');
+  eq(T.computeVote('up', 'up', 0, 0), { vote: null, up: 0, down: 0 }, '0 收回不出現負數');
 
   console.log('\n[D] cbInteractCard：新舊 footer 轉換');
   const newOut = T.cbInteractCard(sampleNew(post), post);
@@ -230,22 +243,40 @@ async function main() {
   ok(oldOut.includes('▼ 倒讚'), '舊 footer 加入 ▼ 倒讚');
   ok(oldOut.includes('cb-post-menu-wrap'), '舊 footer 加入 ⋯ 選單');
   ok(oldOut.indexOf('▼ 倒讚') < oldOut.indexOf('💬 留言'), '舊 footer 順序正確');
+  ok(textOf(newOut).includes('▼ 倒讚 0'), '新 footer 倒讚公開 0');
+  ok(textOf(oldOut).includes('▼ 倒讚 0'), '舊 footer 轉換後倒讚公開 0');
+  ok(newOut.includes('data-my-vote'), '新 footer 含 data-my-vote');
+  const modDown = Object.assign({}, post, { downvote_flags: 1 });
+  const downOne = T.cbInteractCard(sampleNew(modDown), modDown);
+  ok(textOf(downOne).includes('▼ 倒讚 1'), '新 footer 倒讚公開 1');
+  const modOldDown = Object.assign({}, post, { downvote_flags: 1 });
+  const oldDownOne = T.cbInteractCard(sampleOld(modOldDown), modOldDown);
+  ok(textOf(oldDownOne).includes('▼ 倒讚 1'), '舊 footer 轉換後倒讚公開 1');
 
   console.log('\n[E] cbVotePost：5 次點擊（600ms 間隔）');
-  function resetVote(up, down) {
+  let server = { upvotes: 0, downvote_flags: 0 };
+  let serverMode = 'ok';
+
+  function resetVote(up, down, mode) {
+    serverMode = mode || 'ok';
     store.clear();
+    try { localStorage.removeItem('cb_vote_counts_v1'); } catch (e) {}
     sandbox.window.currentUser = { id: 'u1', name: 'U1' };
+    sandbox.__lastAlert = undefined;
     sandbox.window.sbClient = {
       from: () => ({
         update: (patch) => {
+          if (serverMode === 'local_only') {
+            return { eq: () => ({ select: () => ({ maybeSingle: () => Promise.resolve({ data: null, error: { code: '42703', message: 'column downvotes does not exist' } }) }) }) };
+          }
+          if (serverMode === 'no_downvotes' && Object.prototype.hasOwnProperty.call(patch, 'downvotes') && !Object.prototype.hasOwnProperty.call(patch, 'downvote_flags')) {
+            return { eq: () => ({ select: () => ({ maybeSingle: () => Promise.resolve({ data: null, error: { code: '42703', message: 'column downvotes does not exist' } }) }) }) };
+          }
           Object.assign(server, patch);
-          return {
-            eq: () => ({
-              select: () => ({
-                maybeSingle: () => Promise.resolve({ data: { ...server }, error: null })
-              })
-            })
-          };
+          const row = { upvotes: server.upvotes };
+          if (Object.prototype.hasOwnProperty.call(patch, 'downvotes')) row.downvotes = patch.downvotes;
+          if (Object.prototype.hasOwnProperty.call(patch, 'downvote_flags')) row.downvote_flags = patch.downvote_flags;
+          return { eq: () => ({ select: () => ({ maybeSingle: () => Promise.resolve({ data: row, error: null }) }) }) };
         }
       })
     };
@@ -261,7 +292,6 @@ async function main() {
     els['dn-p1'] = { textContent: String(down) };
     server = { upvotes: up, downvote_flags: down };
   }
-  let server = { upvotes: 0, downvote_flags: 0 };
 
   async function click(dir) {
     await T.cbVotePost('p1', dir, { stopPropagation() {} });
@@ -287,20 +317,67 @@ async function main() {
   await T.cbVotePost('p1', 'up', { stopPropagation() {} });
   eq(Number(els['up-p1'].textContent), 0, '鎖到期後可正常收回');
 
-  console.log('\n[G] 倒讚互斥切換');
-  resetVote(2, 0);
+  console.log('\n[G] 倒讚互斥切換與公開計數');
+  resetVote(2, 0, 'ok');
+  T.setMyVote('p1', 'up');
   await T.cbVotePost('p1', 'down', { stopPropagation() {} });
   await sleep(600);
-  eq({ up: Number(els['up-p1'].textContent), down: Number(els['dnbtn-p1'].dataset.down) }, { up: 2, down: 1 }, '推 → 倒讚：up 不變、down +1');
+  eq({ up: Number(els['up-p1'].textContent), down: Number(els['dn-p1'].textContent) }, { up: 1, down: 1 }, '推 → 倒：up 2→1、down 0→1');
+  eq(els['dnbtn-p1'].dataset.down, '1', '倒讚 data-down 同步');
   await T.cbVotePost('p1', 'up', { stopPropagation() {} });
   await sleep(600);
-  eq({ up: Number(els['up-p1'].textContent), down: Number(els['dnbtn-p1'].dataset.down) }, { up: 3, down: 0 }, '倒讚 → 推：down -1、up +1');
+  eq({ up: Number(els['up-p1'].textContent), down: Number(els['dn-p1'].textContent) }, { up: 2, down: 0 }, '倒 → 推：down 1→0、up 1→2');
   await T.cbVotePost('p1', 'down', { stopPropagation() {} });
   await sleep(600);
-  eq({ up: Number(els['up-p1'].textContent), down: Number(els['dnbtn-p1'].dataset.down) }, { up: 3, down: 1 }, '再推 → 倒讚：down +1');
+  eq({ up: Number(els['up-p1'].textContent), down: Number(els['dn-p1'].textContent) }, { up: 1, down: 1 }, '再推 → 倒：up 2→1、down 0→1');
   await T.cbVotePost('p1', 'down', { stopPropagation() {} });
   await sleep(600);
-  eq({ up: Number(els['up-p1'].textContent), down: Number(els['dnbtn-p1'].dataset.down) }, { up: 3, down: 0 }, '已倒讚再點倒讚：收回 -1');
+  eq({ up: Number(els['up-p1'].textContent), down: Number(els['dn-p1'].textContent) }, { up: 1, down: 0 }, '已倒再點倒：down 1→0、up 維持 1');
+
+  console.log('\n[K] 倒讚 0→1→0、互斥切換、fallback/localOnly');
+  resetVote(0, 0, 'ok');
+  await T.cbVotePost('p1', 'down', { stopPropagation() {} });
+  await sleep(600);
+  eq(els['dn-p1'].textContent, '1', '未投票 → 倒讚：▼ 倒讚 0→1');
+  await T.cbVotePost('p1', 'down', { stopPropagation() {} });
+  await sleep(600);
+  eq(els['dn-p1'].textContent, '0', '已倒再點倒：▼ 倒讚 1→0（收回）');
+  eq(Number(els['up-p1'].textContent), 0, '收回後 up 維持 0');
+
+  resetVote(0, 0, 'ok');
+  await T.cbVotePost('p1', 'up', { stopPropagation() {} });
+  await sleep(600);
+  eq({ up: Number(els['up-p1'].textContent), down: Number(els['dn-p1'].textContent) }, { up: 1, down: 0 }, '未投票 → 推：▲1/▼0');
+  await T.cbVotePost('p1', 'down', { stopPropagation() {} });
+  await sleep(600);
+  eq({ up: Number(els['up-p1'].textContent), down: Number(els['dn-p1'].textContent) }, { up: 0, down: 1 }, '推 → 倒：▲0/▼1');
+  await T.cbVotePost('p1', 'up', { stopPropagation() {} });
+  await sleep(600);
+  eq({ up: Number(els['up-p1'].textContent), down: Number(els['dn-p1'].textContent) }, { up: 1, down: 0 }, '倒 → 推：▲1/▼0');
+  const modRerender = Object.assign({}, post, { upvotes: 1, downvote_flags: 0 });
+  const rerender = T.cbInteractCard(sampleNew(modRerender), modRerender);
+  ok(rerender.includes('data-my-vote="up"'), '重整後保留推文亮燈');
+  ok(textOf(rerender).includes('▲ 推文 1'), '重整後顯示 ▲ 推文 1');
+  ok(textOf(rerender).includes('▼ 倒讚 0'), '重整後顯示 ▼ 倒讚 0');
+
+  resetVote(0, 0, 'no_downvotes');
+  await T.cbVotePost('p1', 'down', { stopPropagation() {} });
+  await sleep(600);
+  eq({ up: Number(els['up-p1'].textContent), down: Number(els['dn-p1'].textContent) }, { up: 0, down: 1 }, 'downvotes 缺失 → downvote_flags 降級成功');
+  eq(T.getVoteMeta('p1').localOnly, false, '降級成功後非 localOnly');
+  eq(sandbox.__lastAlert, undefined, '降級不報錯');
+
+  resetVote(0, 0, 'local_only');
+  await T.cbVotePost('p1', 'down', { stopPropagation() {} });
+  await sleep(600);
+  eq({ up: Number(els['up-p1'].textContent), down: Number(els['dn-p1'].textContent) }, { up: 0, down: 1 }, '雙欄缺失時本地維持 0/1');
+  eq(T.getVoteMeta('p1').localOnly, true, 'localOnly 標記');
+  eq(sandbox.__lastAlert, undefined, '雙欄缺失不報錯');
+  const modLocal = Object.assign({}, post, { upvotes: 0, downvote_flags: 0 });
+  const rerenderLocal = T.cbInteractCard(sampleNew(modLocal), modLocal);
+  ok(textOf(rerenderLocal).includes('▼ 倒讚 1'), '重整後保留本地倒讚 1');
+  ok(rerenderLocal.includes('data-my-vote="down"'), '重整後保留倒讚亮燈');
+  ok(rerenderLocal.includes('data-cb-local="true"'), '卡片標記本地降級');
 
   console.log('\n[H] ⋯ 選單作者/非作者');
   function setupMenu(isAuthor) {

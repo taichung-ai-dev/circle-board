@@ -114,7 +114,7 @@
 .lb-close{position:absolute;top:18px;right:24px;font-size:36px;color:#fff;background:none;border:none;cursor:pointer;line-height:1;}
 </style>
 <style>@supports (-webkit-touch-callout:none){input,textarea,select{font-size:16px;}}.chip-tool{background:rgba(6,182,212,.15);color:#0e7490;border:1px solid rgba(6,182,212,.35);}.cb-t-tool{border-left:4px solid #06b6d4 !important;background:linear-gradient(160deg,rgba(6,182,212,.08),rgba(18,19,26,.95)) !important;}</style>
-<link rel="stylesheet" href="circleboard_interactions.css?v=20261224_2">
+<link rel="stylesheet" href="circleboard_interactions.css?v=20261224_3">
 </head>
 <body class="min-h-screen">
 <nav class="bg-white shadow-sm sticky top-0 z-40">
@@ -622,6 +622,8 @@ function renderPost(p){
     /* ★ C-1 四類型本體視覺分流：4px 類型色左側邊條 ＋ 極淡同色底襯（2026-12-09）
        類別色票與 .chip-* 一致（藍／翡翠綠／紫／琥珀），讓 16 篇混排時一眼分流。 */
     const tClass = { QA:'cb-t-qa', MARKET:'cb-t-market', AI_SHOWCASE:'cb-t-ai', TOOL_TEST:'cb-t-tool', MEETUP:'cb-t-meetup' }[p.post_type] || 'cb-t-qa';
+    const upCount = Math.max(0, Number(p.upvotes) || 0);
+    const downCount = Math.max(0, Number(p.downvotes != null ? p.downvotes : (p.downvote_flags || 0)));
 
     // YouTube / Shorts 安全解析：內容 + external_url（僅第 1 支有效影片）
     let contentHtml = esc(p.content || '');
@@ -648,8 +650,8 @@ function renderPost(p){
         ${extra.join(' ')}
         <div class="flex flex-wrap items-center gap-2 mt-3 border-t pt-3">
                     <div class="cb-vote-group" style="display:flex;gap:6px;flex-wrap:wrap;">
-                      <button id="upbtn-${esc(p.id)}" class="vote-btn cb-vote-btn cb-up-btn" data-vote="up" data-post="${esc(p.id)}" data-up="${Number(p.upvotes) || 0}" data-down="${Number(p.downvote_flags) || 0}" onclick="cbVotePost('${esc(p.id)}','up',event)">▲ 推文 <span id="up-${esc(p.id)}">${Number(p.upvotes) || 0}</span></button>
-                      <button id="dnbtn-${esc(p.id)}" class="vote-btn cb-vote-btn cb-down-btn" data-vote="down" data-post="${esc(p.id)}" data-up="${Number(p.upvotes) || 0}" data-down="${Number(p.downvote_flags) || 0}" onclick="cbVotePost('${esc(p.id)}','down',event)">▼ 倒讚</button>
+                      <button id="upbtn-${esc(p.id)}" class="vote-btn cb-vote-btn cb-up-btn" data-vote="up" data-post="${esc(p.id)}" data-up="${upCount}" data-down="${downCount}" data-my-vote="" onclick="cbVotePost('${esc(p.id)}','up',event)">▲ 推文 <span id="up-${esc(p.id)}">${upCount}</span></button>
+                      <button id="dnbtn-${esc(p.id)}" class="vote-btn cb-vote-btn cb-down-btn" data-vote="down" data-post="${esc(p.id)}" data-up="${upCount}" data-down="${downCount}" data-my-vote="" onclick="cbVotePost('${esc(p.id)}','down',event)">▼ 倒讚 <span id="dn-${esc(p.id)}" class="cb-down-count">${downCount}</span></button>
                     </div>
                     <button class="vote-btn" onclick="toggleComments('${esc(p.id)}')">💬 留言</button>
                     <button class="vote-btn" onclick="openDm('${esc(p.author_id)}','${esc(p.author_name || '作者')}')">💌 私訊洽談</button>
@@ -1074,7 +1076,7 @@ function updatePostGuide(){ const ty = document.getElementById('typeSelect').val
 <script defer src="./addon.js?v=20261224_14"></script>
 <script defer src="circles_config.js?v=20261215_2"></script>
 <script defer src="circleboard_v2.js?v=20261224_1"></script>
-<script defer src="circleboard_interactions.js?v=20261224_2"></script>
+<script defer src="circleboard_interactions.js?v=20261224_3"></script>
 <script defer src="./imgbb_uploader.js?v=20261221_2"></script>
 <script defer src="soul_quiz.js?v=20261211_1"></script>
 <!-- 🎮 零名額本機個人圈層主控台（純 LocalStorage，不佔 Supabase 會員名額、不觸及 OAuth） -->

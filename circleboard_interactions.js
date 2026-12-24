@@ -1,11 +1,14 @@
 /* ============================================================================
-   circleboard_interactions.js  v20261224_2
+   circleboard_interactions.js  v20261224_3
    Circle Board 貼文互動列：一人一票互斥切換（▲ 推文 / ▼ 倒讚）＋ 右上角 ⋯ 選單
    ----------------------------------------------------------------------------
    • 投票狀態以 localStorage 記錄（key: cb_vote_v1），以登入 user.id 或
      訪客 cb_voter_id 作為 voter key；同一個 voter 對同一個 post 只能一票。
+   • ▼ 倒讚公開顯示真實計數（▼ 倒讚 N），與 ▲ 推文 N 對稱；支援
+     downvotes（優先）與 downvote_flags（向下相容）。
+   • 遠端沒有 downvotes 欄位時：嘗試寫入 downvotes → 若 42703/PGRST204 改寫
+     downvote_flags → 仍不存在則維持本地樂觀值（localOnly），不報錯、重整後保留。
    • 500ms 防連點鎖（localStorage），樂觀更新，寫入失敗回滾。
-   • ▼ 倒讚不展示負面數字；只記錄 active 狀態與 data-down 風控權重。
    • 檢舉移到右上角 ⋯：作者可刪除，非作者可檢舉；理由選擇＋確認；
      同一 person 對同一篇最多 1 次（localStorage 守門）。
    • 完全不觸碰 OAuth / Auth 驗證程式；只包裝 renderPost 與互動函式。
@@ -13,8 +16,9 @@
 (function () {
   'use strict';
 
-  var VERSION = '20261224_2';
+  var VERSION = '20261224_3';
   var VOTE_KEY = 'cb_vote_v1';
+  var COUNTS_KEY = 'cb_vote_counts_v1';
   var REPORT_KEY = '***';
   var LOCK_PREFIX = 'cb_vote_lock_';
 
@@ -65,6 +69,34 @@
     return voteStore()[currentVoterKey() + ':' + postId] || null;
   }
 
+  function voteMetaStore() {
+    return readJSON(COUNTS_KEY, {});
+  }
+
+  function voteMetaKey(postId) {
+    return currentVoterKey() + ':' + postId;
+  }
+
+  function getVoteMeta(postId) {
+    return voteMetaStore()[voteMetaKey(postId)] || null;
+  }
+
+  function setVoteMeta(postId, vote, up, down, localOnly) {
+    var store = voteMetaStore();
+    store[voteMetaKey(postId)] = {
+      vote: vote || null,
+      up: Math.max(0, Number(up) || 0),
+      down: Math.max(0, Number(down) || 0),
+      localOnly: !!localOnly,
+      at: Date.now()
+    };
+    writeJSON(COUNTS_KEY, store);
+  }
+
+  function hasVoteMeta(postId) {
+    return Object.prototype.hasOwnProperty.call(voteMetaStore(), voteMetaKey(postId));
+  }
+
   function reportStore() {
     return readJSON(REPORT_KEY, {});
   }
@@ -94,28 +126,36 @@
     }
     if (dir === 'down') {
       if (current === 'down') return { vote: null, up: currentUp, down: Math.max(0, currentDown - 1) };
-      if (current === 'up') return { vote: 'down', up: currentUp, down: currentDown + 1 };
+      if (current === 'up') return { vote: 'down', up: Math.max(0, currentUp - 1), down: currentDown + 1 };
       return { vote: 'down', up: currentUp, down: currentDown + 1 };
     }
     return { vote: current, up: currentUp, down: currentDown };
   }
 
   function paintVote(postId, vote, up, down) {
+    up = Math.max(0, Number(up) || 0);
+    down = Math.max(0, Number(down) || 0);
     var upEl = q('up-' + postId);
     var upBtn = q('upbtn-' + postId);
     var downBtn = q('dnbtn-' + postId);
+    var downEl = q('dn-' + postId);
     if (upEl) upEl.textContent = String(up);
     if (upBtn) {
       upBtn.dataset.up = String(up);
       upBtn.dataset.down = String(down);
+      upBtn.dataset.myVote = vote || '';
       upBtn.classList.toggle('cb-vote-on', vote === 'up');
       upBtn.setAttribute('aria-pressed', vote === 'up' ? 'true' : 'false');
+      if (!upEl) upBtn.textContent = '▲ 推文 ' + up;
     }
+    if (downEl) downEl.textContent = String(down);
     if (downBtn) {
       downBtn.dataset.up = String(up);
       downBtn.dataset.down = String(down);
+      downBtn.dataset.myVote = vote || '';
       downBtn.classList.toggle('cb-vote-on', vote === 'down');
       downBtn.setAttribute('aria-pressed', vote === 'down' ? 'true' : 'false');
+      if (!downEl) downBtn.textContent = '▼ 倒讚 ' + down;
     }
   }
 
@@ -125,68 +165,149 @@
     window.alert(msg);
   }
 
+  function readUp(postId) {
+    var b = q('upbtn-' + postId);
+    if (b && b.dataset && b.dataset.up != null) return Math.max(0, Number(b.dataset.up) || 0);
+    var el = q('up-' + postId);
+    return el ? Math.max(0, parseInt(el.textContent, 10) || 0) : 0;
+  }
+
+  function readDown(postId) {
+    var b = q('dnbtn-' + postId);
+    if (b && b.dataset && b.dataset.down != null) return Math.max(0, Number(b.dataset.down) || 0);
+    var el = q('dn-' + postId);
+    return el ? Math.max(0, parseInt(el.textContent, 10) || 0) : 0;
+  }
+
+  function isMissingColumn(err, field) {
+    if (!err) return false;
+    var code = String(err.code || err.status || '');
+    var msg = String(err.message || err.details || err.hint || err.error_description || '');
+    if (code === '42703' || code === 'PGRST204') {
+      return msg.toLowerCase().indexOf(field.toLowerCase()) !== -1;
+    }
+    if (new RegExp('column[^;]{0,120}' + field, 'i').test(msg)) return true;
+    return false;
+  }
+
+  function isMissingVoteColumn(err) {
+    return isMissingColumn(err, 'downvotes') || isMissingColumn(err, 'downvote_flags');
+  }
+
+  function attemptVoteWrite(postId, patch, fallbackPatch) {
+    var sb = window.sbClient;
+    if (!sb) return Promise.resolve({ localOnly: true, row: null });
+    function req(p, select) {
+      return sb.from('forum_posts').update(p).eq('id', postId).select(select).maybeSingle();
+    }
+    function hasDown(p) {
+      return Object.prototype.hasOwnProperty.call(p, 'downvotes') || Object.prototype.hasOwnProperty.call(p, 'downvote_flags');
+    }
+    var firstSelect = hasDown(patch) ? 'upvotes,downvotes' : 'upvotes';
+    return req(patch, firstSelect).then(function (r) {
+      if (r && r.error) {
+        if (isMissingColumn(r.error, 'downvotes') && fallbackPatch) {
+          var fbSelect = hasDown(fallbackPatch) ? 'upvotes,downvote_flags' : 'upvotes';
+          return req(fallbackPatch, fbSelect).then(function (r2) {
+            if (r2 && r2.error) {
+              if (isMissingColumn(r2.error, 'downvote_flags')) return { localOnly: true, row: null, error: r2.error };
+              throw r2.error;
+            }
+            return { localOnly: false, row: r2.data };
+          });
+        }
+        if (isMissingColumn(r.error, 'downvote_flags')) return { localOnly: true, row: null, error: r.error };
+        throw r.error;
+      }
+      return { localOnly: false, row: r && r.data };
+    });
+  }
+
+  function serverCounts(row, fallbackUp, fallbackDown) {
+    var up = row && row.upvotes != null
+      ? Math.max(0, Number(row.upvotes) || 0)
+      : Math.max(0, Number(fallbackUp) || 0);
+    var down;
+    if (row && row.downvotes != null) down = Math.max(0, Number(row.downvotes) || 0);
+    else if (row && row.downvote_flags != null) down = Math.max(0, Number(row.downvote_flags) || 0);
+    else down = Math.max(0, Number(fallbackDown) || 0);
+    return { up: up, down: down };
+  }
+
   function cbVotePost(postId, dir, ev) {
     if (ev && typeof ev.stopPropagation === 'function') ev.stopPropagation();
-    if (dir !== 'up' && dir !== 'down') return;
+    if (dir !== 'up' && dir !== 'down') return Promise.resolve();
 
     var key = currentVoterKey() + ':' + postId;
     var lockKey = LOCK_PREFIX + key;
     var now = Date.now();
     var until = 0;
     try { until = Number(localStorage.getItem(lockKey) || 0); } catch (e) {}
-    if (until > now) return;                    // 500ms 防連點鎖
+    if (until > now) return Promise.resolve(); // 500ms 防連點鎖
     try { localStorage.setItem(lockKey, String(now + 500)); } catch (e) {}
 
-    var current = myVote(postId);
-    var upEl = q('up-' + postId);
-    var upBtn = q('upbtn-' + postId);
-    var downBtn = q('dnbtn-' + postId);
-    var currentUp = upBtn && upBtn.dataset.up != null
-      ? Number(upBtn.dataset.up)
-      : (upEl ? (parseInt(upEl.textContent, 10) || 0) : 0);
-    var currentDown = downBtn && downBtn.dataset.down != null
-      ? Number(downBtn.dataset.down)
-      : 0;
+    var prevMeta = getVoteMeta(postId);
+    var prevVote = prevMeta ? prevMeta.vote : myVote(postId);
+    var prevUp = prevMeta ? prevMeta.up : readUp(postId);
+    var prevDown = prevMeta ? prevMeta.down : readDown(postId);
+    var localOnly = !!(prevMeta && prevMeta.localOnly) || !window.currentUser;
+    var next = computeVote(prevVote, dir, prevUp, prevDown);
 
-    var next = computeVote(current, dir, currentUp, currentDown);
     setMyVote(postId, next.vote);
+    setVoteMeta(postId, next.vote, next.up, next.down, localOnly);
     paintVote(postId, next.vote, next.up, next.down);
 
-    // 訪客：本機識別碼即可投票；不假設已有 Supabase write 權限。
     if (!window.currentUser) {
       toast('訪客本機投票（僅此裝置）；登入後可跨裝置同步');
-      return;
+      return Promise.resolve();
+    }
+    if (localOnly) {
+      toast('本機投票已記錄（伺服器 downvotes 欄位尚未就緒）');
+      return Promise.resolve();
     }
 
     var sb = window.sbClient;
     if (!sb) {
+      setVoteMeta(postId, next.vote, next.up, next.down, true);
       toast('資料連線尚未就緒，已記錄本機投票');
-      return;
+      return Promise.resolve();
+    }
+    if (next.up === prevUp && next.down === prevDown) return Promise.resolve();
+
+    var patch = { upvotes: next.up };
+    var fallbackPatch = { upvotes: next.up };
+    if (next.down !== prevDown) {
+      patch.downvotes = next.down;
+      fallbackPatch.downvote_flags = next.down;
+    }
+    if (next.up !== prevUp) {
+      patch.upvotes = next.up;
+      fallbackPatch.upvotes = next.up;
     }
 
-    var patch = {};
-    if (next.up !== currentUp) patch.upvotes = next.up;
-    if (next.down !== currentDown) patch.downvote_flags = next.down;
-    if (!Object.keys(patch).length) return;
-
-    sb.from('forum_posts')
-      .update(patch)
-      .eq('id', postId)
-      .select('upvotes,downvote_flags')
-      .maybeSingle()
-      .then(function (r) {
-        if (r && r.error) throw r.error;
-        var row = r && r.data;
-        if (row) {
-          paintVote(postId, myVote(postId) || next.vote, Number(row.upvotes), Number(row.downvote_flags));
-        }
-      })
-      .catch(function (err) {
-        // 樂觀更新回滾
-        setMyVote(postId, current);
-        paintVote(postId, current, currentUp, currentDown);
-        window.alert('投票寫入失敗：' + (err && err.message ? err.message : 'unknown'));
-      });
+    return attemptVoteWrite(postId, patch, fallbackPatch).then(function (res) {
+      if (res.localOnly) {
+        setVoteMeta(postId, next.vote, next.up, next.down, true);
+        paintVote(postId, next.vote, next.up, next.down);
+        toast('本機投票已記錄（伺服器 downvotes 欄位尚未就緒）');
+        return;
+      }
+      var counts = serverCounts(res.row, next.up, next.down);
+      setVoteMeta(postId, next.vote, counts.up, counts.down, false);
+      paintVote(postId, next.vote, counts.up, counts.down);
+    }).catch(function (err) {
+      if (isMissingVoteColumn(err)) {
+        setVoteMeta(postId, next.vote, next.up, next.down, true);
+        paintVote(postId, next.vote, next.up, next.down);
+        toast('本機投票已記錄（伺服器欄位未就緒）');
+        return;
+      }
+      // 樂觀更新回滾
+      setMyVote(postId, prevVote);
+      setVoteMeta(postId, prevVote, prevUp, prevDown, false);
+      paintVote(postId, prevVote, prevUp, prevDown);
+      window.alert('投票寫入失敗：' + (err && err.message ? err.message : 'unknown'));
+    });
   }
 
   /* --------------------------------------------------------------------------
@@ -400,26 +521,35 @@
     if (!id) return raw;
 
     var up = Math.max(0, Number(p.upvotes) || 0);
-    var down = Math.max(0, Number(p.downvote_flags) || 0);
+    var downRaw = p.downvotes != null ? p.downvotes : p.downvote_flags;
+    var down = Math.max(0, Number(downRaw) || 0);
     var reports = Math.max(0, Number(p.reports) || 0);
     var authorId = p.author_id ? String(p.author_id) : '';
     var authorName = p.author_name ? String(p.author_name) : '匿名圈友';
 
+    var meta = getVoteMeta(id);
+    var localOnly = !!(meta && meta.localOnly);
+    if (localOnly) {
+      up = meta.up;
+      down = meta.down;
+    }
+    var voteAttr = meta ? (meta.vote === 'up' ? 'up' : (meta.vote === 'down' ? 'down' : '')) : '';
+
     // 卡片標頭加上資料供檢舉計數/作者判斷
     raw = raw.replace(
       /(<div class="card[^"]*" id="post-[^"]+")/,
-      '$1 data-cb-post-reports="' + reports + '" data-cb-author-id="' + cbAttr(authorId) + '" data-cb-author-name="' + cbAttr(authorName) + '"'
+      '$1 data-cb-post-reports="' + reports + '" data-cb-author-id="' + cbAttr(authorId) + '" data-cb-author-name="' + cbAttr(authorName) + '" data-cb-local="' + (localOnly ? 'true' : 'false') + '"'
     );
 
     var oldUp = `<button class="vote-btn" onclick="votePost('${id}',1)">▲ 推文 <span id="up-${id}">${up}</span></button>`;
-    var newUp = `<button id="upbtn-${id}" class="vote-btn cb-vote-btn cb-up-btn" data-vote="up" data-post="${cbAttr(id)}" data-up="${up}" data-down="${down}" onclick="cbVotePost('${cbJsString(id)}','up',event)">▲ 推文 <span id="up-${id}">${up}</span></button>`;
+    var newUp = `<button id="upbtn-${id}" class="vote-btn cb-vote-btn cb-up-btn" data-vote="up" data-post="${cbAttr(id)}" data-up="${up}" data-down="${down}" data-my-vote="${voteAttr}" onclick="cbVotePost('${cbJsString(id)}','up',event)">▲ 推文 <span id="up-${id}">${up}</span></button>`;
     var oldReport = `<button class="vote-btn" onclick="reportPost('${id}')">▼ 檢舉 <span id="rp-${id}">${reports}</span>/3</button>`;
 
     var hadOldFooter = raw.indexOf('onclick="votePost(') !== -1 && raw.indexOf('id="upbtn-') === -1;
     raw = raw.replace(oldUp, function () { return newUp; });
     raw = raw.replace(oldReport, '');
     if (hadOldFooter && raw.indexOf('id="dnbtn-' + id + '"') === -1) {
-      var downBtn = `<button id="dnbtn-${id}" class="vote-btn cb-vote-btn cb-down-btn" data-vote="down" data-post="${cbAttr(id)}" data-up="${up}" data-down="${down}" onclick="cbVotePost('${cbJsString(id)}','down',event)">▼ 倒讚</button>`;
+      var downBtn = `<button id="dnbtn-${id}" class="vote-btn cb-vote-btn cb-down-btn" data-vote="down" data-post="${cbAttr(id)}" data-up="${up}" data-down="${down}" data-my-vote="${voteAttr}" onclick="cbVotePost('${cbJsString(id)}','down',event)">▼ 倒讚 <span id="dn-${id}" class="cb-down-count">${down}</span></button>`;
       raw = raw.replace(newUp, function () { return newUp + '\n' + downBtn; });
     }
 
@@ -457,6 +587,40 @@
         '(<h3 class="font-bold text-lg text-slate-800 mb-1">)',
         menu2 + '$1'
       );
+    }
+
+    // 新 footer（index.html）：同步計數 span / data-up / data-down（含本地降級覆蓋）
+    raw = raw.replace(
+      new RegExp('(id="upbtn-' + cbRegExpEscape(id) + '"[^>]*data-up=")[^"]*'),
+      '$1' + up
+    );
+    raw = raw.replace(
+      new RegExp('(id="upbtn-' + cbRegExpEscape(id) + '"[^>]*data-down=")[^"]*'),
+      '$1' + down
+    );
+    raw = raw.replace(
+      new RegExp('(id="dnbtn-' + cbRegExpEscape(id) + '"[^>]*data-up=")[^"]*'),
+      '$1' + up
+    );
+    raw = raw.replace(
+      new RegExp('(id="dnbtn-' + cbRegExpEscape(id) + '"[^>]*data-down=")[^"]*'),
+      '$1' + down
+    );
+    raw = raw.replace(
+      new RegExp('(id="up-' + cbRegExpEscape(id) + '">)[^<]*(</span)'),
+      '$1' + up + '$2'
+    );
+    raw = raw.replace(
+      new RegExp('(id="dn-' + cbRegExpEscape(id) + '"[^>]*>)[^<]*(</span)'),
+      '$1' + down + '$2'
+    );
+
+    // 新 footer（index.html）本身已有 data-my-vote=""，這裡依本機/伺服器狀態補亮
+    if (meta) {
+      var upRe = new RegExp('(id="upbtn-' + cbRegExpEscape(id) + '"[^>]*data-my-vote=")[^"]*(")');
+      var downRe = new RegExp('(id="dnbtn-' + cbRegExpEscape(id) + '"[^>]*data-my-vote=")[^"]*(")');
+      raw = raw.replace(upRe, function (m, p1, p2) { return p1 + voteAttr + p2; });
+      raw = raw.replace(downRe, function (m, p1, p2) { return p1 + voteAttr + p2; });
     }
 
     return raw;
@@ -509,6 +673,10 @@
     cbDeletePost: cbDeletePost,
     myVote: myVote,
     setMyVote: setMyVote,
+    getVoteMeta: getVoteMeta,
+    setVoteMeta: setVoteMeta,
+    hasVoteMeta: hasVoteMeta,
+    paintVote: paintVote,
     hasReported: hasReported
   };
 })();
