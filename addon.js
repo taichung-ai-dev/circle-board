@@ -545,10 +545,9 @@
         + '.addon-folio-settings{cursor:pointer;border:1px solid rgba(255,255,255,.2);border-radius:999px;padding:9px 14px;'
         + 'font-size:.8rem;font-weight:800;color:#e5e7eb;background:rgba(255,255,255,.06);}'
         + '.addon-folio-settings:hover{background:rgba(255,255,255,.14);}'
-        + '#addonPortfolioModal{display:none;}'
-        + '#addonPortfolioModal{height:100dvh;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y;}'
-        + '#addonPortfolioBtn{min-height:36px;touch-action:manipulation;-webkit-tap-highlight-color:transparent;display:inline-flex;align-items:center;gap:6px;flex:0 0 auto;}'
-        + '#addonPortfolioModal.flex{display:flex;flex-direction:column;}'
+        + '#addonPortfolioModal{display:none;position:fixed;top:0;right:0;bottom:0;left:0;inset:0;width:100%;height:100vh;height:100dvh;z-index:99999;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y;}'
+        + '#addonPortfolioBtn{min-height:42px;padding:8px 14px;cursor:pointer;position:relative;z-index:10;touch-action:manipulation;-webkit-tap-highlight-color:transparent;display:inline-flex;align-items:center;gap:6px;flex:0 0 auto;}'
+        + '#addonPortfolioModal.flex{display:flex !important;flex-direction:column;}'
         + '.addon-folio-topbar{width:100%;flex:0 0 auto;}'
         + '.addon-hero-info{flex:1 1 260px;min-width:0;}'
         + '.addon-hero-stats{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;}'
@@ -1116,10 +1115,15 @@
       port.id = 'addonPortfolioBtn';
       port.className = 'btn btn-ghost text-xs sm:text-sm ml-2 bg-purple-50 text-purple-700 border border-purple-200 hover:bg-purple-100';
       port.innerHTML = '🎨 我的作品集名片';
+      port.type = 'button';
       port.onclick = function(){ openCreatorPortfolio(currentUserId()); };
       (document.body || document.documentElement).appendChild(port);
     }
-    port.style.minHeight = '36px';
+    port.style.minHeight = '42px';
+    port.style.padding = '8px 14px';
+    port.style.cursor = 'pointer';
+    port.style.position = 'relative';
+    port.style.zIndex = '10';
     port.style.touchAction = 'manipulation';
     port.style.webkitTapHighlightColor = 'transparent';
     port.style.display = 'inline-flex';
