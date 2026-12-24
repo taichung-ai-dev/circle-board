@@ -623,7 +623,7 @@ function renderPost(p){
        類別色票與 .chip-* 一致（藍／翡翠綠／紫／琥珀），讓 16 篇混排時一眼分流。 */
     const tClass = { QA:'cb-t-qa', MARKET:'cb-t-market', AI_SHOWCASE:'cb-t-ai', TOOL_TEST:'cb-t-tool', MEETUP:'cb-t-meetup' }[p.post_type] || 'cb-t-qa';
     const upCount = Math.max(0, Number(p.upvotes) || 0);
-    const downCount = Math.max(0, Number(p.downvotes != null ? p.downvotes : (p.downvote_flags || 0)));
+    const downCount = Math.max(0, Number(p.downvote_flags) || 0);
 
     // YouTube / Shorts 安全解析：內容 + external_url（僅第 1 支有效影片）
     let contentHtml = esc(p.content || '');
@@ -1076,7 +1076,7 @@ function updatePostGuide(){ const ty = document.getElementById('typeSelect').val
 <script defer src="./addon.js?v=20261224_14"></script>
 <script defer src="circles_config.js?v=20261215_2"></script>
 <script defer src="circleboard_v2.js?v=20261224_1"></script>
-<script defer src="circleboard_interactions.js?v=20261224_3"></script>
+<script defer src="circleboard_interactions.js?v=20261224_4"></script>
 <script defer src="./imgbb_uploader.js?v=20261221_2"></script>
 <script defer src="soul_quiz.js?v=20261211_1"></script>
 <!-- 🎮 零名額本機個人圈層主控台（純 LocalStorage，不佔 Supabase 會員名額、不觸及 OAuth） -->

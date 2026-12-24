@@ -185,8 +185,8 @@ jobs:
           ng index.html "circleboard_v2.js?v=20261210_2" "舊版號已換掉"
           g index.html "signInWithOAuth" "OAuth 登入仍在（未被干涉）"
 
-          echo "---- (6b) 貼文互動列 v20261224_3：▼ 倒讚公開計數/一人一票/⋯ 選單 ----"
-          g index.html "circleboard_interactions.js?v=20261224_3" "互動 JS 版號已載入"
+          echo "---- (6b) 貼文互動列 v20261224_4：▼ 倒讚公開計數/一人一票/⋯ 選單 ----"
+          g index.html "circleboard_interactions.js?v=20261224_4" "互動 JS 版號已載入"
           g index.html "circleboard_interactions.css?v=20261224_3" "互動 CSS 版號已載入"
           g index.html "cbVotePost" "index 互動列呼叫 cbVotePost"
           g index.html "▼ 倒讚" "index 底部已有 ▼ 倒讚"
@@ -198,6 +198,9 @@ jobs:
           g circleboard_interactions.js "function computeVote" "JS 含互斥切換狀態機"
           g circleboard_interactions.js "Math.max(0, currentUp - 1)" "JS 推→倒讚會減 up"
           g circleboard_interactions.js "function cbVotePost" "JS 含 cbVotePost"
+          g circleboard_interactions.js "window.cbVotePost = cbVotePost" "JS 暴露全域 cbVotePost"
+          ng circleboard_interactions.js "patch.downvotes" "JS 不再嘗試 downvotes"
+          g circleboard_interactions.js "select('upvotes,downvote_flags')" "JS 只讀/寫 upvotes,downvote_flags"
           g circleboard_interactions.js "function getVoteMeta" "JS 含本地/伺服器票數狀態"
           g circleboard_interactions.js "localOnly" "JS 含欄位缺失本地降級"
           g circleboard_interactions.js "▼ 倒讚 <span" "JS 倒讚公開計數渲染"
@@ -245,7 +248,7 @@ jobs:
           g index.html "setTimeout(off, 1200)" "1200ms 保底自動解鎖（防卡死）"
           g circleboard_v2.js "typeof window.__cbBootOff === 'function'" "外掛就緒提早解鎖"
           echo "---- (11) ★ defer：慢資源不得阻塞 parser（消滅 readyState 卡在 loading）----"
-          for js in "./addon.js?v=20261224_14" "./share_poster.js?v=20261224_14" "circleboard_v2.js?v=20261224_1" "circleboard_interactions.js?v=20261224_3" "soul_quiz.js?v=20261211_1" "local_profile_hub.js?v=20261214_4" "./pwa_install.js?v=20261224_1"; do
+          for js in "./addon.js?v=20261224_14" "./share_poster.js?v=20261224_14" "circleboard_v2.js?v=20261224_1" "circleboard_interactions.js?v=20261224_4" "soul_quiz.js?v=20261211_1" "local_profile_hub.js?v=20261214_4" "./pwa_install.js?v=20261224_1"; do
             g index.html "<script defer src=\"$js\"" "defer 載入 $js"
           done
           ng index.html '<script src="circleboard_v2.js' "舊同步載入已移除"

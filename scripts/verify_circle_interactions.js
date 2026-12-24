@@ -10,7 +10,8 @@
  *   ④ 500ms 防連點：100ms 內第二次點擊被忽略
  *   ⑤ 右上角 ⋯ 選單：作者顯示刪除、非作者顯示檢舉
  *   ⑥ 舊 footer 轉換：移除 ▼ 檢舉，插入 ▼ 倒讚（公開計數）與 ⋯ 選單
- *   ⑦ ▼ 倒讚 公開計數 0→1→0、推→倒/倒→推 互斥切換、downvotes 缺失本地降級
+ *   ⑦ ▼ 倒讚 公開計數 0→1→0、推→倒/倒→推 互斥切換、downvote_flags 寫入/缺失 localOnly
+ *   ⑧ window.cbVotePost 全域暴露 + 模擬真實 DOM onclick
  *
  * 不需要 Supabase / 瀏覽器；window.sbClient 以 mock 提供。
  */
@@ -142,9 +143,14 @@ async function main() {
   const css = fs.readFileSync(path.join(ROOT, 'circleboard_interactions.css'), 'utf8');
   const index = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
 
-  ok(js.includes('var VERSION = \'20261224_3\';'), 'JS 版號 20261224_3');
-  ok(index.includes('circleboard_interactions.js?v=20261224_3'), 'index 載入 JS 版號 20261224_3');
-  ok(index.includes('circleboard_interactions.css?v=20261224_3'), 'index 載入 CSS 版號 20261224_3');
+  ok(js.includes('var VERSION = \'20261224_4\';'), 'JS 版號 20261224_4');
+  ok(index.includes('circleboard_interactions.js?v=20261224_4'), 'index 載入 JS 版號 20261224_4');
+  ok(index.includes('circleboard_interactions.css?v=20261224_3'), 'index 載入 CSS 版號 20261224_3（CSS 未改）');
+  ok(js.includes('window.cbVotePost = cbVotePost'), 'JS 暴露全域 cbVotePost');
+  ok(!/downvotes/.test(js), 'JS 完全不再參考 downvotes 欄位');
+  ok(js.includes("select('upvotes,downvote_flags')"), 'JS 只讀/寫 upvotes,downvote_flags');
+  ok(!js.includes('fallbackPatch'), 'JS 已移除 downvotes  fallback 路徑');
+  ok(index.includes('p.downvote_flags') && !index.includes('p.downvotes'), 'index 只讀 downvote_flags');
   ok(index.includes('cbVotePost'), 'index 互動列使用 cbVotePost');
   ok(index.includes('▼ 倒讚'), 'index 底部有 ▼ 倒讚');
   ok(index.includes('▼ 倒讚 <span'), 'index 倒讚公開顯示計數');
@@ -214,7 +220,8 @@ async function main() {
   vm.createContext(sandbox);
   vm.runInContext(js, sandbox, { filename: 'circleboard_interactions.js' });
   const T = sandbox.window.__cbInteractionsTest;
-  ok(T && T.version === '20261224_3', '外掛啟動並暴露測試 hook');
+  ok(T && T.version === '20261224_4', '外掛啟動並暴露測試 hook');
+  ok(typeof sandbox.window.cbVotePost === 'function' && sandbox.window.cbVotePost === T.cbVotePost, 'window.cbVotePost 已暴露且與測試 hook 一致');
 
   console.log('\n[C] computeVote 狀態機');
   eq(T.computeVote(null, 'up', 0, 0), { vote: 'up', up: 1, down: 0 }, '未投票 → 推 +1');
@@ -256,6 +263,7 @@ async function main() {
   console.log('\n[E] cbVotePost：5 次點擊（600ms 間隔）');
   let server = { upvotes: 0, downvote_flags: 0 };
   let serverMode = 'ok';
+  let lastPatch = null;
 
   function resetVote(up, down, mode) {
     serverMode = mode || 'ok';
@@ -266,16 +274,12 @@ async function main() {
     sandbox.window.sbClient = {
       from: () => ({
         update: (patch) => {
+          lastPatch = patch;
           if (serverMode === 'local_only') {
-            return { eq: () => ({ select: () => ({ maybeSingle: () => Promise.resolve({ data: null, error: { code: '42703', message: 'column downvotes does not exist' } }) }) }) };
-          }
-          if (serverMode === 'no_downvotes' && Object.prototype.hasOwnProperty.call(patch, 'downvotes') && !Object.prototype.hasOwnProperty.call(patch, 'downvote_flags')) {
-            return { eq: () => ({ select: () => ({ maybeSingle: () => Promise.resolve({ data: null, error: { code: '42703', message: 'column downvotes does not exist' } }) }) }) };
+            return { eq: () => ({ select: () => ({ maybeSingle: () => Promise.resolve({ data: null, error: { code: '42703', message: 'column downvote_flags does not exist' } }) }) }) };
           }
           Object.assign(server, patch);
-          const row = { upvotes: server.upvotes };
-          if (Object.prototype.hasOwnProperty.call(patch, 'downvotes')) row.downvotes = patch.downvotes;
-          if (Object.prototype.hasOwnProperty.call(patch, 'downvote_flags')) row.downvote_flags = patch.downvote_flags;
+          const row = { upvotes: server.upvotes, downvote_flags: server.downvote_flags };
           return { eq: () => ({ select: () => ({ maybeSingle: () => Promise.resolve({ data: row, error: null }) }) }) };
         }
       })
@@ -360,24 +364,36 @@ async function main() {
   ok(textOf(rerender).includes('▲ 推文 1'), '重整後顯示 ▲ 推文 1');
   ok(textOf(rerender).includes('▼ 倒讚 0'), '重整後顯示 ▼ 倒讚 0');
 
-  resetVote(0, 0, 'no_downvotes');
-  await T.cbVotePost('p1', 'down', { stopPropagation() {} });
-  await sleep(600);
-  eq({ up: Number(els['up-p1'].textContent), down: Number(els['dn-p1'].textContent) }, { up: 0, down: 1 }, 'downvotes 缺失 → downvote_flags 降級成功');
-  eq(T.getVoteMeta('p1').localOnly, false, '降級成功後非 localOnly');
-  eq(sandbox.__lastAlert, undefined, '降級不報錯');
-
   resetVote(0, 0, 'local_only');
   await T.cbVotePost('p1', 'down', { stopPropagation() {} });
   await sleep(600);
-  eq({ up: Number(els['up-p1'].textContent), down: Number(els['dn-p1'].textContent) }, { up: 0, down: 1 }, '雙欄缺失時本地維持 0/1');
+  eq({ up: Number(els['up-p1'].textContent), down: Number(els['dn-p1'].textContent) }, { up: 0, down: 1 }, 'downvote_flags 缺失時本地維持 0/1');
   eq(T.getVoteMeta('p1').localOnly, true, 'localOnly 標記');
-  eq(sandbox.__lastAlert, undefined, '雙欄缺失不報錯');
+  ok(!Object.prototype.hasOwnProperty.call(lastPatch, 'downvotes'), 'localOnly 試探不寫 downvotes');
+  eq(sandbox.__lastAlert, undefined, '欄位缺失不報錯');
   const modLocal = Object.assign({}, post, { upvotes: 0, downvote_flags: 0 });
   const rerenderLocal = T.cbInteractCard(sampleNew(modLocal), modLocal);
   ok(textOf(rerenderLocal).includes('▼ 倒讚 1'), '重整後保留本地倒讚 1');
   ok(rerenderLocal.includes('data-my-vote="down"'), '重整後保留倒讚亮燈');
   ok(rerenderLocal.includes('data-cb-local="true"'), '卡片標記本地降級');
+
+  console.log('\n[L] 全域暴露 + 真實 onclick 模擬');
+  ok(typeof sandbox.window.cbVotePost === 'function' && sandbox.window.cbVotePost === T.cbVotePost, 'window.cbVotePost 已暴露且與測試 hook 一致');
+  const upOnclick = /onclick="(cbVotePost\('p1','up',event\))"/.exec(newOut)[1];
+  const downOnclick = /onclick="(cbVotePost\('p1','down',event\))"/.exec(newOut)[1];
+  ok(!!upOnclick && !!downOnclick, '新 footer 含真實 up/down onclick 屬性');
+  const runOnclick = (src) => vm.runInContext('(function(event){ ' + src + ' })', sandbox)({ stopPropagation() {} });
+  resetVote(0, 0, 'ok');
+  runOnclick(upOnclick);
+  await sleep(650);
+  eq(Number(els['up-p1'].textContent), 1, '真實 onclick：未投票 → 推文 1');
+  ok(!Object.prototype.hasOwnProperty.call(lastPatch, 'downvotes'), 'onclick 寫入不含 downvotes');
+  runOnclick(downOnclick);
+  await sleep(650);
+  eq({ up: Number(els['up-p1'].textContent), down: Number(els['dn-p1'].textContent) }, { up: 0, down: 1 }, '真實 onclick：推 → 倒互斥切換');
+  runOnclick(downOnclick);
+  await sleep(650);
+  eq({ up: Number(els['up-p1'].textContent), down: Number(els['dn-p1'].textContent) }, { up: 0, down: 0 }, '真實 onclick：已倒收回');
 
   console.log('\n[H] ⋯ 選單作者/非作者');
   function setupMenu(isAuthor) {

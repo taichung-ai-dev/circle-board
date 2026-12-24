@@ -1,13 +1,12 @@
 /* ============================================================================
-   circleboard_interactions.js  v20261224_3
+   circleboard_interactions.js  v20261224_4
    Circle Board 貼文互動列：一人一票互斥切換（▲ 推文 / ▼ 倒讚）＋ 右上角 ⋯ 選單
    ----------------------------------------------------------------------------
    • 投票狀態以 localStorage 記錄（key: cb_vote_v1），以登入 user.id 或
      訪客 cb_voter_id 作為 voter key；同一個 voter 對同一個 post 只能一票。
-   • ▼ 倒讚公開顯示真實計數（▼ 倒讚 N），與 ▲ 推文 N 對稱；支援
-     downvotes（優先）與 downvote_flags（向下相容）。
-   • 遠端沒有 downvotes 欄位時：嘗試寫入 downvotes → 若 42703/PGRST204 改寫
-     downvote_flags → 仍不存在則維持本地樂觀值（localOnly），不報錯、重整後保留。
+   • ▼ 倒讚公開顯示真實計數（▼ 倒讚 N），與 ▲ 推文 N 對稱。
+   • 資料庫只使用 forum_posts.upvotes / downvote_flags（live 已存在），
+     寫入與讀取都用這兩個欄位；欄位缺失時維持本地樂觀值（localOnly）。
    • 500ms 防連點鎖（localStorage），樂觀更新，寫入失敗回滾。
    • 檢舉移到右上角 ⋯：作者可刪除，非作者可檢舉；理由選擇＋確認；
      同一 person 對同一篇最多 1 次（localStorage 守門）。
@@ -16,7 +15,7 @@
 (function () {
   'use strict';
 
-  var VERSION = '20261224_3';
+  var VERSION = '20261224_4';
   var VOTE_KEY = 'cb_vote_v1';
   var COUNTS_KEY = 'cb_vote_counts_v1';
   var REPORT_KEY = '***';
@@ -191,46 +190,29 @@
   }
 
   function isMissingVoteColumn(err) {
-    return isMissingColumn(err, 'downvotes') || isMissingColumn(err, 'downvote_flags');
+    return isMissingColumn(err, 'downvote_flags');
   }
 
-  function attemptVoteWrite(postId, patch, fallbackPatch) {
+  function attemptVoteWrite(postId, patch) {
     var sb = window.sbClient;
     if (!sb) return Promise.resolve({ localOnly: true, row: null });
-    function req(p, select) {
-      return sb.from('forum_posts').update(p).eq('id', postId).select(select).maybeSingle();
-    }
-    function hasDown(p) {
-      return Object.prototype.hasOwnProperty.call(p, 'downvotes') || Object.prototype.hasOwnProperty.call(p, 'downvote_flags');
-    }
-    var firstSelect = hasDown(patch) ? 'upvotes,downvotes' : 'upvotes';
-    return req(patch, firstSelect).then(function (r) {
-      if (r && r.error) {
-        if (isMissingColumn(r.error, 'downvotes') && fallbackPatch) {
-          var fbSelect = hasDown(fallbackPatch) ? 'upvotes,downvote_flags' : 'upvotes';
-          return req(fallbackPatch, fbSelect).then(function (r2) {
-            if (r2 && r2.error) {
-              if (isMissingColumn(r2.error, 'downvote_flags')) return { localOnly: true, row: null, error: r2.error };
-              throw r2.error;
-            }
-            return { localOnly: false, row: r2.data };
-          });
+    return sb.from('forum_posts').update(patch).eq('id', postId).select('upvotes,downvote_flags').maybeSingle()
+      .then(function (r) {
+        if (r && r.error) {
+          if (isMissingColumn(r.error, 'downvote_flags')) return { localOnly: true, row: null, error: r.error };
+          throw r.error;
         }
-        if (isMissingColumn(r.error, 'downvote_flags')) return { localOnly: true, row: null, error: r.error };
-        throw r.error;
-      }
-      return { localOnly: false, row: r && r.data };
-    });
+        return { localOnly: false, row: r && r.data };
+      });
   }
 
   function serverCounts(row, fallbackUp, fallbackDown) {
     var up = row && row.upvotes != null
       ? Math.max(0, Number(row.upvotes) || 0)
       : Math.max(0, Number(fallbackUp) || 0);
-    var down;
-    if (row && row.downvotes != null) down = Math.max(0, Number(row.downvotes) || 0);
-    else if (row && row.downvote_flags != null) down = Math.max(0, Number(row.downvote_flags) || 0);
-    else down = Math.max(0, Number(fallbackDown) || 0);
+    var down = row && row.downvote_flags != null
+      ? Math.max(0, Number(row.downvote_flags) || 0)
+      : Math.max(0, Number(fallbackDown) || 0);
     return { up: up, down: down };
   }
 
@@ -262,7 +244,7 @@
       return Promise.resolve();
     }
     if (localOnly) {
-      toast('本機投票已記錄（伺服器 downvotes 欄位尚未就緒）');
+      toast('本機投票已記錄（伺服器 downvote_flags 欄位尚未就緒）');
       return Promise.resolve();
     }
 
@@ -275,21 +257,13 @@
     if (next.up === prevUp && next.down === prevDown) return Promise.resolve();
 
     var patch = { upvotes: next.up };
-    var fallbackPatch = { upvotes: next.up };
-    if (next.down !== prevDown) {
-      patch.downvotes = next.down;
-      fallbackPatch.downvote_flags = next.down;
-    }
-    if (next.up !== prevUp) {
-      patch.upvotes = next.up;
-      fallbackPatch.upvotes = next.up;
-    }
+    if (next.down !== prevDown) patch.downvote_flags = next.down;
 
-    return attemptVoteWrite(postId, patch, fallbackPatch).then(function (res) {
+    return attemptVoteWrite(postId, patch).then(function (res) {
       if (res.localOnly) {
         setVoteMeta(postId, next.vote, next.up, next.down, true);
         paintVote(postId, next.vote, next.up, next.down);
-        toast('本機投票已記錄（伺服器 downvotes 欄位尚未就緒）');
+        toast('本機投票已記錄（伺服器 downvote_flags 欄位尚未就緒）');
         return;
       }
       var counts = serverCounts(res.row, next.up, next.down);
@@ -309,6 +283,9 @@
       window.alert('投票寫入失敗：' + (err && err.message ? err.message : 'unknown'));
     });
   }
+
+  // 供 index.html / circleboard_v2.js 的 inline onclick 呼叫（不得只留在 IIFE 內部）
+  window.cbVotePost = cbVotePost;
 
   /* --------------------------------------------------------------------------
      ⋯ 選單
@@ -521,7 +498,7 @@
     if (!id) return raw;
 
     var up = Math.max(0, Number(p.upvotes) || 0);
-    var downRaw = p.downvotes != null ? p.downvotes : p.downvote_flags;
+    var downRaw = p.downvote_flags;
     var down = Math.max(0, Number(downRaw) || 0);
     var reports = Math.max(0, Number(p.reports) || 0);
     var authorId = p.author_id ? String(p.author_id) : '';
