@@ -9,19 +9,26 @@
 (function () {
   'use strict';
 
-  var VERSION = '20261224_10';
-  var W = 1080;
-  var H = 1920;
-  var DEFAULT_CIRCLE = 'NIGHT_OWL';
-  var SITE_URL = 'https://taichung-ai-dev.github.io/circle-board/';
-  var STYLE_ID = 'cbPosterStyle';
-  var modal = null;
-  var currentCanvas = null;
-  var currentOptions = null;
-  var currentShareUrl = '';
-  var regenTimer = null;
-  var guideScanTimer = null;
+  var VERSION = '20261224_14';
+    var W = 1080;
+    var H = 1920;
+    var DEFAULT_CIRCLE = 'NIGHT_OWL';
+    var SITE_URL = 'https://taichung-ai-dev.github.io/circle-board/';
+    var STYLE_ID = 'cbPosterStyle';
+    var modal = null;
+    var currentCanvas = null;
+    var currentOptions = null;
+    var currentShareUrl = '';
+    var regenTimer = null;
+    var guideScanTimer = null;
     var quizScanTimer = null;
+    var posterRafId = null;
+        var IMAGE_LOAD_TIMEOUT = 4500;
+    var QR_FRAME_SIZE = 156;
+
+    // 轉換後封面網址 -> 已載入完成的 HTMLImageElement；拖動色相時直接重用，避免閃回預設音符。
+    window.__cbPosterImgCache = window.__cbPosterImgCache || {};
+    var posterImageLoading = window.__cbPosterImgLoading = window.__cbPosterImgLoading || {};
 
     /* Scroll-Lock Stack: addon/share 共用計數器，多彈窗疊開時只在最底層解除 */
     if (!window.__cbScrollLock || typeof window.__cbScrollLock.lock !== 'function'
@@ -437,15 +444,133 @@
   }
 
   function posterCoverProxyUrl(src) {
-    if (!src) return '';
-    var s = String(src);
-    if (s.indexOf('data:') === 0) return s;
-    if (s.indexOf('http') !== 0) {
-      try { s = new URL(s, location.href).toString(); } catch (e) { return ''; }
+      if (!src) return '';
+      var s = String(src);
+      if (s.indexOf('data:') === 0) return s;
+      if (s.indexOf('http') !== 0) {
+        try { s = new URL(s, location.href).toString(); } catch (e) { return ''; }
+      }
+      if (s.indexOf('http') !== 0) return '';
+      return 'https://wsrv.nl/?url=' + encodeURIComponent(s) + '&w=240&h=240&fit=cover&output=png';
     }
-    if (s.indexOf('http') !== 0) return '';
-    return 'https://wsrv.nl/?url=' + encodeURIComponent(s) + '&w=240&h=240&fit=cover&output=png';
-  }
+
+    function isUsableImage(img) {
+      return !!(img && img.complete && img.naturalWidth > 0 && img.naturalHeight > 0);
+    }
+
+    function drawCoverImage(ctx, img, x, y, size) {
+        if (!isUsableImage(img)) return;
+        try {
+          ctx.save();
+                    ctx.globalAlpha = 1;
+                    roundRect(ctx, x, y, size, size, 30);
+          ctx.clip();
+        var scale = Math.max(size / img.width, size / img.height);
+        var dw = img.width * scale;
+        var dh = img.height * scale;
+        ctx.drawImage(img, x + (size - dw) / 2, y + (size - dh) / 2, dw, dh);
+        ctx.restore();
+        ctx.save();
+        roundRect(ctx, x, y, size, size, 30);
+        ctx.strokeStyle = 'rgba(255,255,255,.42)';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.restore();
+      } catch (e) {}
+    }
+
+    function getCachedCoverImage(work) {
+      if (!work || !work.image) return null;
+      var proxy = posterCoverProxyUrl(work.image);
+      if (!proxy) return null;
+      var img = window.__cbPosterImgCache[proxy];
+      return isUsableImage(img) ? img : null;
+    }
+
+    function qrProxyUrl(shareUrl) {
+      if (!shareUrl) return '';
+      var qr = 'https://api.qrserver.com/v1/create-qr-code/?size=200x200&margin=4&data=' + encodeURIComponent(shareUrl);
+      return 'https://wsrv.nl/?url=' + encodeURIComponent(qr) + '&output=png';
+    }
+
+    function loadQrImage(shareUrl, cb) {
+      if (!shareUrl) { if (cb) cb(null); return; }
+      var key = qrProxyUrl(shareUrl);
+      if (!key) { if (cb) cb(null); return; }
+      var cached = window.__cbPosterImgCache[key];
+      if (isUsableImage(cached)) { if (cb) cb(cached); return; }
+      if (posterImageLoading[key]) return;
+      posterImageLoading[key] = true;
+      var img = new Image();
+      img.crossOrigin = 'anonymous';
+      var settled = false;
+      var timer = setTimeout(function () {
+        if (settled) return;
+        settled = true;
+        delete posterImageLoading[key];
+        if (cb) cb(null);
+      }, IMAGE_LOAD_TIMEOUT);
+      img.onload = function () {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        delete posterImageLoading[key];
+        window.__cbPosterImgCache[key] = img;
+        if (cb) cb(img);
+        posterRequestRedraw();
+      };
+      img.onerror = function () {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        delete posterImageLoading[key];
+        if (cb) cb(null);
+      };
+      img.src = key;
+    }
+
+    function drawQrBlock(ctx, shareUrl, x, y, size) {
+      try {
+        roundRect(ctx, x, y, size, size, 24);
+        ctx.fillStyle = '#ffffff';
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(15,23,42,.22)';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        var key = qrProxyUrl(shareUrl);
+        var img = key ? window.__cbPosterImgCache[key] : null;
+        if (isUsableImage(img)) {
+          ctx.drawImage(img, x + 10, y + 10, size - 20, size - 20);
+          return;
+        }
+
+        ctx.fillStyle = '#0f172a';
+        ctx.font = '900 28px system-ui,sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('QR', x + size / 2, y + size / 2 + 8);
+        if (shareUrl) loadQrImage(shareUrl, function (loaded) {
+          if (loaded) posterRequestRedraw();
+        });
+      } catch (e) {}
+    }
+
+    function posterRequestRedraw() {
+          if (!currentOptions) return;
+          if (posterRafId !== null) return;
+          if (typeof requestAnimationFrame === 'function') {
+            posterRafId = requestAnimationFrame(function () {
+              posterRafId = null;
+              regenPoster();
+            });
+          } else {
+            posterRafId = setTimeout(function () {
+              posterRafId = null;
+              regenPoster();
+            }, 60);
+          }
+        }
 
   function canvasDataURL(canvas) {
     try {
@@ -457,87 +582,94 @@
   }
 
   function renderPoster() {
-    if (!currentOptions || currentOptions._sunoRefreshDone) return;
-    currentOptions._sunoRefreshDone = true;
-    regenPoster();
-  }
+      posterRequestRedraw();
+    }
 
-  function loadWorkImage(ctx, work, x, y, size, palette) {
-    if (!work.image) return;
-    var proxy = posterCoverProxyUrl(work.image);
-    if (!proxy) return;
-    try {
+    function loadWorkImage(ctx, work, x, y, size, palette) {
+      if (!work || !work.image) return;
+      var proxy = posterCoverProxyUrl(work.image);
+      if (!proxy) return;
+
+      var cached = window.__cbPosterImgCache[proxy];
+      if (isUsableImage(cached)) {
+        drawCoverImage(ctx, cached, x, y, size);
+        return;
+      }
+      if (posterImageLoading[proxy]) return;
+
+      posterImageLoading[proxy] = true;
       var img = new Image();
       img.crossOrigin = 'anonymous';
       var settled = false;
-      var timer = setTimeout(function () { settled = true; }, 4500);
+      var timer = setTimeout(function () {
+        if (settled) return;
+        settled = true;
+        delete posterImageLoading[proxy];
+      }, IMAGE_LOAD_TIMEOUT);
+
       img.onload = function () {
         if (settled) return;
         settled = true;
         clearTimeout(timer);
-        try {
-          ctx.save();
-          roundRect(ctx, x, y, size, size, 30);
-          ctx.clip();
-          var scale = Math.max(size / img.width, size / img.height);
-          var dw = img.width * scale;
-          var dh = img.height * scale;
-          ctx.drawImage(img, x + (size - dw) / 2, y + (size - dh) / 2, dw, dh);
-          ctx.restore();
-          ctx.save();
-          roundRect(ctx, x, y, size, size, 30);
-          ctx.strokeStyle = 'rgba(255,255,255,.42)';
-          ctx.lineWidth = 2;
-          ctx.stroke();
-          ctx.restore();
-          if (ctx.canvas === currentCanvas) {
-            var data = canvasDataURL(ctx.canvas);
-            var preview = document.getElementById('cbPosterImg');
-            if (data && preview) preview.src = data;
-          }
-          if (work.image && currentOptions && !currentOptions._proxyRedrawDone) {
-            currentOptions._proxyRedrawDone = true;
-            renderPoster();
-          }
-          if (work.sunoUuid) renderPoster();
-        } catch (e) {}
+        delete posterImageLoading[proxy];
+        window.__cbPosterImgCache[proxy] = img;
+        try { drawCoverImage(ctx, img, x, y, size); } catch (e) {}
+        posterRequestRedraw();
       };
       img.onerror = function () {
         if (settled) return;
         settled = true;
         clearTimeout(timer);
+        delete posterImageLoading[proxy];
       };
       img.src = proxy;
-    } catch (e) {}
-  }
+    }
 
-  function drawWorkCover(ctx, work, x, y, size, palette, index) {
-    var grad = ctx.createLinearGradient(x, y, x + size, y + size);
-    grad.addColorStop(0, palette.accent);
-    grad.addColorStop(0.55, palette.accentSecondary);
-    grad.addColorStop(1, palette.bgBottom);
-    ctx.save();
-    roundRect(ctx, x, y, size, size, 30);
-    ctx.fillStyle = grad;
-    ctx.fill();
-    ctx.globalAlpha = 0.24;
-    ctx.fillStyle = palette.accent;
-    ctx.beginPath();
-    ctx.arc(x + size * 0.74, y + size * 0.26, size * 0.38, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.globalAlpha = 0.22;
-    ctx.strokeStyle = palette.border;
-    ctx.lineWidth = 3;
-    roundRect(ctx, x, y, size, size, 30);
-    ctx.stroke();
-    ctx.globalAlpha = 1;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.font = '900 88px system-ui,sans-serif';
-    ctx.fillText(workIcon(work.category), x + size / 2, y + size / 2 + 6);
-    ctx.restore();
-    loadWorkImage(ctx, work, x, y, size, palette);
-  }
+    function drawWorkCover(ctx, work, x, y, size, palette, index) {
+      var grad = ctx.createLinearGradient(x, y, x + size, y + size);
+      grad.addColorStop(0, palette.accent);
+      grad.addColorStop(0.55, palette.accentSecondary);
+      grad.addColorStop(1, palette.bgBottom);
+      ctx.save();
+      roundRect(ctx, x, y, size, size, 30);
+      ctx.fillStyle = grad;
+      ctx.fill();
+      ctx.globalAlpha = 0.24;
+      ctx.fillStyle = palette.accent;
+      ctx.beginPath();
+      ctx.arc(x + size * 0.74, y + size * 0.26, size * 0.38, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = 0.22;
+      ctx.strokeStyle = palette.border;
+      ctx.lineWidth = 3;
+      roundRect(ctx, x, y, size, size, 30);
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+
+      var cachedCover = getCachedCoverImage(work);
+            if (cachedCover) {
+              drawCoverImage(ctx, cachedCover, x, y, size);
+              ctx.restore();
+              return;
+            }
+
+            if (work.image) {
+              /* 有圖但尚未進快取時，用穩定 COVER 占位，避免拖動色相時閃回 🎵。 */
+              ctx.textAlign = 'center';
+              ctx.textBaseline = 'middle';
+              ctx.fillStyle = 'rgba(255,255,255,.78)';
+              ctx.font = '900 34px system-ui,sans-serif';
+              ctx.fillText('COVER', x + size / 2, y + size / 2 + 6);
+            } else {
+              ctx.textAlign = 'center';
+              ctx.textBaseline = 'middle';
+              ctx.font = '900 88px system-ui,sans-serif';
+              ctx.fillText(workIcon(work.category), x + size / 2, y + size / 2 + 6);
+            }
+            ctx.restore();
+
+            loadWorkImage(ctx, work, x, y, size, palette);
+          }
 
   function drawWorkCard(ctx, work, x, y, w, h, palette, index) {
     ctx.save();
@@ -656,138 +788,139 @@
       ctx.textBaseline = 'alphabetic';
       ctx.fillStyle = '#f8fafc';
       ctx.font = '900 44px "PingFang TC","Microsoft JhengHei","Noto Sans TC",system-ui,sans-serif';
-      ctx.fillText('Circle Board', 110, 150);
+      ctx.fillText('Circle Board', 110, 240);
+            ctx.fillStyle = palette.accentSecondary;
+            ctx.font = '800 22px "PingFang TC","Microsoft JhengHei",system-ui,sans-serif';
+            ctx.fillText('圈圈板 · 生活圈與創作', 114, 275);
 
-      ctx.fillStyle = palette.accentSecondary;
-      ctx.font = '800 22px "PingFang TC","Microsoft JhengHei",system-ui,sans-serif';
-      ctx.fillText('圈圈板 · 生活圈與創作', 114, 186);
-
-      /* 右上縮寫徽章 */
-      ctx.save();
-      ctx.fillStyle = palette.chipBg;
-      roundRect(ctx, 900, 112, 140, 54, 27);
-      ctx.fill();
-      ctx.strokeStyle = palette.chipBorder;
-      ctx.lineWidth = 1.5;
-      ctx.stroke();
-      ctx.fillStyle = palette.accent;
-      ctx.font = '900 24px system-ui,sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText('1080 × 1920', 970, 147);
+            /* 右上縮寫徽章（topSafeY >= 190） */
+            ctx.save();
+            ctx.fillStyle = palette.chipBg;
+            roundRect(ctx, 900, 200, 140, 54, 27);
+            ctx.fill();
+            ctx.strokeStyle = palette.chipBorder;
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+            ctx.fillStyle = palette.accent;
+            ctx.font = '900 24px system-ui,sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('1080 × 1920', 970, 236);
       ctx.restore();
 
-      /* 內容卡 */
-      var panelH = isPortfolio ? 1400 : 690;
-      ctx.fillStyle = 'rgba(7,11,18,.62)';
-      roundRect(ctx, 100, 240, 880, panelH, 30);
-      ctx.fill();
-      ctx.strokeStyle = palette.border;
-      ctx.lineWidth = 1.5;
-      ctx.stroke();
+      /* 內容卡：topSafeY >= 190，bottomSafeY <= 1700 */
+            var panelH = isPortfolio ? 1180 : 690;
+            ctx.fillStyle = 'rgba(7,11,18,.62)';
+            roundRect(ctx, 100, 300, 880, panelH, 30);
+            ctx.fill();
+            ctx.strokeStyle = palette.border;
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
 
-      /* 圈層 chip */
-      var chipText = circle.emoji + ' ' + circle.name;
-      ctx.font = '800 28px "PingFang TC","Microsoft JhengHei",system-ui,sans-serif';
-      var chipW = Math.min(800, 150 + ctx.measureText(chipText).width);
-      ctx.fillStyle = palette.chipBg;
-      roundRect(ctx, 145, 330, chipW, 66, 33);
-      ctx.fill();
-      ctx.strokeStyle = palette.chipBorder;
-      ctx.lineWidth = 1.5;
-      ctx.stroke();
-      ctx.fillStyle = '#ffffff';
-      ctx.textAlign = 'left';
-      ctx.fillText(chipText, 175, 371);
+            /* 圈層 chip */
+            var chipText = circle.emoji + ' ' + circle.name;
+            ctx.font = '800 28px "PingFang TC","Microsoft JhengHei",system-ui,sans-serif';
+            var chipW = Math.min(800, 150 + ctx.measureText(chipText).width);
+            ctx.fillStyle = palette.chipBg;
+            roundRect(ctx, 145, 390, chipW, 66, 33);
+            ctx.fill();
+            ctx.strokeStyle = palette.chipBorder;
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+            ctx.fillStyle = '#ffffff';
+            ctx.textAlign = 'left';
+            ctx.fillText(chipText, 175, 431);
 
-      /* 強調線：即時跟隨圈層 */
-      ctx.fillStyle = palette.accent;
-      roundRect(ctx, 145, 306, 96, 6, 3);
-      ctx.fill();
+            /* 強調線：即時跟隨圈層 */
+            ctx.fillStyle = palette.accent;
+            roundRect(ctx, 145, 366, 96, 6, 3);
+            ctx.fill();
 
       /* 主標題 / 副標（作品集版會把作品卡放到中央） */
       if (isPortfolio) {
         var displayTitle = creatorName ? (creatorName + ' 的作品集') : title;
-        var titleSize = 68;
-        var pTitleLines = [];
-        for (var fs = 68; fs >= 52; fs -= 2) {
-          ctx.font = '900 ' + fs + 'px "PingFang TC","Microsoft JhengHei","Noto Sans TC",system-ui,sans-serif';
-          var candidate = wrapLines(ctx, displayTitle, 800);
-          var lineLimit = fs <= 60 ? 3 : 2;
-          if (candidate.length <= lineLimit) { titleSize = fs; pTitleLines = candidate; break; }
-          pTitleLines = candidate;
-        }
-        if (pTitleLines.length > 3) {
-          pTitleLines = pTitleLines.slice(0, 3);
-          pTitleLines[2] = trimToWidth(ctx, pTitleLines[2], 800);
-        }
-        ctx.font = '900 ' + titleSize + 'px "PingFang TC","Microsoft JhengHei","Noto Sans TC",system-ui,sans-serif';
-        ctx.fillStyle = '#f8fafc';
-        var titleLineHeight = Math.round(titleSize * 1.18);
-        var badgeBottom = 330 + 66;
-        var cursorY = badgeBottom + 26 + Math.round(titleSize * 0.72);
-        pTitleLines.forEach(function (line, idx) {
-          ctx.fillText(line, 145, cursorY + idx * titleLineHeight);
-        });
-        var titleBottom = cursorY + (pTitleLines.length - 1) * titleLineHeight;
-        var separatorY = titleBottom + 28;
-        ctx.fillStyle = palette.accent;
-        roundRect(ctx, 145, separatorY, 96, 6, 3);
-        ctx.fill();
+                var titleSize = 60;
+                var pTitleLines = [];
+                for (var fs = 60; fs >= 48; fs -= 2) {
+                  ctx.font = '900 ' + fs + 'px "PingFang TC","Microsoft JhengHei","Noto Sans TC",system-ui,sans-serif';
+                  var candidate = wrapLines(ctx, displayTitle, 800);
+                  var lineLimit = fs <= 54 ? 3 : 2;
+                  if (candidate.length <= lineLimit) { titleSize = fs; pTitleLines = candidate; break; }
+                  pTitleLines = candidate;
+                }
+                if (pTitleLines.length > 3) {
+                  pTitleLines = pTitleLines.slice(0, 3);
+                  pTitleLines[2] = trimToWidth(ctx, pTitleLines[2], 800);
+                }
+                ctx.font = '900 ' + titleSize + 'px "PingFang TC","Microsoft JhengHei","Noto Sans TC",system-ui,sans-serif';
+                ctx.fillStyle = '#f8fafc';
+                var titleLineHeight = Math.round(titleSize * 1.18);
+                var badgeBottom = 390 + 66;
+                var cursorY = badgeBottom + 24 + Math.round(titleSize * 0.72);
+                pTitleLines.forEach(function (line, idx) {
+                  ctx.fillText(line, 145, cursorY + idx * titleLineHeight);
+                });
+                var titleBottom = cursorY + (pTitleLines.length - 1) * titleLineHeight;
+                var separatorY = titleBottom + 28;
+                ctx.fillStyle = palette.accent;
+                roundRect(ctx, 145, separatorY, 96, 6, 3);
+                ctx.fill();
 
-        var subText = isPortfolio
-          ? (subtitle || '在同頻的生活圈裡，遇見懂你作品的人')
-          : (subtitle || '用一張海報，分享你的生活圈與創作');
-        ctx.font = '400 32px "PingFang TC","Microsoft JhengHei",system-ui,sans-serif';
-        ctx.fillStyle = '#cbd5e1';
-        var pSubLines = wrapLines(ctx, subText, 800);
-        var maxSubLines = pTitleLines.length >= 3 ? 1 : 2;
-        if (pSubLines.length > maxSubLines) {
-          pSubLines = pSubLines.slice(0, maxSubLines);
-          if (maxSubLines > 0) pSubLines[maxSubLines - 1] = trimToWidth(ctx, pSubLines[maxSubLines - 1], 800);
-        }
-        var subtitleY = separatorY + 52;
-        pSubLines.forEach(function (line, idx) {
-          ctx.fillText(line, 145, subtitleY + idx * 44);
-        });
+                var subText = isPortfolio
+                  ? (subtitle || '在同頻的生活圈裡，遇見懂你作品的人')
+                  : (subtitle || '用一張海報，分享你的生活圈與創作');
+                ctx.font = '400 32px "PingFang TC","Microsoft JhengHei",system-ui,sans-serif';
+                ctx.fillStyle = '#cbd5e1';
+                var pSubLines = wrapLines(ctx, subText, 800);
+                var maxSubLines = pTitleLines.length >= 3 ? 1 : 2;
+                if (pSubLines.length > maxSubLines) {
+                  pSubLines = pSubLines.slice(0, maxSubLines);
+                  if (maxSubLines > 0) pSubLines[maxSubLines - 1] = trimToWidth(ctx, pSubLines[maxSubLines - 1], 800);
+                }
+                var subtitleY = separatorY + 52;
+                pSubLines.forEach(function (line, idx) {
+                  ctx.fillText(line, 145, subtitleY + idx * 44);
+                });
 
-        /* 精選作品展示區：920px 核心視覺 */
-        var wx = 120;
-        var wy = 720;
-        var ww = 840;
-        var wh = 920;
-        ctx.fillStyle = 'rgba(255,255,255,.045)';
-        roundRect(ctx, wx, wy, ww, wh, 26);
-        ctx.fill();
-        ctx.strokeStyle = palette.border;
-        ctx.lineWidth = 1.5;
-        ctx.stroke();
+                /* 精選作品展示區：置於 topSafeY/bottomSafeY 之內 */
+                var wx = 120;
+                var wy = pTitleLines.length >= 3 ? 780 : 750;
+                var ww = 840;
+                var wh = pTitleLines.length >= 3 ? 680 : 710;
+                ctx.fillStyle = 'rgba(255,255,255,.045)';
+                roundRect(ctx, wx, wy, ww, wh, 26);
+                ctx.fill();
+                ctx.strokeStyle = palette.border;
+                ctx.lineWidth = 1.5;
+                ctx.stroke();
 
-        var worksLabel = isPortfolio && totalWorks > 3
-          ? '✨ 精選代表作（全館共 ' + totalWorks + ' 件）'
-          : '✨ 精選作品';
-        ctx.fillStyle = '#f8fafc';
-        ctx.font = '900 30px "PingFang TC","Microsoft JhengHei",system-ui,sans-serif';
-        ctx.fillText(worksLabel, wx + 30, wy + 52);
-        if (creatorName) {
-          ctx.fillStyle = palette.muted;
-          ctx.font = '800 18px system-ui,sans-serif';
-          ctx.fillText('創作者：' + trimToWidth(ctx, creatorName, 700), wx + 30, wy + 90);
-        }
+                var worksLabel = isPortfolio && totalWorks > 3
+                  ? '✨ 精選代表作（全館共 ' + totalWorks + ' 件）'
+                  : '✨ 精選作品';
+                ctx.fillStyle = '#f8fafc';
+                ctx.font = '900 30px "PingFang TC","Microsoft JhengHei",system-ui,sans-serif';
+                ctx.fillText(worksLabel, wx + 30, wy + 52);
+                if (creatorName) {
+                  ctx.fillStyle = palette.muted;
+                  ctx.font = '800 18px system-ui,sans-serif';
+                  ctx.fillText('創作者：' + trimToWidth(ctx, creatorName, 700), wx + 30, wy + 90);
+                }
 
-        if (!works.length) {
-          ctx.fillStyle = palette.muted;
-          ctx.font = '800 24px system-ui,sans-serif';
-          ctx.fillText('尚未收錄作品', wx + 30, wy + 160);
-        } else {
-          var cardW = 820;
-          var cardH = (works.length === 1 || works.length === 2) ? 340 : 260;
-          var gap = 12;
-          var startY = wy + 112;
-          works.forEach(function (work, idx) {
-            drawWorkCard(ctx, work, wx + 20, startY + idx * (cardH + gap), cardW, cardH, palette, idx);
-          });
-        }
-      } else {
+                if (!works.length) {
+                  ctx.fillStyle = palette.muted;
+                  ctx.font = '800 24px system-ui,sans-serif';
+                  ctx.fillText('尚未收錄作品', wx + 30, wy + 160);
+                } else {
+                  var cardW = 820;
+                  var cardH = (works.length === 1 || works.length === 2)
+                    ? 240
+                    : (pTitleLines.length >= 3 ? 180 : 190);
+                  var gap = 12;
+                  var startY = wy + 112;
+                  works.forEach(function (work, idx) {
+                    drawWorkCard(ctx, work, wx + 20, startY + idx * (cardH + gap), cardW, cardH, palette, idx);
+                  });
+                }
+              } else {
         /* 主標題 */
         ctx.font = '900 72px "PingFang TC","Microsoft JhengHei","Noto Sans TC",system-ui,sans-serif';
         ctx.fillStyle = '#f8fafc';
@@ -812,43 +945,48 @@
         });
       }
 
-      /* 底部引導區塊（作品集版留出底狀態列；區內行距 ≥ 16px） */
-      var ctaY = isPortfolio ? 1650 : 1420;
-      var ctaH = isPortfolio ? 180 : 310;
-      var cta = ctx.createLinearGradient(100, ctaY, 980, ctaY + ctaH);
-      cta.addColorStop(0, palette.glowPrimary);
-      cta.addColorStop(1, palette.glowSecondary);
-      ctx.fillStyle = cta;
-      roundRect(ctx, 100, ctaY, 880, ctaH, 30);
-      ctx.fill();
-      ctx.strokeStyle = palette.chipBorder;
-      ctx.lineWidth = 2;
-      ctx.stroke();
+      /* 底部引導區塊：bottomSafeY <= 1700，右下角 156×156 QR 任意門 */
+            var ctaY = isPortfolio ? 1480 : 1350;
+            var ctaH = isPortfolio ? 180 : 310;
+            var cta = ctx.createLinearGradient(100, ctaY, 980, ctaY + ctaH);
+            cta.addColorStop(0, palette.glowPrimary);
+            cta.addColorStop(1, palette.glowSecondary);
+            ctx.fillStyle = cta;
+            roundRect(ctx, 100, ctaY, 880, ctaH, 30);
+            ctx.fill();
+            ctx.strokeStyle = palette.chipBorder;
+            ctx.lineWidth = 2;
+            ctx.stroke();
 
-      ctx.textAlign = 'left';
-      ctx.fillStyle = '#ffffff';
-      ctx.font = '900 43px "PingFang TC","Microsoft JhengHei",system-ui,sans-serif';
-      var ctaTitleY = ctaY + (isPortfolio ? 60 : 82);
-      ctx.fillText('搜尋 Circle Board', 145, ctaTitleY);
-      ctx.fillStyle = palette.accent;
-      ctx.font = '900 39px "PingFang TC","Microsoft JhengHei",system-ui,sans-serif';
-      var ctaSubY = ctaTitleY + (isPortfolio ? 44 : 50);
-      ctx.fillText('測你的同頻生活圈', 145, ctaSubY);
-      ctx.fillStyle = palette.muted;
-      ctx.font = '700 24px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace';
-      var urlY = ctaSubY + (isPortfolio ? 38 : 50);
-      ctx.fillText(siteUrl, 145, urlY);
-      var ctaSepY = urlY + 16;
-      ctx.fillStyle = 'rgba(255,255,255,.28)';
-      roundRect(ctx, 145, ctaSepY, 790, 2, 1);
-      ctx.fill();
+            ctx.textAlign = 'left';
+            ctx.fillStyle = '#ffffff';
+            ctx.font = '900 43px "PingFang TC","Microsoft JhengHei",system-ui,sans-serif';
+            var ctaTitleY = ctaY + (isPortfolio ? 60 : 82);
+            ctx.fillText('搜尋 Circle Board', 145, ctaTitleY);
+            ctx.fillStyle = palette.accent;
+            ctx.font = '900 39px "PingFang TC","Microsoft JhengHei",system-ui,sans-serif';
+            var ctaSubY = ctaTitleY + (isPortfolio ? 44 : 50);
+            ctx.fillText('測你的同頻生活圈', 145, ctaSubY);
+            ctx.fillStyle = palette.muted;
+            ctx.font = '700 24px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace';
+            var urlY = ctaSubY + (isPortfolio ? 38 : 50);
+            ctx.fillText(siteUrl, 145, urlY);
+            var ctaSepY = urlY + 16;
+            ctx.fillStyle = 'rgba(255,255,255,.28)';
+            roundRect(ctx, 145, ctaSepY, 620, 2, 1);
+            ctx.fill();
 
-      /* 頁脚 */
-      ctx.fillStyle = '#64748b';
-      ctx.font = '700 22px system-ui,sans-serif';
-      ctx.fillText('Circle Board 圈圈板 · ' + circle.code, 112, 1842);
-      ctx.textAlign = 'right';
-      ctx.fillText('本機生成 · 0.1 秒', 968, 1842);
+            var shareUrl = buildShareUrl(circle.code);
+            var qrX = 800;
+            var qrY = ctaY + (isPortfolio ? 12 : Math.round((ctaH - QR_FRAME_SIZE) / 2));
+            drawQrBlock(ctx, shareUrl, qrX, qrY, QR_FRAME_SIZE);
+
+            /* 頁脚：保留在 bottomSafeY 內 */
+            ctx.fillStyle = '#64748b';
+            ctx.font = '700 22px system-ui,sans-serif';
+            ctx.fillText('Circle Board 圈圈板 · ' + circle.code, 112, 1690);
+            ctx.textAlign = 'right';
+            ctx.fillText('本機生成 · 0.1 秒', 968, 1690);
 
       return canvas;
     } catch (e) {
