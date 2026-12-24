@@ -9,7 +9,7 @@
 (function () {
   'use strict';
 
-  var VERSION = '20261223_9';
+  var VERSION = '20261224_10';
   var W = 1080;
   var H = 1920;
   var DEFAULT_CIRCLE = 'NIGHT_OWL';
@@ -21,9 +21,62 @@
   var currentShareUrl = '';
   var regenTimer = null;
   var guideScanTimer = null;
-  var quizScanTimer = null;
+    var quizScanTimer = null;
 
-  /* ---------- 小工具 ---------- */
+    /* Scroll-Lock Stack: addon/share 共用計數器，多彈窗疊開時只在最底層解除 */
+    if (!window.__cbScrollLock || typeof window.__cbScrollLock.lock !== 'function'
+        || typeof window.__cbScrollLock.unlock !== 'function'
+        || typeof window.__cbScrollLock.count !== 'number') {
+      window.__cbScrollLock = {
+        count: 0,
+        savedY: 0,
+        _origScrollTo: null,
+        _origScroll: null,
+        lock: function () {
+          if (this.count === 0) {
+            this.savedY = window.scrollY || window.pageYOffset
+              || document.documentElement.scrollTop || document.body.scrollTop || 0;
+            this._origScrollTo = window.scrollTo;
+            this._origScroll = window.scroll;
+            var self = this;
+            window.scrollTo = function (x, y) {
+              if (self.count === 0) return self._origScrollTo.apply(window, arguments);
+              if (arguments.length >= 2) return self._origScrollTo.call(window, 0, self.savedY);
+              if (arguments.length === 1) return self._origScrollTo.call(window, self.savedY);
+              return self._origScrollTo.call(window);
+            };
+            try { window.scroll = window.scrollTo; } catch (e) {}
+          }
+          try { document.documentElement.style.overflow = 'hidden'; } catch (e) {}
+          try {
+            document.body.style.overflow = 'hidden';
+            document.body.style.overscrollBehavior = 'none';
+          } catch (e) {}
+          this.count++;
+        },
+        unlock: function () {
+          this.count = Math.max(0, this.count - 1);
+          if (this.count === 0) {
+            try {
+              if (this._origScrollTo) this._origScrollTo.call(window, 0, this.savedY);
+            } catch (e) {}
+            try {
+              if (this._origScrollTo) window.scrollTo = this._origScrollTo;
+              if (this._origScroll) window.scroll = this._origScroll;
+            } catch (e) {}
+            this._origScrollTo = null;
+            this._origScroll = null;
+            try { document.documentElement.style.overflow = ''; } catch (e) {}
+            try {
+              document.body.style.overflow = '';
+              document.body.style.overscrollBehavior = '';
+            } catch (e) {}
+          }
+        }
+      };
+    }
+
+    /* ---------- 小工具 ---------- */
   function qs(name) {
     try {
       if (window.URLSearchParams) return new URLSearchParams(location.search).get(name);
@@ -879,17 +932,22 @@
       + 'color:#fff;font-size:26px;cursor:pointer;box-shadow:0 12px 34px rgba(0,0,0,.45);transition:transform .15s,box-shadow .15s;}'
       + '#cbPosterFab:hover{transform:translateY(-2px) scale(1.03);box-shadow:0 16px 40px rgba(168,85,247,.38);}'
       + '#cbPosterFab:active{transform:scale(.96);}'
-      + '#cbPosterModal{position:fixed;inset:0;z-index:200000;display:none;align-items:center;justify-content:center;padding:18px;'
-      + 'background:rgba(3,5,9,.86);backdrop-filter:blur(10px);}'
-      + '#cbPosterModal.show{display:flex;}'
-      + '.cb-poster-card{width:min(1080px,100%);max-height:calc(100vh - 36px);overflow:auto;background:linear-gradient(160deg,#111827,#0b0f19);'
+      + '#cbPosterModal{position:fixed;inset:0;z-index:200000;display:none;align-items:center;justify-content:center;padding:18px;height:100dvh;overscroll-behavior:contain;touch-action:none;'
+            + 'background:rgba(3,5,9,.86);backdrop-filter:blur(10px);}'
+            + '#cbPosterModal.show{display:flex;}'
+            + '.cb-poster-card{width:min(1080px,100%);max-width:calc(100vw - 24px);max-height:calc(100dvh - 24px);overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;box-sizing:border-box;background:linear-gradient(160deg,#111827,#0b0f19);'
       + 'border:1px solid rgba(168,85,247,.38);border-radius:24px;box-shadow:0 30px 90px rgba(0,0,0,.65);color:#e5e7eb;}'
       + '.cb-poster-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 20px;border-bottom:1px solid rgba(255,255,255,.10);}'
       + '.cb-poster-head b{font-size:1rem;color:#f8fafc;}'
       + '.cb-poster-head small{display:block;font-size:.72rem;color:#94a3b8;font-weight:600;margin-top:2px;}'
       + '.cb-poster-close{width:38px;height:38px;border-radius:50%;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:#e5e7eb;cursor:pointer;font-size:1rem;}'
-      + '.cb-poster-body{display:grid;grid-template-columns:minmax(240px,420px) 1fr;gap:20px;padding:20px;}'
-      + '@media (max-width:760px){.cb-poster-body{grid-template-columns:1fr;}}'
+      + '.cb-poster-body{display:grid;grid-template-columns:minmax(0,420px) minmax(0,1fr);gap:20px;min-width:0;}'
+            + '@media (max-width:760px){.cb-poster-body{grid-template-columns:minmax(0,1fr);}}'
+            + '.cb-poster-body > *{min-width:0;max-width:100%;box-sizing:border-box;}'
+            + '.cb-poster-preview,.cb-poster-controls,.cb-poster-field,.cb-poster-works{min-width:0;max-width:100%;box-sizing:border-box;}'
+            + '.cb-poster-field select{max-width:100%;min-width:0;}'
+            + '.cb-poster-works label{min-width:0;max-width:100%;}'
+            + '.cb-poster-actions{min-width:0;}'
       + '.cb-poster-preview{background:#05070c;border:1px solid rgba(255,255,255,.10);border-radius:18px;overflow:hidden;display:flex;align-items:center;justify-content:center;padding:10px;}'
       + '.cb-poster-preview img{width:100%;height:auto;max-height:72vh;object-fit:contain;border-radius:12px;box-shadow:0 18px 40px rgba(0,0,0,.55);}'
       + '.cb-poster-controls{display:flex;flex-direction:column;gap:12px;}'
@@ -1116,10 +1174,11 @@
   }
 
   function openPosterModal(options) {
-    try {
-      ensurePosterModal();
-      var opts = options || {};
-      var ctx = opts.circle ? circleInfo(opts.circle) : defaultCircle();
+      try {
+        ensurePosterModal();
+        var wasOpen = modal.classList.contains('show');
+        var opts = options || {};
+        var ctx = opts.circle ? circleInfo(opts.circle) : defaultCircle();
       var sourceWorks = Array.isArray(opts.works) ? opts.works : [];
       var mappedWorks = sourceWorks.slice(0, opts.mode === 'portfolio' ? 100 : 3).map(function (w) {
         return typeof w === 'string' ? { title: w, category: '', excerpt: '' } : (w || {});
@@ -1162,16 +1221,24 @@
         setPosterStatus('此瀏覽器不支持 Canvas，無法生成海報。', true);
       }
       modal.classList.add('show');
-      modal.scrollTop = 0;
-    } catch (e) {
+            modal.scrollTop = 0;
+            if (!wasOpen && window.__cbScrollLock) window.__cbScrollLock.lock();
+          } catch (e) {
       console.warn('[share_poster] open modal failed:', e);
       setPosterStatus('開啟海報失敗：' + (e && e.message ? e.message : 'unknown'), true);
     }
   }
 
   function closePosterModal() {
-    if (modal) modal.classList.remove('show');
-  }
+      if (modal) modal.classList.remove('show');
+      if (window.__cbScrollLock) window.__cbScrollLock.unlock();
+      var pf = document.getElementById('addonPortfolioModal');
+      var pfOpen = pf && pf.classList.contains('flex') && !pf.classList.contains('hidden');
+      if (!pfOpen) {
+        var fab = document.getElementById('cbPosterFab');
+        if (fab) fab.style.display = '';
+      }
+    }
 
   function downloadCurrent() {
     try {

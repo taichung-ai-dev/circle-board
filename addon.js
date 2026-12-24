@@ -1,6 +1,59 @@
-// ===== addon.js v8 - Suno級3欄展覽館 + 四合一智慧播放器 + 零背景空轉 ----
+// ===== addon.js v10 - Suno級3欄展覽館 + 四合一智慧播放器 + 零背景空轉 ----
 (function(){
   'use strict';
+
+  /* Scroll-Lock Stack: addon/share 共用計數器，多彈窗疊開時只在最底層解除 */
+  if (!window.__cbScrollLock || typeof window.__cbScrollLock.lock !== 'function'
+      || typeof window.__cbScrollLock.unlock !== 'function'
+      || typeof window.__cbScrollLock.count !== 'number') {
+    window.__cbScrollLock = {
+      count: 0,
+      savedY: 0,
+      _origScrollTo: null,
+      _origScroll: null,
+      lock: function () {
+        if (this.count === 0) {
+          this.savedY = window.scrollY || window.pageYOffset
+            || document.documentElement.scrollTop || document.body.scrollTop || 0;
+          this._origScrollTo = window.scrollTo;
+          this._origScroll = window.scroll;
+          var self = this;
+          window.scrollTo = function (x, y) {
+            if (self.count === 0) return self._origScrollTo.apply(window, arguments);
+            if (arguments.length >= 2) return self._origScrollTo.call(window, 0, self.savedY);
+            if (arguments.length === 1) return self._origScrollTo.call(window, self.savedY);
+            return self._origScrollTo.call(window);
+          };
+          try { window.scroll = window.scrollTo; } catch (e) {}
+        }
+        try { document.documentElement.style.overflow = 'hidden'; } catch (e) {}
+        try {
+          document.body.style.overflow = 'hidden';
+          document.body.style.overscrollBehavior = 'none';
+        } catch (e) {}
+        this.count++;
+      },
+      unlock: function () {
+        this.count = Math.max(0, this.count - 1);
+        if (this.count === 0) {
+          try {
+            if (this._origScrollTo) this._origScrollTo.call(window, 0, this.savedY);
+          } catch (e) {}
+          try {
+            if (this._origScrollTo) window.scrollTo = this._origScrollTo;
+            if (this._origScroll) window.scroll = this._origScroll;
+          } catch (e) {}
+          this._origScrollTo = null;
+          this._origScroll = null;
+          try { document.documentElement.style.overflow = ''; } catch (e) {}
+          try {
+            document.body.style.overflow = '';
+            document.body.style.overscrollBehavior = '';
+          } catch (e) {}
+        }
+      }
+    };
+  }
 
   const SUPABASE_URL = "https://kvicwvqjrfygnvqrzhah.supabase.co";
   const SUPABASE_KEY = "sb_publishable_f0zl8u-g5aUnvODo_UoQlg_Io7dRsA3";
@@ -493,6 +546,8 @@
         + 'font-size:.8rem;font-weight:800;color:#e5e7eb;background:rgba(255,255,255,.06);}'
         + '.addon-folio-settings:hover{background:rgba(255,255,255,.14);}'
         + '#addonPortfolioModal{display:none;}'
+        + '#addonPortfolioModal{height:100dvh;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y;}'
+        + '#addonPortfolioBtn{min-height:36px;touch-action:manipulation;-webkit-tap-highlight-color:transparent;display:inline-flex;align-items:center;gap:6px;flex:0 0 auto;}'
         + '#addonPortfolioModal.flex{display:flex;flex-direction:column;}'
         + '.addon-folio-topbar{width:100%;flex:0 0 auto;}'
         + '.addon-hero-info{flex:1 1 260px;min-width:0;}'
@@ -810,13 +865,53 @@
     }
   }
 
-  async function openCreatorPortfolio(uid){
+  function cbPortfolioModalOpen() {
+    var modal = document.getElementById('addonPortfolioModal');
+    return !!modal && modal.classList.contains('flex') && !modal.classList.contains('hidden');
+  }
+  function cbHidePosterFab() {
+    var fab = document.getElementById('cbPosterFab');
+    if (fab) fab.style.display = 'none';
+  }
+  function cbShowPosterFab() {
+    var fab = document.getElementById('cbPosterFab');
+    if (fab) fab.style.display = '';
+  }
+  function cbOpenPortfolioUI() {
     ensurePortfolioModal();
     var modal = document.getElementById('addonPortfolioModal');
+    if (!modal) return;
     modal.classList.remove('hidden');
     modal.classList.add('flex', 'flex-col');
     modal.scrollTop = 0;
-    try { document.body.style.overflow = 'hidden'; } catch(e){}
+    if (!window.__cbScrollLock) return;
+    if (window.__cbScrollLock.count === 0 || !cbPortfolioModalOpen()) {
+      window.__cbScrollLock.lock();
+      document.body.setAttribute('data-cb-portfolio-open', '1');
+      cbHidePosterFab();
+    }
+  }
+  function cbClosePortfolioUI() {
+    var modal = document.getElementById('addonPortfolioModal');
+    if (modal) {
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      modal.scrollTop = 0;
+    }
+    var posterOpen = false;
+    try {
+      posterOpen = !!document.getElementById('cbPosterModal')
+        && document.getElementById('cbPosterModal').classList.contains('show');
+    } catch (e) {}
+    if (!posterOpen) {
+      if (window.__cbScrollLock) window.__cbScrollLock.unlock();
+      document.body.removeAttribute('data-cb-portfolio-open');
+      cbShowPosterFab();
+    }
+  }
+
+  async function openCreatorPortfolio(uid){
+    cbOpenPortfolioUI();
 
     var nameEl0 = document.getElementById('addonAuthorName');
     var circleEl0 = document.getElementById('addonAuthorCircle');
@@ -957,14 +1052,7 @@
   }
 
   function showPortfolioNotFound(name) {
-    ensurePortfolioModal();
-    var modal = document.getElementById('addonPortfolioModal');
-    if (modal) {
-      modal.classList.remove('hidden');
-      modal.classList.add('flex', 'flex-col');
-      modal.scrollTop = 0;
-      try { document.body.style.overflow = 'hidden'; } catch (e) {}
-    }
+    cbOpenPortfolioUI();
     var nameEl = document.getElementById('addonAuthorName');
     var circleEl = document.getElementById('addonAuthorCircle');
     var grid = document.getElementById('addonPortfolioGrid');
@@ -979,14 +1067,7 @@
 
   async function openCreatorPortfolioByName(name) {
     try {
-      ensurePortfolioModal();
-      var modal = document.getElementById('addonPortfolioModal');
-      if (modal) {
-        modal.classList.remove('hidden');
-        modal.classList.add('flex', 'flex-col');
-        modal.scrollTop = 0;
-        try { document.body.style.overflow = 'hidden'; } catch (e) {}
-      }
+      cbOpenPortfolioUI();
       var nameEl = document.getElementById('addonAuthorName');
       var circleEl = document.getElementById('addonAuthorCircle');
       var grid = document.getElementById('addonPortfolioGrid');
@@ -1023,26 +1104,35 @@
   if (document.readyState !== 'loading') setTimeout(bootDeepLinkPortfolio, 300);
 
   window.closeCreatorPortfolio = function(){
-    var modal = document.getElementById('addonPortfolioModal');
-    if(modal){ modal.classList.add('hidden'); modal.classList.remove('flex'); modal.scrollTop = 0; }
+    cbClosePortfolioUI();
     closeCreatorSettings();
     closeInlinePlayer();
-    try { document.body.style.overflow = ''; } catch(e){}
   };
 
   function ensurePortfolioButton(){
-    if(document.getElementById('addonPortfolioBtn')) return;
-    var logoutBtn = Array.from(document.querySelectorAll('button')).find(function(b){ return b.textContent.indexOf('登出') !== -1 || b.textContent.indexOf('Logout') !== -1; });
-    var port = document.createElement('button');
-    port.id = 'addonPortfolioBtn';
-    port.className = 'btn btn-ghost text-xs sm:text-sm ml-2 bg-purple-50 text-purple-700 border border-purple-200 hover:bg-purple-100';
-    port.innerHTML = '🎨 我的作品集名片';
-    port.onclick = function(){ openCreatorPortfolio(currentUserId()); };
-    if(logoutBtn && logoutBtn.parentNode){
-      logoutBtn.parentNode.insertBefore(port, logoutBtn);
-    } else {
-      var nav = document.querySelector('nav') || document.body;
-      nav.appendChild(port);
+    var port = document.getElementById('addonPortfolioBtn');
+    if (!port) {
+      port = document.createElement('button');
+      port.id = 'addonPortfolioBtn';
+      port.className = 'btn btn-ghost text-xs sm:text-sm ml-2 bg-purple-50 text-purple-700 border border-purple-200 hover:bg-purple-100';
+      port.innerHTML = '🎨 我的作品集名片';
+      port.onclick = function(){ openCreatorPortfolio(currentUserId()); };
+      (document.body || document.documentElement).appendChild(port);
+    }
+    port.style.minHeight = '36px';
+    port.style.touchAction = 'manipulation';
+    port.style.webkitTapHighlightColor = 'transparent';
+    port.style.display = 'inline-flex';
+    port.style.alignItems = 'center';
+    port.style.gap = '6px';
+    port.style.flex = '0 0 auto';
+    var nav = document.querySelector('nav');
+    var userArea = document.getElementById('userArea');
+    if (nav) {
+      if (userArea && userArea.parentNode === nav) nav.insertBefore(port, userArea);
+      else nav.appendChild(port);
+    } else if (port.parentNode !== document.body) {
+      document.body.appendChild(port);
     }
   }
 
