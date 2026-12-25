@@ -50,6 +50,19 @@ jobs:
             exit 1
           fi
 
+      - name: node --check ux_polish_badge.js
+        run: |
+          if [ ! -f ux_polish_badge.js ]; then
+            echo "::error::ux_polish_badge.js 不存在"
+            exit 1
+          fi
+          if node --check ux_polish_badge.js; then
+            echo "✅ ux_polish_badge.js 語法通過"
+          else
+            echo "::error::ux_polish_badge.js 語法錯誤"
+            exit 1
+          fi
+
       - name: 抽取並驗證 index.html 內嵌 script 語法
         run: |
           node - <<'NODE'
