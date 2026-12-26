@@ -1,0 +1,839 @@
+/* gis_presence.js — v20261226_1
+ * 獨立水密隔艙：Google GIS 刷臉名片 + 零 DB 寫入的同頻共聽呼吸燈。
+ * 鐵律：
+ *   - 不呼叫 Supabase OAuth 登入 / signOut；不修改 Auth 流程。
+ *   - 不做 Supabase 資料庫寫入（不使用 Supabase from/insert/update/upsert/delete）。
+ *   - 只在用戶瀏覽器本地運行；Google 憑證僅解碼 name/picture/email_verified。
+ *   - 若未配置 Google Client ID，自動以本地刷臉降級，零報錯。
+ *   - Google Client ID 可由 window.CB_GOOGLE_CLIENT_ID、data-google-client-id 或 meta[name="cb-google-client-id"] 提供。
+ *   - 廣播/presence 只用 memory channel；無連線時本機心跳保底。
+ *   - 新功能獨立 IIFE + try/catch；失敗不影響核心討論牆。
+ */
+(function () {
+  'use strict';
+  if (window.__cbGisPresence) { return; }
+  window.__cbGisPresence = true;
+
+  var KEY = 'cb_honor_curator';
+  var CHANNEL = 'cb:live_listening';
+  var SELF_PEER = 'cb-local';
+  var HEARTBEAT_MS = 8000;
+
+  var ui = null;
+  var localCurator = null;
+  var gisPromise = null;
+  var gisInitialized = false;
+  var gisRendered = false;
+  var realtime = false;
+  var localTimer = null;
+  var realtimeTimer = null;
+  var presenceTimer = null;
+  var peers = Object.create(null);
+  var lastPeerAt = 0;
+  var folioSyncTimer = null;
+  var folioObserver = null;
+
+  /* ---------------- SafeStorage（localStorage + memory fallback） ---------------- */
+  var memoryStore = Object.create(null);
+
+  function storeGet(key) {
+    try {
+      var v = window.localStorage.getItem(key);
+      return v === null ? (memoryStore[key] || null) : v;
+    } catch (e) {
+      return memoryStore[key] || null;
+    }
+  }
+
+  function storeSet(key, value) {
+    try {
+      window.localStorage.setItem(key, value);
+      memoryStore[key] = value;
+      return true;
+    } catch (e) {
+      memoryStore[key] = value;
+      return false;
+    }
+  }
+
+  function storeRemove(key) {
+    try {
+      window.localStorage.removeItem(key);
+    } catch (e) { /* ignore */ }
+    delete memoryStore[key];
+  }
+
+  /* ---------------- 本機名片資料 ---------------- */
+  function readCurator() {
+    try {
+      var raw = storeGet(KEY);
+      if (!raw) { return null; }
+      var d = JSON.parse(raw);
+      if (!d || typeof d !== 'object') { return null; }
+      var name = String(d.name || '').trim().slice(0, 60);
+      if (!name) { return null; }
+      return {
+        name: name,
+        picture: String(d.picture || ''),
+        email_verified: d.email_verified === true,
+        at: Number(d.at) || 0,
+        provider: d.provider === 'google' ? 'google' : 'local',
+        avatar: String(d.avatar || '')
+      };
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function writeCurator(d) {
+    var payload = {
+      name: String(d.name || '').trim().slice(0, 60),
+      picture: String(d.picture || ''),
+      email_verified: d.email_verified === true,
+      at: Number(d.at) || Date.now(),
+      provider: d.provider === 'google' ? 'google' : 'local',
+      avatar: String(d.avatar || '')
+    };
+    return storeSet(KEY, JSON.stringify(payload));
+  }
+
+  function clearCurator() {
+    storeRemove(KEY);
+    localCurator = null;
+    renderHonor();
+    updateFolio();
+  }
+
+  function makeLocalCurator() {
+    var names = ['🌙 深夜策展人', '✨ 夜光策展人', '🪐 星際策展人', '🎧 深夜同頻策展人', '🌌 微光策展人'];
+    var avatars = ['🌙', '✨', '🪐', '🎧', '🌌', '💡', '🕯️', '🌠'];
+    return {
+      name: names[Math.floor(Math.random() * names.length)],
+      picture: '',
+      email_verified: false,
+      at: Date.now(),
+      provider: 'local',
+      avatar: avatars[Math.floor(Math.random() * avatars.length)]
+    };
+  }
+
+  function safeAvatarUrl(value) {
+    try {
+      var s = String(value || '');
+      if (!s) { return ''; }
+      if (s.indexOf('data:image/') === 0) { return s; }
+      var u = new URL(s, window.location.href);
+      return (u.protocol === 'https:' || u.protocol === 'http:') ? u.href : '';
+    } catch (e) {
+      return '';
+    }
+  }
+
+  function makeAvatar(c, sizeClass) {
+    sizeClass = sizeClass || 'w-8 h-8 text-sm';
+    var wrap = document.createElement('span');
+    wrap.className = 'cb-honor-avatar ' + sizeClass + (sizeClass.indexOf('w-16') !== -1 ? ' is-lg' : '');
+    var url = safeAvatarUrl(c.picture);
+    if (url) {
+      var img = document.createElement('img');
+      img.src = url;
+      img.alt = '';
+      img.loading = 'lazy';
+      img.referrerPolicy = 'no-referrer';
+      img.addEventListener('error', function () {
+        wrap.innerHTML = '';
+        wrap.textContent = c.avatar || initials(c.name);
+        wrap.className = 'cb-honor-avatar cb-honor-avatar-fallback ' + sizeClass;
+      });
+      wrap.appendChild(img);
+      return wrap;
+    }
+    wrap.textContent = c.avatar || initials(c.name);
+    wrap.className = 'cb-honor-avatar cb-honor-avatar-fallback ' + sizeClass;
+    return wrap;
+  }
+
+  function initials(name) {
+    var s = String(name || '').trim();
+    if (!s) { return '✨'; }
+    if (/^[\uD800-\uDBFF][\uDC00-\uDFFF]$/.test(s)) { return s; }
+    return Array.from(s).slice(0, 1).join('').toUpperCase();
+  }
+
+  /* ---------------- Google GIS / JWT ---------------- */
+  function getClientId() {
+    try {
+      return window.CB_GOOGLE_CLIENT_ID ||
+        (document.currentScript && document.currentScript.getAttribute('data-google-client-id')) ||
+        (document.querySelector('meta[name="cb-google-client-id"]') || {}).content ||
+        '';
+    } catch (e) {
+      return '';
+    }
+  }
+
+  function hasClientId() {
+    return String(getClientId() || '').trim().length > 0;
+  }
+
+  function decodeJwt(token) {
+    if (typeof token !== 'string' || token.split('.').length < 2) { throw new Error('invalid credential'); }
+    var base64 = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+    while (base64.length % 4) { base64 += '='; }
+    var binary = atob(base64);
+    var bytes = new Uint8Array(binary.length);
+    for (var i = 0; i < binary.length; i++) { bytes[i] = binary.charCodeAt(i); }
+    var text = (typeof TextDecoder !== 'undefined')
+      ? new TextDecoder().decode(bytes)
+      : decodeURIComponent(escape(binary));
+    return JSON.parse(text);
+  }
+
+  function loadGis() {
+    if (hasClientId() === false) { return Promise.reject(new Error('no google client id')); }
+    if (window.google && window.google.accounts && window.google.accounts.id) { return Promise.resolve(); }
+    if (gisPromise) { return gisPromise; }
+    gisPromise = new Promise(function (resolve, reject) {
+      var s = document.createElement('script');
+      s.src = 'https://accounts.google.com/gsi/client';
+      s.async = true;
+      s.onload = function () {
+        if (window.google && window.google.accounts && window.google.accounts.id) { resolve(); }
+        else { reject(new Error('gis api unavailable')); }
+      };
+      s.onerror = function () { reject(new Error('gis load failed')); };
+      document.head.appendChild(s);
+      setTimeout(function () { reject(new Error('gis timeout')); }, 10000);
+    });
+    return gisPromise;
+  }
+
+  function handleCredential(response) {
+    try {
+      var payload = decodeJwt(response && response.credential);
+      if (!payload || payload.email_verified !== true) {
+        setNotice('Google 帳號尚未驗證，已改用本地名片。');
+        refreshLocal();
+        return;
+      }
+      var curator = {
+        name: String(payload.name || '').trim().slice(0, 60) || '✨ 深夜策展人',
+        picture: safeAvatarUrl(payload.picture),
+        email_verified: true,
+        at: Date.now(),
+        provider: 'google',
+        avatar: ''
+      };
+      writeCurator(curator);
+      localCurator = readCurator();
+      renderHonor();
+      updateFolio();
+      setNotice('已帶入本地榮譽策展名片，未寫入 Supabase DB。');
+    } catch (e) {
+      setNotice('Google 憑證解析失敗，已改用本地名片。');
+      refreshLocal();
+    }
+  }
+
+  function ensureGisInitialized() {
+    if (gisInitialized) { return Promise.resolve(); }
+    if (!window.google || !window.google.accounts || !window.google.accounts.id) {
+      return Promise.reject(new Error('gis not ready'));
+    }
+    gisInitialized = true;
+    try {
+      window.google.accounts.id.initialize({
+        client_id: getClientId(),
+        callback: handleCredential,
+        ux_mode: 'popup',
+        auto_select: false,
+        cancel_on_tap_outside: false,
+        context: 'signin'
+      });
+      return Promise.resolve();
+    } catch (e) {
+      gisInitialized = false;
+      return Promise.reject(e);
+    }
+  }
+
+  function renderGisButton() {
+    if (!hasClientId()) { return false; }
+    var host = document.getElementById('cbHonorGisHost');
+    if (!host) { return false; }
+    if (gisRendered) { return true; }
+    try {
+      if (!window.google || !window.google.accounts || !window.google.accounts.id) {
+        loadGis().then(function () {
+          try {
+            window.google.accounts.id.initialize({
+              client_id: getClientId(),
+              callback: handleCredential,
+              ux_mode: 'popup',
+              auto_select: false,
+              cancel_on_tap_outside: false,
+              context: 'signin'
+            });
+            gisInitialized = true;
+            window.google.accounts.id.renderButton(host, {
+              theme: 'outline', size: 'large', text: 'signin_with', shape: 'pill', locale: 'zh-TW', width: 280
+            });
+            gisRendered = true;
+          } catch (e) {
+            setNotice('Google 登入元件載入失敗，已改用本地名片。');
+          }
+        }).catch(function () {
+          setNotice('Google 登入元件載入失敗，已改用本地名片。');
+        });
+        return true;
+      }
+      if (!gisInitialized) {
+        ensureGisInitialized().then(function () {
+          try {
+            window.google.accounts.id.renderButton(host, {
+              theme: 'outline',
+              size: 'large',
+              text: 'signin_with',
+              shape: 'pill',
+              locale: 'zh-TW',
+              width: 280
+            });
+            gisRendered = true;
+          } catch (e) {
+            setNotice('Google 登入元件載入失敗，已改用本地名片。');
+          }
+        }).catch(function () {
+          setNotice('Google 登入元件載入失敗，已改用本地名片。');
+        });
+      } else {
+        window.google.accounts.id.renderButton(host, {
+          theme: 'outline', size: 'large', text: 'signin_with', shape: 'pill', locale: 'zh-TW', width: 280
+        });
+        gisRendered = true;
+      }
+      return true;
+    } catch (e) {
+      setNotice('Google 登入元件載入失敗，已改用本地名片。');
+      return false;
+    }
+  }
+
+  /* ---------------- UI ---------------- */
+  function css() {
+    return `
+      #cbHonorRoot{all:initial; display:block;}
+      #cbHonorRoot *{box-sizing:border-box;}
+      #cbHonorRoot [hidden]{display:none !important;}
+      #cbHonorRoot button{font:inherit;}
+      .cb-honor-pill{
+        position:fixed; left:16px; bottom:16px; z-index:99997;
+        display:flex; align-items:center; gap:8px;
+        max-width:min(240px, calc(100vw - 32px));
+        padding:7px 9px 7px 7px;
+        border-radius:999px;
+        color:#e2e8f0;
+        background:rgba(10,12,20,.88);
+        border:1px solid rgba(167,139,250,.38);
+        box-shadow:0 12px 40px rgba(0,0,0,.55), 0 0 24px rgba(167,139,250,.16);
+        backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px);
+        font-size:12px; line-height:1.25;
+      }
+      .cb-honor-pill.is-local{border-color:rgba(52,211,153,.42); box-shadow:0 12px 40px rgba(0,0,0,.55), 0 0 24px rgba(52,211,153,.16);}
+      .cb-honor-avatar{flex:0 0 auto; width:30px; height:30px; border-radius:999px; overflow:hidden; display:inline-flex; align-items:center; justify-content:center; background:linear-gradient(135deg,#7c3aed,#0ea5e9); color:#fff; font-weight:900; font-size:14px; border:1px solid rgba(255,255,255,.22);}
+      .cb-honor-avatar.is-lg{width:64px; height:64px; font-size:24px;}
+      .cb-honor-avatar img{width:100%; height:100%; object-fit:cover; display:block;}
+      .cb-honor-copy{min-width:0; flex:1 1 auto;}
+      .cb-honor-kicker{display:block; font-size:9px; letter-spacing:.08em; color:#a78bfa; text-transform:uppercase;}
+      .cb-honor-name{display:block; font-weight:900; color:#f8fafc; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:170px;}
+      .cb-honor-btn{flex:0 0 auto; border:1px solid rgba(148,163,184,.28); background:rgba(15,23,42,.72); color:#cbd5e1; border-radius:999px; padding:5px 8px; font-size:11px; font-weight:700; cursor:pointer;}
+      .cb-honor-btn:hover{background:rgba(124,58,237,.24); border-color:rgba(167,139,250,.55); color:#fff;}
+      .cb-honor-btn.primary{background:linear-gradient(135deg,#7c3aed,#0ea5e9); border-color:transparent; color:#fff;}
+      .cb-honor-popover{
+        position:fixed; left:16px; bottom:84px; z-index:99998;
+        width:min(340px, calc(100vw - 32px));
+        padding:12px; border-radius:18px;
+        background:rgba(9,12,20,.96);
+        border:1px solid rgba(167,139,250,.35);
+        box-shadow:0 24px 80px rgba(0,0,0,.7), 0 0 40px rgba(167,139,250,.14);
+        color:#e2e8f0; font-size:12px; line-height:1.5;
+      }
+      .cb-honor-popover-title{font-weight:900; color:#f8fafc; margin-bottom:6px;}
+      .cb-honor-gis-host{width:100%; min-height:44px; display:flex; align-items:center; justify-content:center;}
+      .cb-honor-note{margin:8px 0 0; color:#94a3b8; font-size:11px;}
+      .cb-honor-folio-badge{
+        display:inline-flex; align-items:center; gap:6px;
+        margin:0 0 8px; padding:5px 9px; border-radius:999px;
+        background:rgba(52,211,153,.14); border:1px solid rgba(52,211,153,.38);
+        color:#a7f3d0; font-size:11px; font-weight:800;
+      }
+      .cb-live-pill{
+        position:fixed; right:16px; bottom:16px; z-index:99997;
+        display:flex; align-items:center; gap:7px;
+        max-width:min(210px, calc(100vw - 32px));
+        padding:8px 11px; border-radius:999px;
+        color:#e2e8f0; font-size:11px; font-weight:800;
+        background:rgba(8,11,18,.9);
+        border:1px solid rgba(56,189,248,.35);
+        box-shadow:0 12px 40px rgba(0,0,0,.6), 0 0 22px rgba(56,189,248,.16);
+        backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px);
+        cursor:pointer; text-align:left;
+      }
+      .cb-live-dot{width:8px; height:8px; flex:0 0 auto; border-radius:999px; background:#34d399; box-shadow:0 0 12px #34d399;}
+      .cb-live-text{white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+      .cb-live-panel{
+        position:fixed; right:16px; bottom:84px; z-index:99998;
+        width:min(360px, calc(100vw - 32px));
+        padding:12px; border-radius:18px;
+        background:rgba(8,11,18,.97);
+        border:1px solid rgba(56,189,248,.35);
+        box-shadow:0 24px 80px rgba(0,0,0,.72), 0 0 40px rgba(56,189,248,.14);
+        color:#e2e8f0; font-size:12px; line-height:1.5;
+      }
+      .cb-live-head{font-weight:900; color:#f8fafc; margin-bottom:4px;}
+      .cb-live-status{color:#bae6fd; margin-bottom:6px;}
+      .cb-live-list{display:flex; flex-direction:column; gap:4px; margin:6px 0 8px;}
+      .cb-live-item{padding:5px 8px; border-radius:10px; background:rgba(15,23,42,.72); border:1px solid rgba(148,163,184,.16); color:#cbd5e1;}
+      .cb-live-note{margin:0; color:#94a3b8; font-size:11px;}
+      @media (max-width:480px){
+        .cb-honor-pill{left:10px; bottom:10px; max-width:calc(50vw - 22px); padding:6px 7px 6px 6px;}
+        .cb-live-pill{right:10px; bottom:10px; max-width:calc(50vw - 22px); padding:7px 9px;}
+        .cb-honor-popover,.cb-live-panel{left:10px; right:10px; bottom:76px; width:auto;}
+      }
+      #cbHonorRoot.has-mini .cb-honor-pill{bottom:104px;}
+      #cbHonorRoot.has-mini .cb-live-pill{bottom:104px;}
+      #cbHonorRoot.has-mini .cb-honor-popover{bottom:172px;}
+      #cbHonorRoot.has-mini .cb-live-panel{bottom:172px;}
+    `;
+  }
+
+  function buildUI() {
+    if (ui) { return; }
+    ui = {};
+    var root = document.createElement('div');
+    root.id = 'cbHonorRoot';
+    root.setAttribute('data-cb-honor', 'root');
+    root.innerHTML = '<style>' + css() + '</style>' +
+      '<div id="cbHonorPill" class="cb-honor-pill" hidden></div>' +
+      '<div id="cbHonorPopover" class="cb-honor-popover" hidden>' +
+        '<div class="cb-honor-popover-title">✨ 榮譽策展刷臉</div>' +
+        '<div id="cbHonorGisHost" class="cb-honor-gis-host"></div>' +
+        '<button type="button" class="cb-honor-btn" data-cb-honor-action="local">✨ 本地刷臉（不需 Google）</button>' +
+        '<p class="cb-honor-note">資料只存在本機 localStorage，不寫入 Supabase DB。</p>' +
+      '</div>' +
+      '<div id="cbLivePill" class="cb-live-pill" role="button" tabindex="0" aria-label="查看同頻共聽狀態">' +
+        '<span class="cb-live-dot"></span><span id="cbLiveText" class="cb-live-text">🟢 本機心跳保底 · 深夜聽歌中</span>' +
+      '</div>' +
+      '<div id="cbLivePanel" class="cb-live-panel" hidden>' +
+        '<div class="cb-live-head">🎧 同頻共聽呼吸燈</div>' +
+        '<div id="cbLiveStatus" class="cb-live-status">🟢 本機心跳保底 · 深夜聽歌中</div>' +
+        '<div id="cbLiveList" class="cb-live-list"></div>' +
+        '<p id="cbLiveNote" class="cb-live-note">記憶體廣播 · 零 Supabase DB 寫入</p>' +
+      '</div>';
+    document.body.appendChild(root);
+    ui.root = root;
+    ui.pill = document.getElementById('cbHonorPill');
+    ui.popover = document.getElementById('cbHonorPopover');
+    ui.livePill = document.getElementById('cbLivePill');
+    ui.liveText = document.getElementById('cbLiveText');
+    ui.livePanel = document.getElementById('cbLivePanel');
+    ui.liveStatus = document.getElementById('cbLiveStatus');
+    ui.liveList = document.getElementById('cbLiveList');
+    ui.liveNote = document.getElementById('cbLiveNote');
+
+    ui.pill.addEventListener('click', function (e) {
+      var action = e.target && e.target.closest ? e.target.closest('[data-cb-honor-action]') : null;
+      if (!action) {
+        if (!ui.pill.classList.contains('is-local')) { openHonorPopover(); }
+        return;
+      }
+      handleHonorAction(action.getAttribute('data-cb-honor-action'));
+    });
+    ui.popover.addEventListener('click', function (e) {
+      var action = e.target && e.target.closest ? e.target.closest('[data-cb-honor-action]') : null;
+      if (action) { handleHonorAction(action.getAttribute('data-cb-honor-action')); }
+    });
+    ui.livePill.addEventListener('click', function () { ui.livePanel.hidden = !ui.livePanel.hidden; });
+    ui.livePill.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); ui.livePanel.hidden = !ui.livePanel.hidden; }
+    });
+    document.addEventListener('click', function (e) {
+      if (!ui.popover.hidden && !ui.popover.contains(e.target) && !ui.pill.contains(e.target)) { ui.popover.hidden = true; }
+      if (!ui.livePanel.hidden && !ui.livePanel.contains(e.target) && !ui.livePill.contains(e.target)) { ui.livePanel.hidden = true; }
+    });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') { ui.popover.hidden = true; ui.livePanel.hidden = true; }
+    });
+    window.addEventListener('beforeunload', function () {
+      if (localTimer) { clearInterval(localTimer); localTimer = null; }
+      if (realtimeTimer) { clearInterval(realtimeTimer); realtimeTimer = null; }
+      if (presenceTimer) { clearInterval(presenceTimer); presenceTimer = null; }
+    });
+    updateLive();
+    renderHonor();
+  }
+
+  function openHonorPopover() {
+    if (!ui) { buildUI(); }
+    if (ui.pill.classList.contains('is-local')) { return; }
+    ui.popover.hidden = false;
+    if (hasClientId()) { renderGisButton(); }
+  }
+
+  function handleHonorAction(action) {
+    if (action === 'start') {
+      if (hasClientId()) { openHonorPopover(); }
+      else { refreshLocal(); }
+    } else if (action === 'google') {
+      openHonorPopover();
+    } else if (action === 'local' || action === 'refresh') {
+      refreshLocal();
+    } else if (action === 'logout') {
+      clearCurator();
+    }
+  }
+
+  function renderHonor() {
+    if (!ui) { buildUI(); }
+    localCurator = readCurator();
+    ui.pill.innerHTML = '';
+    ui.pill.classList.toggle('is-local', !!localCurator);
+    if (localCurator) {
+      ui.pill.classList.add('is-local');
+      ui.pill.appendChild(makeAvatar(localCurator, 'cb-honor-avatar'));
+      var copy = document.createElement('span');
+      copy.className = 'cb-honor-copy';
+      var kicker = document.createElement('span');
+      kicker.className = 'cb-honor-kicker';
+      kicker.textContent = localCurator.provider === 'google' ? '榮譽策展人' : '本地策展人';
+      var name = document.createElement('span');
+      name.className = 'cb-honor-name';
+      name.textContent = localCurator.name;
+      copy.appendChild(kicker);
+      copy.appendChild(name);
+      ui.pill.appendChild(copy);
+      var refresh = document.createElement('button');
+      refresh.type = 'button';
+      refresh.className = 'cb-honor-btn';
+      refresh.setAttribute('data-cb-honor-action', 'refresh');
+      refresh.title = '重新刷臉';
+      refresh.textContent = '✨';
+      ui.pill.appendChild(refresh);
+      var logout = document.createElement('button');
+      logout.type = 'button';
+      logout.className = 'cb-honor-btn';
+      logout.setAttribute('data-cb-honor-action', 'logout');
+      logout.title = '退出刷臉名片';
+      logout.textContent = '退出';
+      ui.pill.appendChild(logout);
+    } else {
+      var start = document.createElement('button');
+      start.type = 'button';
+      start.className = 'cb-honor-btn primary';
+      start.setAttribute('data-cb-honor-action', 'start');
+      start.textContent = hasClientId() ? '✨ 榮譽刷臉' : '✨ 一鍵本地榮譽策展刷臉名片';
+      ui.pill.appendChild(start);
+    }
+    ui.pill.hidden = false;
+    ui.popover.hidden = true;
+  }
+
+  function refreshLocal() {
+    var c = makeLocalCurator();
+    writeCurator(c);
+    localCurator = readCurator();
+    renderHonor();
+    updateFolio();
+  }
+
+  function logoutCurator() {
+    clearCurator();
+    try {
+      if (window.google && window.google.accounts && window.google.accounts.id && window.google.accounts.id.disableAutoSelect) {
+        window.google.accounts.id.disableAutoSelect();
+      }
+    } catch (e) { /* ignore */ }
+  }
+
+  function setNotice(message) {
+    try {
+      var el = document.getElementById('cbHonorNotice');
+      if (!el) {
+        el = document.createElement('div');
+        el.id = 'cbHonorNotice';
+        el.className = 'cb-honor-note';
+        el.style.position = 'fixed';
+        el.style.left = '16px';
+        el.style.bottom = '150px';
+        el.style.zIndex = '99999';
+        el.style.maxWidth = 'min(340px, calc(100vw - 32px))';
+        el.style.padding = '8px 11px';
+        el.style.borderRadius = '12px';
+        el.style.background = 'rgba(9,12,20,.96)';
+        el.style.border = '1px solid rgba(167,139,250,.35)';
+        el.style.color = '#e2e8f0';
+        el.style.boxShadow = '0 12px 40px rgba(0,0,0,.55)';
+        document.body.appendChild(el);
+      }
+      el.textContent = message;
+      setTimeout(function () { if (el && el.parentNode) { el.remove(); } }, 5000);
+    } catch (e) { /* ignore */ }
+  }
+
+  /* ---------------- 作品集名片同步 ---------------- */
+  function updateMiniOffset() {
+    try {
+      var mini = document.getElementById('addonMiniPlayer');
+      var visible = !!(mini && !mini.hidden && getComputedStyle(mini).display !== 'none');
+      if (ui.root) { ui.root.classList.toggle('has-mini', visible); }
+    } catch (e) { /* ignore */ }
+  }
+
+  function currentUserId() {
+    try {
+      var cu = window.currentUser;
+      return cu && cu.id ? cu.id : null;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function isOwnerPortfolio() {
+    try {
+      var uid = window.__addonCreatorUid;
+      var me = currentUserId();
+      return !!(uid && me && uid === me);
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function ensureFolioBadge() {
+    try {
+      var modal = document.getElementById('addonPortfolioModal');
+      if (!modal) { return; }
+      var badge = document.getElementById('cbHonorFolioBadge');
+      if (!badge) {
+        badge = document.createElement('div');
+        badge.id = 'cbHonorFolioBadge';
+        badge.className = 'cb-honor-folio-badge';
+        badge.textContent = '🌙 本地榮譽策展人';
+        var topbar = modal.querySelector('.addon-folio-topbar');
+        if (topbar) { topbar.appendChild(badge); }
+        else { modal.insertBefore(badge, modal.firstChild); }
+      }
+      updateFolio();
+    } catch (e) { /* ignore */ }
+  }
+
+  function updateFolio() {
+    try {
+      var modal = document.getElementById('addonPortfolioModal');
+      if (!modal || modal.classList.contains('hidden')) { return; }
+      var badge = document.getElementById('cbHonorFolioBadge');
+      if (badge) { badge.hidden = !localCurator || !isOwnerPortfolio(); }
+      if (!localCurator || !isOwnerPortfolio()) { return; }
+      var nameEl = document.getElementById('addonAuthorName');
+      var expected = localCurator.name + ' 的 AI 藝術與應用展覽館';
+      if (nameEl && nameEl.textContent !== expected) { nameEl.textContent = expected; }
+      var avatarContainer = document.getElementById('addonAuthorAvatarContainer');
+      if (avatarContainer) {
+        var first = avatarContainer.firstChild;
+        if (!first || first.getAttribute('data-cb-honor-avatar') !== '1') {
+          avatarContainer.innerHTML = '';
+          var av = makeAvatar(localCurator, 'w-16 h-16 text-2xl');
+          av.setAttribute('data-cb-honor-avatar', '1');
+          avatarContainer.appendChild(av);
+        }
+      }
+    } catch (e) { /* ignore */ }
+  }
+
+  function startFolioSync() {
+    if (folioSyncTimer) { clearInterval(folioSyncTimer); folioSyncTimer = null; }
+    if (folioObserver) { folioObserver.disconnect(); folioObserver = null; }
+    try {
+      folioObserver = new MutationObserver(function () {
+        if (folioSyncTimer) { clearTimeout(folioSyncTimer); }
+        folioSyncTimer = setTimeout(function () { folioSyncTimer = null; ensureFolioBadge(); updateFolio(); updateMiniOffset(); }, 250);
+      });
+      folioObserver.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'id'] });
+      folioSyncTimer = setInterval(function () { ensureFolioBadge(); updateFolio(); updateMiniOffset(); }, 1500);
+    } catch (e) { /* ignore */ }
+  }
+
+  /* ---------------- Presence ---------------- */
+  function getSbClient() {
+    try { return window.sbClient || null; } catch (e) { return null; }
+  }
+
+  function peerFromPayload(data) {
+    var p = data && data.payload ? data.payload : data;
+    if (!p || typeof p !== 'object') { return null; }
+    var peer = String(p.peer || p.id || '').trim();
+    if (!peer || peer === SELF_PEER) { return null; }
+    return { peer: peer, vibe: String(p.vibe || '深夜聽歌中').slice(0, 80), at: Number(p.at) || Date.now() };
+  }
+
+  function handlePresence(data) {
+    var p = peerFromPayload(data);
+    if (!p) { return; }
+    peers[p.peer] = p;
+    lastPeerAt = p.at;
+    updateLive();
+  }
+
+  function updateLive() {
+    if (!ui) { return; }
+    var count = Object.keys(peers).length;
+    var status;
+    if (realtime) {
+      status = count > 0
+        ? '🟢 ' + count + ' 位同頻夥伴正在線上漫遊 · 深夜聽歌中'
+        : '🟢 你正在線上 · 等同頻夥伴加入';
+    } else {
+      status = '🟢 本機心跳保底 · 深夜聽歌中';
+    }
+    if (ui.liveText) { ui.liveText.textContent = status; }
+    if (ui.liveStatus) { ui.liveStatus.textContent = status; }
+    ui.livePill.setAttribute('data-cb-presence', realtime ? 'realtime' : 'local');
+    if (ui.liveList) {
+      ui.liveList.innerHTML = '';
+      if (realtime && count > 0) {
+        Object.keys(peers).slice(0, 12).forEach(function (key) {
+          var li = document.createElement('div');
+          li.className = 'cb-live-item';
+          li.textContent = '🎧 同頻夥伴 · ' + (peers[key].vibe || '深夜聽歌中');
+          ui.liveList.appendChild(li);
+        });
+      } else {
+        var empty = document.createElement('div');
+        empty.className = 'cb-live-item';
+        empty.textContent = realtime
+          ? '🟢 目前尚無同頻夥伴 · 你已在線上'
+          : '🟢 本機心跳保底 · 未連線（不寫入 DB）';
+        ui.liveList.appendChild(empty);
+      }
+    }
+    if (ui.liveNote) {
+      ui.liveNote.textContent = realtime
+        ? '記憶體廣播 · 零 Supabase DB 寫入'
+        : '未連線 · 本機心跳保底（不寫入 DB）';
+    }
+  }
+
+  function startLocalHeartbeat() {
+    if (localTimer) { return; }
+    updateLive();
+    localTimer = setInterval(function () {
+      // 確定性本地保底：不製造虛假人數，只把本機心跳更新到 UI。
+      updateLive();
+    }, HEARTBEAT_MS);
+  }
+
+  function stopLocalHeartbeat() {
+    if (localTimer) { clearInterval(localTimer); localTimer = null; }
+  }
+
+  function startRealtimeHeartbeat(channel) {
+    if (realtimeTimer) { clearInterval(realtimeTimer); realtimeTimer = null; }
+    realtimeTimer = setInterval(function () {
+      if (!realtime) { return; }
+      try {
+        channel.send({
+          type: 'broadcast',
+          event: 'presence',
+          payload: { peer: SELF_PEER, vibe: '深夜聽歌中', at: Date.now() }
+        });
+      } catch (e) { /* ignore */ }
+    }, HEARTBEAT_MS);
+  }
+
+  function initPresence() {
+    if (!ui) { buildUI(); }
+    if (ui.liveInit) { return; }
+    ui.liveInit = true;
+    startLocalHeartbeat();
+
+    var sb = getSbClient();
+    if (!sb || typeof sb.channel !== 'function') { return; }
+
+    var channel = null;
+    try {
+      channel = sb.channel(CHANNEL);
+      if (channel && typeof channel.on === 'function') {
+        channel.on('broadcast', { event: 'presence' }, function (data) { handlePresence(data); });
+        channel.on('presence', { event: 'sync' }, function () {
+          try {
+            var state = typeof channel.presenceState === 'function' ? channel.presenceState() : {};
+            var ids = state && typeof state === 'object' ? Object.keys(state) : [];
+            var count = Math.max(0, ids.length - 1);
+            if (count > Object.keys(peers).length) {
+              // Presence sync 只提供人數，不暴露任何名片/ID。
+              peers['__presence__'] = { peer: '__presence__', vibe: '深夜聽歌中', at: Date.now() };
+              while (Object.keys(peers).length > 12) { delete peers[Object.keys(peers)[0]]; }
+            }
+          } catch (e) { /* ignore */ }
+          updateLive();
+        });
+      }
+      if (channel && typeof channel.subscribe === 'function') {
+        channel.subscribe(function (status) {
+          if (status === 'OPEN') {
+            realtime = true;
+            stopLocalHeartbeat();
+            try { if (typeof channel.track === 'function') channel.track({ peer: SELF_PEER, vibe: '深夜聽歌中', at: Date.now() }); } catch (e) { /* ignore */ }
+            startRealtimeHeartbeat(channel);
+            updateLive();
+          } else if (status === 'CLOSED' || status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+            realtime = false;
+            startLocalHeartbeat();
+            updateLive();
+          }
+        });
+      }
+      if (channel && typeof channel.track === 'function') {
+        try { channel.track({ peer: SELF_PEER, vibe: '深夜聽歌中', at: Date.now() }); } catch (e) { /* ignore */ }
+      }
+      ui.channel = channel;
+    } catch (e) {
+      realtime = false;
+      startLocalHeartbeat();
+    }
+  }
+
+  /* ---------------- Boot ---------------- */
+  function boot() {
+    try {
+      buildUI();
+      startFolioSync();
+      initPresence();
+      // Google Client ID 尚未配置時，保險起見不載入 GIS；UI 已呈現本地降級。
+      if (hasClientId()) {
+        // 不預先載入：等使用者按下「榮譽刷臉」再按需載入，避免無必要的第三方請求。
+      }
+    } catch (e) {
+      // 水密隔艙：任何失敗都不得影響核心畫面。
+      try { console.warn('[gis_presence] fallback:', e && e.message); } catch (x) { /* ignore */ }
+    }
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', boot, { once: true });
+  } else {
+    boot();
+  }
+
+  // 僅暴露本地/觀察用 API；不提供任何 DB write 入口。
+  window.cbGISPresence = {
+    getCurator: function () { return readCurator(); },
+    refreshLocal: refreshLocal,
+    logout: logoutCurator,
+    getPresence: function () {
+      return {
+        realtime: realtime,
+        peers: Object.keys(peers).length,
+        channel: CHANNEL
+      };
+    }
+  };
+})();
