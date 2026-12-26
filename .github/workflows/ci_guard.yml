@@ -63,6 +63,19 @@ jobs:
             exit 1
           fi
 
+      - name: node --check sensory_context.js
+        run: |
+          if [ ! -f sensory_context.js ]; then
+            echo "::error::sensory_context.js 不存在"
+            exit 1
+          fi
+          if node --check sensory_context.js; then
+            echo "✅ sensory_context.js 語法通過"
+          else
+            echo "::error::sensory_context.js 語法錯誤"
+            exit 1
+          fi
+
       - name: 抽取並驗證 index.html 內嵌 script 語法
         run: |
           node - <<'NODE'
