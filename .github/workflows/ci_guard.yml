@@ -95,12 +95,19 @@ jobs:
           grep -qF "cb_honor_curator" gis_presence.js
           grep -qF "cb:live_listening" gis_presence.js
           grep -qF "email_verified" gis_presence.js
-          if grep -qF "signInWithOAuth" gis_presence.js; then echo "::error::gis_presence.js 不能使用 signInWithOAuth"; exit 1; fi
-          for pat in ".from('" '.insert(' '.update(' '.upsert(' '.delete('; do
-            if grep -qF "$pat" gis_presence.js; then echo "::error::gis_presence.js 禁止 DB 寫入 pattern: $pat"; exit 1; fi
-          done
-          grep -qF "gis_presence.js?v=20261226_1" index.html
-          if grep -qF "gis_presence.js?v=20261225_0" index.html; then echo "::error::舊 gis_presence 版號殘留"; exit 1; fi
+                    grep -qF "payload.aud" gis_presence.js
+                    grep -qF "syncMediaOffsets" gis_presence.js
+                    grep -qF "#cbMediaSearchDock" gis_presence.js
+                    grep -qF "pagehide" gis_presence.js
+                    grep -qF "removeChannel" gis_presence.js
+                    grep -qF "cb_honor_folio_sync" gis_presence.js
+                    if grep -qF "signInWithOAuth" gis_presence.js; then echo "::error::gis_presence.js 不能使用 signInWithOAuth"; exit 1; fi
+                    for pat in ".from('" '.insert(' '.update(' '.upsert(' '.delete('; do
+                      if grep -qF "$pat" gis_presence.js; then echo "::error::gis_presence.js 禁止 DB 寫入 pattern: $pat"; exit 1; fi
+                    done
+                    grep -qF "gis_presence.js?v=20261227_1" index.html
+                    if grep -qF "gis_presence.js?v=20261226_1" index.html; then echo "::error::舊 gis_presence 版號殘留"; exit 1; fi
+                    if grep -qF "gis_presence.js?v=20261225_0" index.html; then echo "::error::舊 gis_presence 版號殘留"; exit 1; fi
 
       - name: 抽取並驗證 index.html 內嵌 script 語法
         run: |

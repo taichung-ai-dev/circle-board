@@ -1,4 +1,4 @@
-/* gis_presence.js — v20261226_1
+/* gis_presence.js — v20261227_1
  * 獨立水密隔艙：Google GIS 刷臉名片 + 零 DB 寫入的同頻共聽呼吸燈。
  * 鐵律：
  *   - 不呼叫 Supabase OAuth 登入 / signOut；不修改 Auth 流程。
@@ -15,6 +15,7 @@
   window.__cbGisPresence = true;
 
   var KEY = 'cb_honor_curator';
+  var FOLIO_SYNC_KEY = 'cb_honor_folio_sync';
   var CHANNEL = 'cb:live_listening';
   var SELF_PEER = 'cb-local';
   var HEARTBEAT_MS = 8000;
@@ -27,10 +28,13 @@
   var realtime = false;
   var localTimer = null;
   var realtimeTimer = null;
-  var presenceTimer = null;
   var peers = Object.create(null);
   var lastPeerAt = 0;
+  var mediaObserver = null;
+  var mediaResizeObserver = null;
+  var mediaRaf = null;
   var folioSyncTimer = null;
+  var folioTimeoutTimer = null;
   var folioObserver = null;
 
   /* ---------------- SafeStorage（localStorage + memory fallback） ---------------- */
@@ -210,8 +214,18 @@
 
   function handleCredential(response) {
     try {
-      var payload = decodeJwt(response && response.credential);
-      if (!payload || payload.email_verified !== true) {
+      var payload = decodeJWT(response && response.credential);
+      if (!payload) {
+        setNotice('Google 憑證解析失敗，已改用本地名片。');
+        refreshLocal();
+        return;
+      }
+      if (getClientId() && payload.aud !== getClientId()) {
+        setNotice('Google 登入來源驗證失敗，已改用本地名片。');
+        refreshLocal();
+        return;
+      }
+      if (payload.email_verified !== true) {
         setNotice('Google 帳號尚未驗證，已改用本地名片。');
         refreshLocal();
         return;
@@ -360,12 +374,24 @@
       .cb-honor-popover-title{font-weight:900; color:#f8fafc; margin-bottom:6px;}
       .cb-honor-gis-host{width:100%; min-height:44px; display:flex; align-items:center; justify-content:center;}
       .cb-honor-note{margin:8px 0 0; color:#94a3b8; font-size:11px;}
+      #cbHonorRoot.has-dock .cb-honor-pill,
+      #cbHonorRoot.has-dock .cb-live-pill{bottom:var(--cb-bottom-offset,84px);}
+      #cbHonorRoot.has-dock .cb-honor-popover,
+      #cbHonorRoot.has-dock .cb-live-panel{bottom:calc(var(--cb-bottom-offset,84px) + 68px);}
       .cb-honor-folio-badge{
         display:inline-flex; align-items:center; gap:6px;
         margin:0 0 8px; padding:5px 9px; border-radius:999px;
         background:rgba(52,211,153,.14); border:1px solid rgba(52,211,153,.38);
         color:#a7f3d0; font-size:11px; font-weight:800;
       }
+      .cb-honor-folio-sync{
+        display:flex; align-items:center; gap:8px;
+        margin:10px 0 0; padding:10px; border-radius:12px;
+        background:rgba(52,211,153,.08); border:1px solid rgba(52,211,153,.30);
+        color:#a7f3d0; font-size:12px; line-height:1.4;
+      }
+      .cb-honor-folio-sync input{flex:0 0 auto;width:16px;height:16px;accent-color:#34d399;cursor:pointer;}
+      .cb-honor-folio-sync-status{margin:6px 0 0;color:#94a3b8;font-size:11px;line-height:1.4;}
       .cb-live-pill{
         position:fixed; right:16px; bottom:16px; z-index:99997;
         display:flex; align-items:center; gap:7px;
@@ -395,9 +421,13 @@
       .cb-live-item{padding:5px 8px; border-radius:10px; background:rgba(15,23,42,.72); border:1px solid rgba(148,163,184,.16); color:#cbd5e1;}
       .cb-live-note{margin:0; color:#94a3b8; font-size:11px;}
       @media (max-width:480px){
-        .cb-honor-pill{left:10px; bottom:10px; max-width:calc(50vw - 22px); padding:6px 7px 6px 6px;}
-        .cb-live-pill{right:10px; bottom:10px; max-width:calc(50vw - 22px); padding:7px 9px;}
+        .cb-honor-pill{left:10px; bottom:10px; max-width:calc(50vw - 34px); padding:6px 7px 6px 6px;}
+        .cb-live-pill{right:10px; bottom:10px; max-width:calc(50vw - 34px); padding:7px 9px;}
         .cb-honor-popover,.cb-live-panel{left:10px; right:10px; bottom:76px; width:auto;}
+        #cbHonorRoot.has-dock .cb-honor-pill,
+        #cbHonorRoot.has-dock .cb-live-pill{bottom:var(--cb-bottom-offset,76px);}
+        #cbHonorRoot.has-dock .cb-honor-popover,
+        #cbHonorRoot.has-dock .cb-live-panel{bottom:calc(var(--cb-bottom-offset,76px) + 66px);}
       }
       #cbHonorRoot.has-mini .cb-honor-pill{bottom:104px;}
       #cbHonorRoot.has-mini .cb-live-pill{bottom:104px;}
@@ -466,8 +496,9 @@
     window.addEventListener('beforeunload', function () {
       if (localTimer) { clearInterval(localTimer); localTimer = null; }
       if (realtimeTimer) { clearInterval(realtimeTimer); realtimeTimer = null; }
-      if (presenceTimer) { clearInterval(presenceTimer); presenceTimer = null; }
+      cleanupRealtime();
     });
+    window.addEventListener('pagehide', cleanupRealtime);
     updateLive();
     renderHonor();
   }
@@ -580,11 +611,49 @@
   }
 
   /* ---------------- 作品集名片同步 ---------------- */
-  function updateMiniOffset() {
+  function scheduleMediaOffsets() {
+    if (mediaRaf) { return; }
+    var raf = window.requestAnimationFrame || function (cb) { return setTimeout(cb, 16); };
+    mediaRaf = raf(function () { mediaRaf = null; syncMediaOffsets(); });
+  }
+
+  function observeMediaNode(el) {
+    if (!el || !mediaResizeObserver) { return; }
+    if (el.getAttribute('data-cb-media-observed') === '1') { return; }
+    el.setAttribute('data-cb-media-observed', '1');
+    try { mediaResizeObserver.observe(el); } catch (e) { /* ignore */ }
+  }
+
+  function syncMediaOffsets() {
     try {
+      var dock = document.querySelector('#cbMediaSearchDock');
       var mini = document.getElementById('addonMiniPlayer');
-      var visible = !!(mini && !mini.hidden && getComputedStyle(mini).display !== 'none');
-      if (ui.root) { ui.root.classList.toggle('has-mini', visible); }
+      var dockOpen = !!(dock && dock.classList.contains('is-open') && getComputedStyle(dock).display !== 'none');
+      var miniVisible = !!(mini && !mini.hidden && getComputedStyle(mini).display !== 'none');
+      var dockOffset = dockOpen ? Math.max(0, window.innerHeight - dock.getBoundingClientRect().top + 10) : 0;
+      var miniOffset = miniVisible ? Math.max(0, window.innerHeight - mini.getBoundingClientRect().top + 10) : 0;
+      var h = Math.max(dockOffset, miniOffset);
+      if (ui.root) {
+        if (h > 0) {
+          ui.root.style.setProperty('--cb-bottom-offset', h + 'px');
+          ui.root.classList.add('has-dock');
+        } else {
+          ui.root.style.removeProperty('--cb-bottom-offset');
+          ui.root.classList.remove('has-dock');
+        }
+      }
+      observeMediaNode(dock);
+      observeMediaNode(mini);
+    } catch (e) { /* ignore */ }
+  }
+
+  function startMediaObservers() {
+    try {
+      if (mediaObserver) { return; }
+      mediaObserver = new MutationObserver(scheduleMediaOffsets);
+      mediaObserver.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'id', 'style', 'hidden'] });
+      if ('ResizeObserver' in window) { mediaResizeObserver = new ResizeObserver(scheduleMediaOffsets); }
+      syncMediaOffsets();
     } catch (e) { /* ignore */ }
   }
 
@@ -605,6 +674,39 @@
     } catch (e) {
       return false;
     }
+  }
+
+  function folioSyncEnabled() {
+    try { return storeGet(FOLIO_SYNC_KEY) === '1'; } catch (e) { return false; }
+  }
+
+  function setFolioSyncEnabled(on) {
+    try { storeSet(FOLIO_SYNC_KEY, on ? '1' : '0'); } catch (e) { /* ignore */ }
+  }
+
+  function ensureFolioSyncToggle() {
+    try {
+      var drawer = document.getElementById('addonSettingsDrawer');
+      if (!drawer) { return; }
+      if (document.getElementById('cbHonorFolioSyncSection')) { return; }
+      var section = document.createElement('section');
+      section.className = 'addon-settings-section';
+      section.id = 'cbHonorFolioSyncSection';
+      section.innerHTML = '<p class="addon-settings-label">🌙 作品集名片同步<small>預設只顯示榮譽徽章；開啟後才覆寫作品集名稱/頭像。</small></p>' +
+        '<label class="cb-honor-folio-sync"><input type="checkbox" id="cbHonorFolioSyncToggle"><span>同步套用為作品集頭像/暱稱</span></label>' +
+        '<p id="cbHonorFolioSyncStatus" class="cb-honor-folio-sync-status"></p>';
+      var body = drawer.querySelector('.addon-settings-body');
+      if (body) { body.appendChild(section); } else { drawer.appendChild(section); }
+      var tb = document.getElementById('cbHonorFolioSyncToggle');
+      if (tb) {
+        tb.checked = folioSyncEnabled();
+        tb.addEventListener('change', function () {
+          setFolioSyncEnabled(tb.checked === true);
+          updateFolio();
+        });
+      }
+      updateFolio();
+    } catch (e) { /* ignore */ }
   }
 
   function ensureFolioBadge() {
@@ -629,14 +731,32 @@
     try {
       var modal = document.getElementById('addonPortfolioModal');
       if (!modal || modal.classList.contains('hidden')) { return; }
+      ensureFolioSyncToggle();
       var badge = document.getElementById('cbHonorFolioBadge');
-      if (badge) { badge.hidden = !localCurator || !isOwnerPortfolio(); }
-      if (!localCurator || !isOwnerPortfolio()) { return; }
+      var owner = isOwnerPortfolio();
+      if (badge) { badge.hidden = !localCurator || !owner; }
+      if (!owner) {
+        window.__cbHonorFolioApplied = false;
+        window.__cbHonorFolioOriginals = null;
+        return;
+      }
+      var syncStatus = document.getElementById('cbHonorFolioSyncStatus');
+      if (syncStatus) {
+        syncStatus.textContent = !localCurator || !owner
+          ? '需為作品集擁有者才可套用。'
+          : (folioSyncEnabled() ? '已開啟：目前將套用本地榮譽名片。' : '預設僅顯示徽章；未覆蓋原名稱/頭像。');
+      }
+      if (!localCurator || !owner) { return; }
       var nameEl = document.getElementById('addonAuthorName');
-      var expected = localCurator.name + ' 的 AI 藝術與應用展覽館';
-      if (nameEl && nameEl.textContent !== expected) { nameEl.textContent = expected; }
       var avatarContainer = document.getElementById('addonAuthorAvatarContainer');
-      if (avatarContainer) {
+      if (!nameEl || !avatarContainer) { return; }
+      if (folioSyncEnabled()) {
+        if (!window.__cbHonorFolioOriginals) {
+          window.__cbHonorFolioOriginals = { name: nameEl.textContent, avatar: avatarContainer.innerHTML };
+        }
+        window.__cbHonorFolioApplied = true;
+        var expected = localCurator.name + ' 的 AI 藝術與應用展覽館';
+        if (nameEl.textContent !== expected) { nameEl.textContent = expected; }
         var first = avatarContainer.firstChild;
         if (!first || first.getAttribute('data-cb-honor-avatar') !== '1') {
           avatarContainer.innerHTML = '';
@@ -644,26 +764,41 @@
           av.setAttribute('data-cb-honor-avatar', '1');
           avatarContainer.appendChild(av);
         }
+      } else if (window.__cbHonorFolioApplied && window.__cbHonorFolioOriginals) {
+        nameEl.textContent = window.__cbHonorFolioOriginals.name || nameEl.textContent;
+        avatarContainer.innerHTML = window.__cbHonorFolioOriginals.avatar || '';
+        window.__cbHonorFolioApplied = false;
       }
     } catch (e) { /* ignore */ }
   }
 
   function startFolioSync() {
     if (folioSyncTimer) { clearInterval(folioSyncTimer); folioSyncTimer = null; }
+    if (folioTimeoutTimer) { clearTimeout(folioTimeoutTimer); folioTimeoutTimer = null; }
     if (folioObserver) { folioObserver.disconnect(); folioObserver = null; }
     try {
       folioObserver = new MutationObserver(function () {
-        if (folioSyncTimer) { clearTimeout(folioSyncTimer); }
-        folioSyncTimer = setTimeout(function () { folioSyncTimer = null; ensureFolioBadge(); updateFolio(); updateMiniOffset(); }, 250);
+        if (folioTimeoutTimer) { clearTimeout(folioTimeoutTimer); }
+        folioTimeoutTimer = setTimeout(function () { folioTimeoutTimer = null; ensureFolioBadge(); updateFolio(); syncMediaOffsets(); }, 250);
       });
       folioObserver.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'id'] });
-      folioSyncTimer = setInterval(function () { ensureFolioBadge(); updateFolio(); updateMiniOffset(); }, 1500);
+      folioSyncTimer = setInterval(function () { ensureFolioBadge(); updateFolio(); syncMediaOffsets(); }, 1500);
     } catch (e) { /* ignore */ }
   }
 
   /* ---------------- Presence ---------------- */
   function getSbClient() {
     try { return window.sbClient || null; } catch (e) { return null; }
+  }
+
+  function cleanupRealtime() {
+    try {
+      var sb = getSbClient();
+      if (ui && ui.channel && sb && typeof sb.removeChannel === 'function') {
+        sb.removeChannel(ui.channel);
+      }
+    } catch (e) { /* ignore */ }
+    if (ui) { ui.channel = null; }
   }
 
   function peerFromPayload(data) {
@@ -805,6 +940,7 @@
   function boot() {
     try {
       buildUI();
+      startMediaObservers();
       startFolioSync();
       initPresence();
       // Google Client ID 尚未配置時，保險起見不載入 GIS；UI 已呈現本地降級。

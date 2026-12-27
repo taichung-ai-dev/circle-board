@@ -123,15 +123,22 @@ jobs:
           g gis_presence.js "cb_honor_curator" "本地榮譽策展人儲存鍵存在"
           g gis_presence.js "cb:live_listening" "同頻廣播頻道存在"
           g gis_presence.js "email_verified" "Google JWT 驗證欄位檢查"
-          ng gis_presence.js "signInWithOAuth" "未使用 Supabase OAuth 登入"
-          ng gis_presence.js ".from('" "未呼叫 Supabase from 查詢"
-          ng gis_presence.js ".insert(" "未呼叫 Supabase insert"
-          ng gis_presence.js ".update(" "未呼叫 Supabase update"
-          ng gis_presence.js ".upsert(" "未呼叫 Supabase upsert"
-          ng gis_presence.js ".delete(" "未呼叫 Supabase delete"
-          g index.html "gis_presence.js?v=20261226_1" "index 載入 gis_presence 且版號正確"
-          ng index.html "gis_presence.js?v=20261225_0" "舊版號殘留"
-          exit ${fail}
+                    g gis_presence.js "payload.aud" "Google JWT aud 來源驗證"
+                              g gis_presence.js "syncMediaOffsets" "#cbMediaSearchDock 位子校正"
+                              g gis_presence.js "#cbMediaSearchDock" "全域迷你播放器 selector 存在"
+                              g gis_presence.js "pagehide" "pagehide 清理事件"
+                              g gis_presence.js "removeChannel" "Realtime channel 清理"
+                              g gis_presence.js "cb_honor_folio_sync" "作品集同步開關偏好"
+                              ng gis_presence.js "signInWithOAuth" "未使用 Supabase OAuth 登入"
+                              ng gis_presence.js ".from('" "未呼叫 Supabase from 查詢"
+                              ng gis_presence.js ".insert(" "未呼叫 Supabase insert"
+                              ng gis_presence.js ".update(" "未呼叫 Supabase update"
+                              ng gis_presence.js ".upsert(" "未呼叫 Supabase upsert"
+                              ng gis_presence.js ".delete(" "未呼叫 Supabase delete"
+                              g index.html "gis_presence.js?v=20261227_1" "index 載入 gis_presence 且版號正確"
+                              ng index.html "gis_presence.js?v=20261226_1" "舊版號殘留"
+                              ng index.html "gis_presence.js?v=20261225_0" "舊版號殘留"
+                              exit ${fail}
 
       - name: 沙盒滿載體檢修復 靜態防呆（C-1 類型視覺分流 ／ C-2 AI 引導純文字 ／ C-3 價格幣別千分位）
         run: |
@@ -278,7 +285,7 @@ jobs:
           g index.html "setTimeout(off, 1200)" "1200ms 保底自動解鎖（防卡死）"
           g circleboard_v2.js "typeof window.__cbBootOff === 'function'" "外掛就緒提早解鎖"
           echo "---- (11) ★ defer：慢資源不得阻塞 parser（消滅 readyState 卡在 loading）----"
-          for js in "./addon.js?v=20261224_14" "./share_poster.js?v=20261224_15" "circleboard_v2.js?v=20261224_1" "circleboard_interactions.js?v=20261224_4" "soul_quiz.js?v=20261211_1" "local_profile_hub.js?v=20261214_4" "./pwa_install.js?v=20261224_1" "./ux_polish_badge.js?v=20261225_1" "./media_search_pro.js?v=20261225_1" "./sensory_context.js?v=20261226_1" "./gis_presence.js?v=20261226_1"; do
+          for js in "./addon.js?v=20261224_14" "./share_poster.js?v=20261224_15" "circleboard_v2.js?v=20261224_1" "circleboard_interactions.js?v=20261224_4" "soul_quiz.js?v=20261211_1" "local_profile_hub.js?v=20261214_4" "./pwa_install.js?v=20261224_1" "./ux_polish_badge.js?v=20261225_1" "./media_search_pro.js?v=20261225_1" "./sensory_context.js?v=20261226_1" "./gis_presence.js?v=20261227_1"; do
             g index.html "<script defer src=\"$js\"" "defer 載入 $js"
           done
           ng index.html '<script src="circleboard_v2.js' "舊同步載入已移除"
