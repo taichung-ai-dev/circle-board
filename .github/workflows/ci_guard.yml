@@ -105,9 +105,16 @@ jobs:
                     for pat in ".from('" '.insert(' '.update(' '.upsert(' '.delete('; do
                       if grep -qF "$pat" gis_presence.js; then echo "::error::gis_presence.js 禁止 DB 寫入 pattern: $pat"; exit 1; fi
                     done
-                    grep -qF "gis_presence.js?v=20261227_1" index.html
-                    if grep -qF "gis_presence.js?v=20261226_1" index.html; then echo "::error::舊 gis_presence 版號殘留"; exit 1; fi
-                    if grep -qF "gis_presence.js?v=20261225_0" index.html; then echo "::error::舊 gis_presence 版號殘留"; exit 1; fi
+                    grep -qF "gis_presence.js?v=20261228_1" index.html
+                                        if grep -qF "gis_presence.js?v=20261227_1" index.html; then echo "::error::舊 gis_presence 版號殘留"; exit 1; fi
+                                        if grep -qF "gis_presence.js?v=20261226_1" index.html; then echo "::error::舊 gis_presence 版號殘留"; exit 1; fi
+                                        if grep -qF "gis_presence.js?v=20261225_0" index.html; then echo "::error::舊 gis_presence 版號殘留"; exit 1; fi
+                                        grep -qF "✨ Google 快速建立個人名片" gis_presence.js
+                                        grep -qF "✨ 個人名片：" gis_presence.js
+                                        grep -qF "✨ 快速建立本地個人名片（免登入）" gis_presence.js
+                                        grep -qF "免註冊、僅存於本機瀏覽器，完全不佔用雲端空間" gis_presence.js
+                                        grep -qF "清除本機個人名片" gis_presence.js
+                                        if grep -qE "刷臉|策展" gis_presence.js; then echo "::error::gis_presence.js 仍含舊「刷臉/策展」用語"; exit 1; fi
 
       - name: 抽取並驗證 index.html 內嵌 script 語法
         run: |

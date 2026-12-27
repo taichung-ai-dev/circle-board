@@ -1,10 +1,10 @@
-/* gis_presence.js — v20261227_1
- * 獨立水密隔艙：Google GIS 刷臉名片 + 零 DB 寫入的同頻共聽呼吸燈。
+/* gis_presence.js — v20261228_1
+ * 獨立水密隔艙：Google GIS 個人名片 + 零 DB 寫入的同頻共聽呼吸燈。
  * 鐵律：
  *   - 不呼叫 Supabase OAuth 登入 / signOut；不修改 Auth 流程。
  *   - 不做 Supabase 資料庫寫入（不使用 Supabase from/insert/update/upsert/delete）。
  *   - 只在用戶瀏覽器本地運行；Google 憑證僅解碼 name/picture/email_verified。
- *   - 若未配置 Google Client ID，自動以本地刷臉降級，零報錯。
+ *   - 若未配置 Google Client ID，自動以本地個人名片降級，零報錯。
  *   - Google Client ID 可由 window.CB_GOOGLE_CLIENT_ID、data-google-client-id 或 meta[name="cb-google-client-id"] 提供。
  *   - 廣播/presence 只用 memory channel；無連線時本機心跳保底。
  *   - 新功能獨立 IIFE + try/catch；失敗不影響核心討論牆。
@@ -109,7 +109,7 @@
   }
 
   function makeLocalCurator() {
-    var names = ['🌙 深夜策展人', '✨ 夜光策展人', '🪐 星際策展人', '🎧 深夜同頻策展人', '🌌 微光策展人'];
+    var names = ['🌙 深夜音樂人', '✨ 夜光分享者', '🪐 星際分享者', '🎧 深夜同頻分享者', '🌌 微光分享者'];
     var avatars = ['🌙', '✨', '🪐', '🎧', '🌌', '💡', '🕯️', '🌠'];
     return {
       name: names[Math.floor(Math.random() * names.length)],
@@ -231,7 +231,7 @@
         return;
       }
       var curator = {
-        name: String(payload.name || '').trim().slice(0, 60) || '✨ 深夜策展人',
+        name: String(payload.name || '').trim().slice(0, 60) || '✨ 深夜音樂人',
         picture: safeAvatarUrl(payload.picture),
         email_verified: true,
         at: Date.now(),
@@ -242,7 +242,7 @@
       localCurator = readCurator();
       renderHonor();
       updateFolio();
-      setNotice('已帶入本地榮譽策展名片，未寫入 Supabase DB。');
+      setNotice('已帶入本地個人名片，未寫入 Supabase DB。');
     } catch (e) {
       setNotice('Google 憑證解析失敗，已改用本地名片。');
       refreshLocal();
@@ -445,10 +445,11 @@
     root.innerHTML = '<style>' + css() + '</style>' +
       '<div id="cbHonorPill" class="cb-honor-pill" hidden></div>' +
       '<div id="cbHonorPopover" class="cb-honor-popover" hidden>' +
-        '<div class="cb-honor-popover-title">✨ 榮譽策展刷臉</div>' +
+        '<div class="cb-honor-popover-title">✨ 建立個人名片</div>' +
         '<div id="cbHonorGisHost" class="cb-honor-gis-host"></div>' +
-        '<button type="button" class="cb-honor-btn" data-cb-honor-action="local">✨ 本地刷臉（不需 Google）</button>' +
-        '<p class="cb-honor-note">資料只存在本機 localStorage，不寫入 Supabase DB。</p>' +
+        '<button type="button" class="cb-honor-btn" data-cb-honor-action="local">✨ 快速建立本地個人名片（免登入）</button>' +
+        '<button type="button" class="cb-honor-btn" data-cb-honor-action="logout">清除本機個人名片</button>' +
+        '<p class="cb-honor-note">免註冊、僅存於本機瀏覽器，完全不佔用雲端空間</p>' +
       '</div>' +
       '<div id="cbLivePill" class="cb-live-pill" role="button" tabindex="0" aria-label="查看同頻共聽狀態">' +
         '<span class="cb-live-dot"></span><span id="cbLiveText" class="cb-live-text">🟢 本機心跳保底 · 深夜聽歌中</span>' +
@@ -535,7 +536,7 @@
       copy.className = 'cb-honor-copy';
       var kicker = document.createElement('span');
       kicker.className = 'cb-honor-kicker';
-      kicker.textContent = localCurator.provider === 'google' ? '榮譽策展人' : '本地策展人';
+      kicker.textContent = '✨ 個人名片：';
       var name = document.createElement('span');
       name.className = 'cb-honor-name';
       name.textContent = localCurator.name;
@@ -546,22 +547,22 @@
       refresh.type = 'button';
       refresh.className = 'cb-honor-btn';
       refresh.setAttribute('data-cb-honor-action', 'refresh');
-      refresh.title = '重新刷臉';
+      refresh.title = '更新名片';
       refresh.textContent = '✨';
       ui.pill.appendChild(refresh);
       var logout = document.createElement('button');
       logout.type = 'button';
       logout.className = 'cb-honor-btn';
       logout.setAttribute('data-cb-honor-action', 'logout');
-      logout.title = '退出刷臉名片';
-      logout.textContent = '退出';
+      logout.title = '清除本機個人名片';
+      logout.textContent = '清除';
       ui.pill.appendChild(logout);
     } else {
       var start = document.createElement('button');
       start.type = 'button';
       start.className = 'cb-honor-btn primary';
       start.setAttribute('data-cb-honor-action', 'start');
-      start.textContent = hasClientId() ? '✨ 榮譽刷臉' : '✨ 一鍵本地榮譽策展刷臉名片';
+      start.textContent = hasClientId() ? '✨ Google 快速建立個人名片' : '✨ 快速建立本地個人名片（免登入）';
       ui.pill.appendChild(start);
     }
     ui.pill.hidden = false;
@@ -718,7 +719,7 @@
         badge = document.createElement('div');
         badge.id = 'cbHonorFolioBadge';
         badge.className = 'cb-honor-folio-badge';
-        badge.textContent = '🌙 本地榮譽策展人';
+        badge.textContent = '🌙 本地個人名片';
         var topbar = modal.querySelector('.addon-folio-topbar');
         if (topbar) { topbar.appendChild(badge); }
         else { modal.insertBefore(badge, modal.firstChild); }
@@ -744,7 +745,7 @@
       if (syncStatus) {
         syncStatus.textContent = !localCurator || !owner
           ? '需為作品集擁有者才可套用。'
-          : (folioSyncEnabled() ? '已開啟：目前將套用本地榮譽名片。' : '預設僅顯示徽章；未覆蓋原名稱/頭像。');
+          : (folioSyncEnabled() ? '已開啟：目前將套用本地個人名片。' : '預設僅顯示徽章；未覆蓋原名稱/頭像。');
       }
       if (!localCurator || !owner) { return; }
       var nameEl = document.getElementById('addonAuthorName');
@@ -945,7 +946,7 @@
       initPresence();
       // Google Client ID 尚未配置時，保險起見不載入 GIS；UI 已呈現本地降級。
       if (hasClientId()) {
-        // 不預先載入：等使用者按下「榮譽刷臉」再按需載入，避免無必要的第三方請求。
+        // 不預先載入：等使用者按下「建立個人名片」再按需載入，避免無必要的第三方請求。
       }
     } catch (e) {
       // 水密隔艙：任何失敗都不得影響核心畫面。
