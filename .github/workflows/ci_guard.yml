@@ -1,7 +1,7 @@
 name: CI Guard — Syntax & Weekly Health Patrol
 
 # 圈圈板（Circle Board）免費雲端自動護欄
-#   ① Push 防白屏安檢：circleboard_v2.js + index.html 內嵌 script + sitemap.xml + posts_manifest.json 格式驗證
+#   ① Push 防白屏安檢：circleboard_v2.js + aurora_qr_handoff.js + index.html 內嵌 script + sitemap.xml + posts_manifest.json 格式驗證
 #   ② 每週 UTC 隨機分鐘健康巡檢：posts_manifest.json 列出的 posts/*.html 皆存在且非空
 # 三大鐵律：完全免費（GitHub Actions 公開倉庫額度）、不改動主結構、不觸碰 OAuth/Secrets
 
@@ -89,32 +89,99 @@ jobs:
             exit 1
           fi
 
-      - name: gis_presence.js 版號 / 零 DB 寫入 / 降級防呆
+      - name: node --check aurora_qr_handoff.js
+        run: |
+          if [ ! -f aurora_qr_handoff.js ]; then
+            echo "::error::aurora_qr_handoff.js 不存在"
+            exit 1
+          fi
+          if node --check aurora_qr_handoff.js; then
+            echo "✅ aurora_qr_handoff.js 語法通過"
+          else
+            echo "::error::aurora_qr_handoff.js 語法錯誤"
+            exit 1
+          fi
+
+      - name: aurora_qr_handoff.js 版本 / 載入順序 / 零外部 QR / 零 DB / hash 紅線
         run: |
           set -e
-          grep -qF "cb_honor_curator" gis_presence.js
-          grep -qF "cb:live_listening" gis_presence.js
-          grep -qF "email_verified" gis_presence.js
-                    grep -qF "payload.aud" gis_presence.js
-                    grep -qF "syncMediaOffsets" gis_presence.js
-                    grep -qF "#cbMediaSearchDock" gis_presence.js
-                    grep -qF "pagehide" gis_presence.js
-                    grep -qF "removeChannel" gis_presence.js
-                    grep -qF "cb_honor_folio_sync" gis_presence.js
-                    if grep -qF "signInWithOAuth" gis_presence.js; then echo "::error::gis_presence.js 不能使用 signInWithOAuth"; exit 1; fi
-                    for pat in ".from('" '.insert(' '.update(' '.upsert(' '.delete('; do
-                      if grep -qF "$pat" gis_presence.js; then echo "::error::gis_presence.js 禁止 DB 寫入 pattern: $pat"; exit 1; fi
-                    done
-                    grep -qF "gis_presence.js?v=20261228_1" index.html
-                                        if grep -qF "gis_presence.js?v=20261227_1" index.html; then echo "::error::舊 gis_presence 版號殘留"; exit 1; fi
-                                        if grep -qF "gis_presence.js?v=20261226_1" index.html; then echo "::error::舊 gis_presence 版號殘留"; exit 1; fi
-                                        if grep -qF "gis_presence.js?v=20261225_0" index.html; then echo "::error::舊 gis_presence 版號殘留"; exit 1; fi
-                                        grep -qF "✨ Google 快速建立個人名片" gis_presence.js
-                                        grep -qF "✨ 個人名片：" gis_presence.js
-                                        grep -qF "✨ 快速建立本地個人名片（免登入）" gis_presence.js
-                                        grep -qF "免註冊、僅存於本機瀏覽器，完全不佔用雲端空間" gis_presence.js
-                                        grep -qF "清除本機個人名片" gis_presence.js
-                                        if grep -qE "刷臉|策展" gis_presence.js; then echo "::error::gis_presence.js 仍含舊「刷臉/策展」用語"; exit 1; fi
+          fail=0
+          g() { if grep -qF "$2" "$1"; then echo "  ✅ $3"; else echo "::error::$3 — 在 $1 找不到「$2」"; fail=1; fi; }
+          ng() { if grep -qF "$2" "$1"; then echo "::error::$3 — $1 仍殘留「$2」"; fail=1; else echo "  ✅ $3"; fi; }
+
+          g gis_presence.js "cb_honor_curator" "本地榮譽策展人儲存鍵存在"
+          g gis_presence.js "cb:live_listening" "同頻廣播頻道存在"
+          g gis_presence.js "email_verified" "Google JWT 驗證欄位檢查"
+          g gis_presence.js "payload.aud" "Google JWT aud 來源驗證"
+          g gis_presence.js "syncMediaOffsets" "#cbMediaSearchDock 位子校正"
+          g gis_presence.js "#cbMediaSearchDock" "全域迷你播放器 selector 存在"
+          g gis_presence.js "pagehide" "pagehide 清理事件"
+          g gis_presence.js "removeChannel" "Realtime channel 清理"
+          g gis_presence.js "cb_honor_folio_sync" "作品集同步開關偏好"
+          ng gis_presence.js "signInWithOAuth" "未使用 Supabase OAuth 登入"
+          ng gis_presence.js ".from('" "未呼叫 Supabase from 查詢"
+          ng gis_presence.js ".insert(" "未呼叫 Supabase insert"
+          ng gis_presence.js ".update(" "未呼叫 Supabase update"
+          ng gis_presence.js ".upsert(" "未呼叫 Supabase upsert"
+          ng gis_presence.js ".delete(" "未呼叫 Supabase delete"
+          g index.html "gis_presence.js?v=20261228_1" "index 載入 gis_presence 且版號正確"
+          ng index.html "gis_presence.js?v=20261227_1" "舊 gis_presence 版號殘留"
+          ng index.html "gis_presence.js?v=20261226_1" "舊 gis_presence 版號殘留"
+          ng index.html "gis_presence.js?v=20261225_0" "舊 gis_presence 版號殘留"
+          g gis_presence.js "✨ Google 快速建立個人名片" "Google 建立個人名片主按鈕文案"
+          g gis_presence.js "✨ 個人名片：" "已建立個人名片文案"
+          g gis_presence.js "✨ 快速建立本地個人名片（免登入）" "本地兜底按鈕文案"
+          g gis_presence.js "免註冊、僅存於本機瀏覽器，完全不佔用雲端空間" "面板說明副標"
+          g gis_presence.js "清除本機個人名片" "清除按鈕文案"
+          ng gis_presence.js "刷臉" "舊「刷臉」用語已移除"
+          ng gis_presence.js "策展" "舊「策展」用語已移除"
+
+          g aurora_qr_handoff.js "20261228_1" "新插件版號 20261228_1"
+          g aurora_qr_handoff.js "#cbAuroraCanvas" "聲波極光 canvas 掛載點"
+          g aurora_qr_handoff.js "#cbAuroraSynth" "夜色頻率合成器按鈕"
+          g aurora_qr_handoff.js "createMediaElementSource" "Web Audio createMediaElementSource"
+          g aurora_qr_handoff.js "createAnalyser" "AnalyserNode 頻譜"
+          g aurora_qr_handoff.js "prefers-reduced-motion" "reduced-motion 降級"
+          g aurora_qr_handoff.js "visibilitychange" "分頁可視性暫停"
+          g aurora_qr_handoff.js "pagehide" "pagehide 釋放"
+          g aurora_qr_handoff.js "cb_handoff" "URL Search Param handoff 契約"
+          g aurora_qr_handoff.js "url.searchParams.set" "handoff query 寫入"
+          g aurora_qr_handoff.js "history.replaceState" "匯入後清理 query 且保留 hash"
+          g aurora_qr_handoff.js "CompressionStream" "前端 gzip 壓縮"
+          g aurora_qr_handoff.js "qrcode" "內建 QR 矩陣庫"
+          g aurora_qr_handoff.js "cb_honor_curator" "本機名片鍵"
+          g aurora_qr_handoff.js "cb_creator_quote_" "本機金句鍵"
+          g aurora_qr_handoff.js "addonPortfolioGrid" "作品集 DOM"
+          g aurora_qr_handoff.js "data-work-title" "作品摘要欄位"
+          g aurora_qr_handoff.js "localStorage" "本機儲存"
+
+          ng aurora_qr_handoff.js "api.qrserver.com" "不得呼叫外部 QR API qrserver"
+          ng aurora_qr_handoff.js "wsrv.nl" "不得呼叫外部 QR API wsrv"
+          ng aurora_qr_handoff.js "location.hash" "不得讀寫/解析 location.hash"
+          ng aurora_qr_handoff.js "signInWithOAuth" "不得觸碰 OAuth"
+          ng aurora_qr_handoff.js ".from('" "不得 Supabase from 查詢"
+          ng aurora_qr_handoff.js ".insert(" "不得 Supabase insert"
+          ng aurora_qr_handoff.js ".update(" "不得 Supabase update"
+          ng aurora_qr_handoff.js ".upsert(" "不得 Supabase upsert"
+          ng aurora_qr_handoff.js ".delete(" "不得 Supabase delete"
+
+          g index.html "aurora_qr_handoff.js?v=20261228_1" "index 載入新插件且版號正確"
+          ng index.html "aurora_qr_handoff.js?v=20261227_1" "舊版號殘留"
+          ng index.html "aurora_qr_handoff.js?v=20261226_1" "舊版號殘留"
+
+          python3 - <<'PY'
+          from pathlib import Path
+          h = Path('index.html').read_text(encoding='utf-8')
+          marker = 'aurora_qr_handoff.js?v=20261228_1'
+          old = 'gis_presence.js?v=20261228_1'
+          assert h.count(marker) == 1, '新插件 script 必須唯一'
+          assert h.count(old) == 1, 'gis_presence script 必須唯一'
+          assert h.index(old) < h.index(marker), '新插件必須載於 gis_presence 之後'
+          assert h.index(marker) < h.index('</body>'), '新插件必須載於 </body> 之前'
+          print('載入順序：gis_presence -> aurora_qr_handoff -> </body> OK')
+          PY
+
+          exit ${fail}
 
       - name: 抽取並驗證 index.html 內嵌 script 語法
         run: |
