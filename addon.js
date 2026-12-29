@@ -1108,37 +1108,256 @@
     closeInlinePlayer();
   };
 
-  function ensurePortfolioButton(){
-    var port = document.getElementById('addonPortfolioBtn');
-    if (!port) {
-      port = document.createElement('button');
-      port.id = 'addonPortfolioBtn';
-      port.className = 'btn btn-ghost text-xs sm:text-sm ml-2 bg-purple-50 text-purple-700 border border-purple-200 hover:bg-purple-100';
-      port.innerHTML = '🎨 我的作品集名片';
-      port.type = 'button';
-      port.onclick = function(){ openCreatorPortfolio(currentUserId()); };
-      (document.body || document.documentElement).appendChild(port);
+  var CB_QUICK_ID = 'cbQuickActions';
+
+    function ensureQuickActionsStyle() {
+      if (document.getElementById('cbQuickActionsStyle')) { return; }
+      var s = document.createElement('style');
+      s.id = 'cbQuickActionsStyle';
+      s.textContent =
+        '#cbQuickActions{position:fixed;inset:0;width:100%;max-width:none;height:100%;max-height:none;margin:0;padding:0;border:0;background:transparent;color:#e5e7eb;overflow:visible;display:none;z-index:2147483000;font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;}' +
+        '#cbQuickActions[open]{display:flex;align-items:center;justify-content:center;}' +
+        '#cbQuickActions::backdrop{background:rgba(2,4,8,.74)!important;-webkit-backdrop-filter:blur(6px)!important;backdrop-filter:blur(6px)!important;}' +
+        '#cbQuickActions .cb-quick-panel{width:min(440px,calc(100vw - 24px));max-height:calc(100dvh - 32px);display:flex;flex-direction:column;overflow:hidden;border-radius:24px;border:1px solid rgba(255,255,255,.16);background:linear-gradient(180deg,#111827,#080b12);box-shadow:0 30px 100px rgba(0,0,0,.72);}' +
+        '#cbQuickActions .cb-quick-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:18px 18px 12px;border-bottom:1px solid rgba(255,255,255,.10);}' +
+        '#cbQuickActions .cb-quick-head b{display:block;font-size:1rem;line-height:1.35;color:#f8fafc;}' +
+        '#cbQuickActions .cb-quick-head small{display:block;margin-top:4px;font-size:.72rem;line-height:1.5;color:#94a3b8;}' +
+        '#cbQuickActions .cb-quick-close{width:34px;height:34px;flex:0 0 auto;border:1px solid rgba(255,255,255,.18);border-radius:50%;background:rgba(255,255,255,.07);color:#e5e7eb;cursor:pointer;font-size:14px;}' +
+        '#cbQuickActions .cb-quick-body{overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:10px;-webkit-overflow-scrolling:touch;}' +
+        '#cbQuickActions .cb-quick-card{border:1px solid rgba(255,255,255,.10);border-radius:16px;padding:12px;background:rgba(255,255,255,.035);}' +
+        '#cbQuickActions .cb-quick-card-head{display:flex;align-items:center;gap:10px;margin-bottom:8px;}' +
+        '#cbQuickActions .cb-quick-emoji{font-size:20px;line-height:1;flex:0 0 auto;}' +
+        '#cbQuickActions .cb-quick-card-head b{display:block;font-size:.9rem;color:#f8fafc;}' +
+        '#cbQuickActions .cb-quick-card-head small{display:block;margin-top:2px;font-size:.7rem;line-height:1.4;color:#94a3b8;}' +
+        '#cbQuickActions .cb-quick-btn{display:flex;width:100%;align-items:center;justify-content:space-between;gap:10px;border:1px solid rgba(255,255,255,.12);border-radius:12px;background:rgba(255,255,255,.05);color:#e5e7eb;padding:11px 12px;font:inherit;font-size:.82rem;font-weight:800;text-align:left;cursor:pointer;}' +
+        '#cbQuickActions .cb-quick-btn:hover{background:rgba(168,85,247,.18);border-color:rgba(168,85,247,.55);}' +
+        '#cbQuickActions .cb-quick-btn:focus-visible{outline:2px solid #a78bfa;outline-offset:2px;}' +
+        '#cbQuickActions .cb-quick-note{margin:0;font-size:.68rem;line-height:1.5;color:#94a3b8;}' +
+        '#cbQuickActions .cb-quick-slot{min-width:0;}' +
+        '#cbQuickActions .cb-quick-slot > *{min-width:0;}' +
+        '#cbQuickActions #cbHonorRoot{display:block;}' +
+        '#cbQuickActions .cb-honor-pill,#cbQuickActions .cb-live-pill{position:static!important;left:auto!important;right:auto!important;bottom:auto!important;width:100%!important;max-width:none!important;margin:0;border-radius:14px;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;}' +
+        '#cbQuickActions .cb-honor-popover,#cbQuickActions .cb-live-panel{position:static!important;left:auto!important;right:auto!important;bottom:auto!important;width:100%!important;max-width:none!important;margin:8px 0 0!important;}' +
+        '#cbQuickActions #cbHandoffFab{position:static!important;left:auto!important;bottom:auto!important;width:44px!important;height:44px!important;margin:0;flex:0 0 auto;}' +
+        '#cbQuickActions .cb-quick-fab-row{display:flex;align-items:center;gap:10px;}' +
+        '#cbQuickActions .cb-quick-fab-label{font-size:.78rem;font-weight:800;color:#e5e7eb;line-height:1.35;}' +
+        '#cbQuickActions.cb-quick-fallback{position:fixed!important;inset:0!important;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;margin:0!important;background:rgba(2,4,8,.74)!important;backdrop-filter:blur(6px)!important;display:flex!important;align-items:center!important;justify-content:center!important;padding:16px!important;}' +
+        '#cbQuickActions.cb-quick-fallback .cb-quick-panel{max-height:calc(100dvh - 32px)!important;}' +
+        '@media (max-width:480px){#cbQuickActions .cb-quick-panel{width:calc(100vw - 16px);max-height:calc(100dvh - 16px);border-radius:20px;}#cbQuickActions .cb-quick-head{padding:16px 14px 10px;}#cbQuickActions .cb-quick-body{padding:10px;}}';
+      (document.head || document.documentElement).appendChild(s);
     }
-    port.style.minHeight = '42px';
-    port.style.padding = '8px 14px';
-    port.style.cursor = 'pointer';
-    port.style.position = 'relative';
-    port.style.zIndex = '10';
-    port.style.touchAction = 'manipulation';
-    port.style.webkitTapHighlightColor = 'transparent';
-    port.style.display = 'inline-flex';
-    port.style.alignItems = 'center';
-    port.style.gap = '6px';
-    port.style.flex = '0 0 auto';
-    var nav = document.querySelector('nav');
-    var userArea = document.getElementById('userArea');
-    if (nav) {
-      if (userArea && userArea.parentNode === nav) nav.insertBefore(port, userArea);
-      else nav.appendChild(port);
-    } else if (port.parentNode !== document.body) {
-      document.body.appendChild(port);
+
+    function appendQuickChild(node, slotId) {
+      if (!node) { return; }
+      var slot = document.getElementById(slotId);
+      if (slot && node.parentNode !== slot) { slot.appendChild(node); }
+      else if (!slot && node.parentNode !== document.body) { document.body.appendChild(node); }
     }
-  }
+
+    function moveQuickActionFloaters() {
+      try {
+        appendQuickChild(document.getElementById('cbHonorRoot'), 'cbQuickHonorSlot');
+        appendQuickChild(document.getElementById('cbLivePill'), 'cbQuickLiveSlot');
+        appendQuickChild(document.getElementById('cbLivePanel'), 'cbQuickLiveSlot');
+        appendQuickChild(document.getElementById('cbHandoffFab'), 'cbQuickQrSlot');
+      } catch (e) { /* ignore */ }
+    }
+
+    function wireQuickActions() {
+      var d = document.getElementById(CB_QUICK_ID);
+      if (!d) { return; }
+      var close = d.querySelector('.cb-quick-close');
+      if (close) { close.onclick = function () { closeQuickActions(); }; }
+
+      var portfolio = document.getElementById('cbQuickPortfolio');
+      if (portfolio) {
+        portfolio.onclick = function () {
+          closeQuickActions();
+          setTimeout(function () {
+            if (typeof window.openCreatorPortfolio === 'function') { window.openCreatorPortfolio(currentUserId()); }
+            else { alert('作品集功能尚未載入'); }
+          }, 0);
+        };
+      }
+
+      var dm = document.getElementById('cbQuickDm');
+      if (dm) {
+        dm.onclick = function () {
+          closeQuickActions();
+          setTimeout(function () {
+            if (typeof window.openDmInbox === 'function') { window.openDmInbox(); }
+            else { alert('請先 Google 登入才能私訊'); }
+          }, 0);
+        };
+      }
+
+      var qr = document.getElementById('cbQuickQr');
+      if (qr) {
+        qr.onclick = function () {
+          closeQuickActions();
+          setTimeout(function () {
+            if (window.__cbAuroraQrHandoff && typeof window.__cbAuroraQrHandoff.open === 'function') { window.__cbAuroraQrHandoff.open(); }
+            else { alert('QR 接力功能尚未載入'); }
+          }, 0);
+        };
+      }
+
+      var honor = document.getElementById('cbQuickHonor');
+      if (honor) {
+        honor.onclick = function () {
+          closeQuickActions();
+          setTimeout(function () {
+            if (typeof window.cbOpenHonorPopover === 'function') { window.cbOpenHonorPopover(); }
+            else { var p = document.getElementById('cbHonorPill'); if (p) { p.click(); } else { alert('個人名片功能尚未載入'); } }
+          }, 0);
+        };
+      }
+
+      var live = document.getElementById('cbQuickLive');
+      if (live) {
+        live.onclick = function () {
+          closeQuickActions();
+          setTimeout(function () {
+            if (typeof window.cbOpenLivePanel === 'function') { window.cbOpenLivePanel(); }
+            else { var p = document.getElementById('cbLivePill'); if (p) { p.click(); } else { alert('同頻心跳功能尚未載入'); } }
+          }, 0);
+        };
+      }
+
+      var logout = document.getElementById('cbQuickLogout');
+      if (logout) {
+        logout.onclick = function () {
+          closeQuickActions();
+          setTimeout(function () {
+            if (typeof window.doLogout === 'function') { window.doLogout(); }
+            else { alert('登出功能尚未載入'); }
+          }, 0);
+        };
+      }
+    }
+
+    function ensureQuickActions() {
+      var d = document.getElementById(CB_QUICK_ID);
+      if (d) { return d; }
+      ensureQuickActionsStyle();
+      d = document.createElement('dialog');
+      d.id = CB_QUICK_ID;
+      d.setAttribute('aria-labelledby', 'cbQuickTitle');
+      d.innerHTML =
+        '<div class="cb-quick-panel" role="document">' +
+          '<div class="cb-quick-head">' +
+            '<div><b id="cbQuickTitle">🎨 我的名片與百寶箱</b><small>把作品集、私訊、登出與 QR/名片/聽歌收進這裡</small></div>' +
+            '<button type="button" class="cb-quick-close" aria-label="關閉">✕</button>' +
+          '</div>' +
+          '<div class="cb-quick-body">' +
+            '<div class="cb-quick-card">' +
+              '<div class="cb-quick-card-head"><span class="cb-quick-emoji">🎨</span><div><b>我的作品集</b><small>查看、編輯與分享你的作品集名片</small></div></div>' +
+              '<button type="button" id="cbQuickPortfolio" class="cb-quick-btn">打開我的作品集 <span>↗</span></button>' +
+            '</div>' +
+            '<div class="cb-quick-card">' +
+              '<div class="cb-quick-card-head"><span class="cb-quick-emoji">💌</span><div><b>私訊匣</b><small>閱讀、回覆與新訊息</small></div></div>' +
+              '<button type="button" id="cbQuickDm" class="cb-quick-btn">打開私訊匣 <span>↗</span></button>' +
+            '</div>' +
+            '<div class="cb-quick-card">' +
+              '<div class="cb-quick-card-head"><span class="cb-quick-emoji">📡</span><div><b>名片與歌單 QR 接力</b><small>產生 QR 或一鍵匯入</small></div></div>' +
+              '<div class="cb-quick-fab-row">' +
+                '<div id="cbQuickQrSlot"></div>' +
+                '<button type="button" id="cbQuickQr" class="cb-quick-btn" style="flex:1 1 auto;">產生 / 匯入 QR <span>↗</span></button>' +
+              '</div>' +
+              '<p class="cb-quick-note">QR 只使用本機資料；不上傳、不寫入 Supabase。</p>' +
+            '</div>' +
+            '<div class="cb-quick-card">' +
+              '<div class="cb-quick-card-head"><span class="cb-quick-emoji">✨</span><div><b>個人名片</b><small>Google 或本地；資料只存在本機瀏覽器</small></div></div>' +
+              '<div id="cbQuickHonorSlot" class="cb-quick-slot"></div>' +
+            '</div>' +
+            '<div class="cb-quick-card">' +
+              '<div class="cb-quick-card-head"><span class="cb-quick-emoji">🎧</span><div><b>同頻聽歌氛圍</b><small>查看本機心跳 / 同頻夥伴</small></div></div>' +
+              '<div id="cbQuickLiveSlot" class="cb-quick-slot"></div>' +
+            '</div>' +
+            '<div class="cb-quick-card">' +
+              '<div class="cb-quick-card-head"><span class="cb-quick-emoji">🚪</span><div><b>登出</b><small>登出本裝置</small></div></div>' +
+              '<button type="button" id="cbQuickLogout" class="cb-quick-btn">登出 <span>↗</span></button>' +
+            '</div>' +
+            '<p class="cb-quick-note">全部功能 100% 可達；螢幕邊緣不再有固定浮動按鈕。</p>' +
+          '</div>' +
+        '</div>';
+      document.body.appendChild(d);
+      d.addEventListener('click', function (e) { if (e.target === d) { closeQuickActions(); } });
+      wireQuickActions();
+      setTimeout(moveQuickActionFloaters, 0);
+      window.addEventListener('load', moveQuickActionFloaters, { once: true });
+      return d;
+    }
+
+    function openQuickActions() {
+      var d = document.getElementById(CB_QUICK_ID);
+      if (!d) { d = ensureQuickActions(); }
+      if (!d) { return; }
+      if (typeof d.showModal === 'function') {
+        if (!d.open) {
+          try { d.showModal(); }
+          catch (e) { d.setAttribute('open', ''); d.style.display = 'flex'; }
+        }
+      } else {
+        d.classList.add('cb-quick-fallback');
+        d.setAttribute('open', '');
+        d.style.display = 'flex';
+      }
+    }
+
+    function closeQuickActions() {
+      var d = document.getElementById(CB_QUICK_ID);
+      if (!d) { return; }
+      if (typeof d.close === 'function' && d.open) {
+        try { d.close(); return; } catch (e) {}
+      }
+      d.removeAttribute('open');
+      d.classList.remove('cb-quick-fallback');
+      d.style.display = 'none';
+    }
+
+    window.openQuickActions = openQuickActions;
+    window.closeQuickActions = closeQuickActions;
+
+    function ensurePortfolioButton(){
+      var port = document.getElementById('addonPortfolioBtn');
+      if (!port) {
+        port = document.createElement('button');
+        port.id = 'addonPortfolioBtn';
+        port.type = 'button';
+        port.setAttribute('aria-label', '我的名片與百寶箱');
+      }
+      port.className = 'btn btn-ghost text-xs sm:text-sm ml-2 bg-purple-50 text-purple-700 border border-purple-200 hover:bg-purple-100 cb-portfolio-trigger';
+      port.innerHTML = '🎨 我的名片與百寶箱';
+      port.onclick = function () { openQuickActions(); };
+      var actions = document.getElementById('cbTopbarActions');
+      var userArea = document.getElementById('userArea');
+      if (actions) {
+        if (userArea && userArea.parentNode === actions) actions.insertBefore(port, userArea);
+        else if (port.parentNode !== actions) actions.appendChild(port);
+      } else {
+        var nav = document.querySelector('nav');
+        if (nav) {
+          if (userArea && userArea.parentNode === nav) nav.insertBefore(port, userArea);
+          else if (port.parentNode !== nav) nav.appendChild(port);
+        } else if (port.parentNode !== document.body) {
+          document.body.appendChild(port);
+        }
+      }
+      port.style.minHeight = '36px';
+      port.style.padding = '0 10px';
+      port.style.fontSize = '12px';
+      port.style.lineHeight = '1.2';
+      port.style.cursor = 'pointer';
+      port.style.position = 'relative';
+      port.style.zIndex = '10';
+      port.style.touchAction = 'manipulation';
+      port.style.webkitTapHighlightColor = 'transparent';
+      port.style.display = 'inline-flex';
+      port.style.alignItems = 'center';
+      port.style.gap = '6px';
+      port.style.flex = '0 0 auto';
+    }
 
   async function enhancePostsOnce(){
     try{
@@ -1216,10 +1435,11 @@
     }
   }
 
-  document.addEventListener('DOMContentLoaded', function(){
-    console.log('Circle Board Addon v8 (Suno-level exhibition + smart player) loaded.');
-    ensurePortfolioModal();
-    ensurePortfolioButton();
+  document.addEventListener('DOMContentLoaded', function() {
+      console.log('Circle Board Addon v10 (Suno-level exhibition + smart player) loaded.');
+      ensureQuickActions();
+      ensurePortfolioModal();
+      ensurePortfolioButton();
 
     /* 只執行一次；後續由 #postList 變化觸發（300ms debounce），不啟動 4 秒 polling */
     setTimeout(enhancePostsOnce, 1000);

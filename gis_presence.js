@@ -1,4 +1,4 @@
-/* gis_presence.js — v20261228_1
+/* gis_presence.js — v20261229_1
  * 獨立水密隔艙：Google GIS 個人名片 + 零 DB 寫入的同頻共聽呼吸燈。
  * 鐵律：
  *   - 不呼叫 Supabase OAuth 登入 / signOut；不修改 Auth 流程。
@@ -339,6 +339,8 @@
       #cbHonorRoot *{box-sizing:border-box;}
       #cbHonorRoot [hidden]{display:none !important;}
       #cbHonorRoot button{font:inherit;}
+      #cbQuickActions .cb-honor-pill,#cbQuickActions .cb-live-pill{position:static!important;left:auto!important;right:auto!important;bottom:auto!important;width:100%!important;max-width:none!important;margin:0;border-radius:14px;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;}
+      #cbQuickActions .cb-honor-popover,#cbQuickActions .cb-live-panel{position:static!important;left:auto!important;right:auto!important;bottom:auto!important;width:100%!important;max-width:none!important;margin:8px 0 0!important;}
       .cb-honor-pill{
         position:fixed; left:16px; bottom:16px; z-index:99997;
         display:flex; align-items:center; gap:8px;
@@ -452,11 +454,11 @@
         '<p class="cb-honor-note">免註冊、僅存於本機瀏覽器，完全不佔用雲端空間</p>' +
       '</div>' +
       '<div id="cbLivePill" class="cb-live-pill" role="button" tabindex="0" aria-label="查看同頻共聽狀態">' +
-        '<span class="cb-live-dot"></span><span id="cbLiveText" class="cb-live-text">🟢 本機心跳保底 · 深夜聽歌中</span>' +
+        '<span class="cb-live-dot"></span><span id="cbLiveText" class="cb-live-text">🎧 同頻聽歌氛圍 · 深夜聽歌中</span>' +
       '</div>' +
       '<div id="cbLivePanel" class="cb-live-panel" hidden>' +
         '<div class="cb-live-head">🎧 同頻共聽呼吸燈</div>' +
-        '<div id="cbLiveStatus" class="cb-live-status">🟢 本機心跳保底 · 深夜聽歌中</div>' +
+        '<div id="cbLiveStatus" class="cb-live-status">🎧 同頻聽歌氛圍 · 深夜聽歌中</div>' +
         '<div id="cbLiveList" class="cb-live-list"></div>' +
         '<p id="cbLiveNote" class="cb-live-note">記憶體廣播 · 零 Supabase DB 寫入</p>' +
       '</div>';
@@ -470,6 +472,16 @@
     ui.liveStatus = document.getElementById('cbLiveStatus');
     ui.liveList = document.getElementById('cbLiveList');
     ui.liveNote = document.getElementById('cbLiveNote');
+
+    /* 邊緣浮動元件全部收進 #cbQuickActions 百寶箱；舊瀏覽器/尚未建立時退回 body。 */
+    var liveSlot = document.getElementById('cbQuickLiveSlot');
+    if (liveSlot) {
+      liveSlot.appendChild(ui.livePill);
+      liveSlot.appendChild(ui.livePanel);
+    }
+    var honorSlot = document.getElementById('cbQuickHonorSlot');
+    if (honorSlot) honorSlot.appendChild(root);
+    else if (root.parentNode !== document.body) document.body.appendChild(root);
 
     ui.pill.addEventListener('click', function (e) {
       var action = e.target && e.target.closest ? e.target.closest('[data-cb-honor-action]') : null;
@@ -824,10 +836,10 @@
     var status;
     if (realtime) {
       status = count > 0
-        ? '🟢 ' + count + ' 位同頻夥伴正在線上漫遊 · 深夜聽歌中'
-        : '🟢 你正在線上 · 等同頻夥伴加入';
+        ? '🎧 同頻聽歌氛圍 · ' + count + ' 位夥伴'
+        : '🎧 同頻聽歌氛圍 · 你已在線上';
     } else {
-      status = '🟢 本機心跳保底 · 深夜聽歌中';
+      status = '🎧 同頻聽歌氛圍 · 本機心跳保底';
     }
     if (ui.liveText) { ui.liveText.textContent = status; }
     if (ui.liveStatus) { ui.liveStatus.textContent = status; }
@@ -960,6 +972,15 @@
     boot();
   }
 
+  window.cbOpenHonorPopover = function () {
+    try { if (!ui) { buildUI(); } openHonorPopover(); } catch (e) { /* ignore */ }
+  };
+  window.cbOpenLivePanel = function () {
+    try {
+      if (!ui) { buildUI(); }
+      if (ui.livePanel) { ui.livePanel.hidden = !ui.livePanel.hidden; }
+    } catch (e) { /* ignore */ }
+  };
   // 僅暴露本地/觀察用 API；不提供任何 DB write 入口。
   window.cbGISPresence = {
     getCurator: function () { return readCurator(); },

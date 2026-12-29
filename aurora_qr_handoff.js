@@ -1,5 +1,5 @@
 /*!
- * aurora_qr_handoff.js v20261228_1
+ * aurora_qr_handoff.js v20261229_1
  * Circle_Board 獨立水密隔艙：第 61 講 Web Audio 極光 + 第 65 講 QR 跨螢幕接力。
  *
  * 安全邊界：
@@ -2318,7 +2318,7 @@ var qrcode = function() {
 }));
 
 
-  var VERSION = '20261228_1';
+  var VERSION = '20261229_1';
   var HANDOFF_PARAM = 'cb_handoff';
   var DOCK_ID = 'cbMediaSearchDock';
   var CURATOR_KEY = 'cb_honor_curator';
@@ -2557,6 +2557,7 @@ var qrcode = function() {
       + 'touch-action:manipulation;-webkit-tap-highlight-color:transparent}'
       + '#cbAuroraSynth:hover{background:rgba(56,189,248,.2)}'
       + '#cbAuroraSynth[aria-pressed="true"]{background:linear-gradient(135deg,rgba(168,85,247,.55),rgba(236,72,153,.45));color:#fff;border-color:rgba(255,255,255,.35)}'
+      + '#cbQuickActions #cbHandoffFab{position:static!important;left:auto!important;bottom:auto!important;width:44px!important;height:44px!important;margin:0;flex:0 0 auto;}'
       + '#cbHandoffFab{position:fixed;left:12px;bottom:calc(82px + env(safe-area-inset-bottom));z-index:2147483002;'
       + 'width:44px;height:44px;border:0;border-radius:50%;display:grid;place-items:center;cursor:pointer;'
       + 'font-size:20px;line-height:1;color:#fff;background:linear-gradient(140deg,#a855f7,#ec4899);'
@@ -2928,22 +2929,33 @@ var qrcode = function() {
   }
 
   function ensureFab() {
-    var fab = document.getElementById('cbHandoffFab');
-    if (!fab) {
-      fab = document.createElement('button');
-      fab.id = 'cbHandoffFab';
-      fab.type = 'button';
-      fab.textContent = '📡';
-      fab.setAttribute('aria-label', '名片與歌單 QR 接力');
-      fab.title = '名片與歌單 QR 接力';
-      fab.addEventListener('click', function () {
-        if (hasHandoffParam()) { openModal('import'); }
-        else { openModal('generate'); }
-      });
-      document.body.appendChild(fab);
+      var fab = document.getElementById('cbHandoffFab');
+      if (!fab) {
+        fab = document.createElement('button');
+        fab.id = 'cbHandoffFab';
+        fab.type = 'button';
+        fab.textContent = '📡';
+        fab.setAttribute('aria-label', '名片與歌單 QR 接力');
+        fab.title = '名片與歌單 QR 接力';
+        fab.__cbHandoffBound = false;
+      }
+      if (!fab.__cbHandoffBound) {
+        fab.addEventListener('click', function () {
+          var qa = document.getElementById('cbQuickActions');
+          if (qa && qa.open) { try { qa.close(); } catch (e) {} }
+          if (hasHandoffParam()) { openModal('import'); }
+          else { openModal('generate'); }
+        });
+        fab.__cbHandoffBound = true;
+      }
+      var slot = document.getElementById('cbQuickQrSlot');
+      if (slot) {
+        if (fab.parentNode !== slot) slot.appendChild(fab);
+      } else if (fab.parentNode !== document.body) {
+        document.body.appendChild(fab);
+      }
+      return fab;
     }
-    return fab;
-  }
 
   function ensureModal() {
     var modal = document.getElementById('cbHandoffModal');

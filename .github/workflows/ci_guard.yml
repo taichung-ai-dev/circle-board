@@ -124,7 +124,7 @@ jobs:
           ng gis_presence.js ".update(" "未呼叫 Supabase update"
           ng gis_presence.js ".upsert(" "未呼叫 Supabase upsert"
           ng gis_presence.js ".delete(" "未呼叫 Supabase delete"
-          g index.html "gis_presence.js?v=20261228_1" "index 載入 gis_presence 且版號正確"
+          g index.html "gis_presence.js?v=20261229_1" "index 載入 gis_presence 且版號正確"
           ng index.html "gis_presence.js?v=20261227_1" "舊 gis_presence 版號殘留"
           ng index.html "gis_presence.js?v=20261226_1" "舊 gis_presence 版號殘留"
           ng index.html "gis_presence.js?v=20261225_0" "舊 gis_presence 版號殘留"
@@ -136,7 +136,7 @@ jobs:
           ng gis_presence.js "刷臉" "舊「刷臉」用語已移除"
           ng gis_presence.js "策展" "舊「策展」用語已移除"
 
-          g aurora_qr_handoff.js "20261228_1" "新插件版號 20261228_1"
+          g aurora_qr_handoff.js "20261229_1" "新插件版號 20261229_1"
           g aurora_qr_handoff.js "#cbAuroraCanvas" "聲波極光 canvas 掛載點"
           g aurora_qr_handoff.js "#cbAuroraSynth" "夜色頻率合成器按鈕"
           g aurora_qr_handoff.js "createMediaElementSource" "Web Audio createMediaElementSource"
@@ -165,15 +165,15 @@ jobs:
           ng aurora_qr_handoff.js ".upsert(" "不得 Supabase upsert"
           ng aurora_qr_handoff.js ".delete(" "不得 Supabase delete"
 
-          g index.html "aurora_qr_handoff.js?v=20261228_1" "index 載入新插件且版號正確"
+          g index.html "aurora_qr_handoff.js?v=20261229_1" "index 載入新插件且版號正確"
           ng index.html "aurora_qr_handoff.js?v=20261227_1" "舊版號殘留"
           ng index.html "aurora_qr_handoff.js?v=20261226_1" "舊版號殘留"
 
           python3 - <<'PY'
           from pathlib import Path
           h = Path('index.html').read_text(encoding='utf-8')
-          marker = 'aurora_qr_handoff.js?v=20261228_1'
-          old = 'gis_presence.js?v=20261228_1'
+          marker = 'aurora_qr_handoff.js?v=20261229_1'
+          old = 'gis_presence.js?v=20261229_1'
           assert h.count(marker) == 1, '新插件 script 必須唯一'
           assert h.count(old) == 1, 'gis_presence script 必須唯一'
           assert h.index(old) < h.index(marker), '新插件必須載於 gis_presence 之後'
@@ -182,6 +182,48 @@ jobs:
           PY
 
           exit ${fail}
+
+      - name: 頂部瘦身 / 零邊緣浮動 / <dialog> 百寶箱 / 分類標題 靜態防呆
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          checks = [
+              ('index.html', 'id="cbTopbar"'),
+              ('index.html', 'id="cbTopbarInner"'),
+              ('index.html', 'id="cbTopbarRow1"'),
+              ('index.html', 'id="cbTopbarRow2"'),
+              ('index.html', 'id="cbTopbarStyle"'),
+              ('index.html', 'addon.js?v=20261229_1'),
+              ('index.html', 'circleboard_v2.js?v=20261229_1'),
+              ('index.html', 'gis_presence.js?v=20261229_1'),
+              ('index.html', 'aurora_qr_handoff.js?v=20261229_1'),
+              ('addon.js', 'cbQuickActions'),
+              ('addon.js', 'cbQuickPortfolio'),
+              ('addon.js', 'cbQuickDm'),
+              ('addon.js', 'cbQuickQr'),
+              ('addon.js', 'cbQuickLogout'),
+              ('addon.js', 'showModal'),
+              ('addon.js', 'cb-quick-fallback'),
+              ('addon.js', '🎨 我的名片與百寶箱'),
+              ('gis_presence.js', '🎧 同頻聽歌氛圍'),
+              ('gis_presence.js', 'cbQuickHonorSlot'),
+              ('gis_presence.js', 'cbQuickLiveSlot'),
+              ('gis_presence.js', '#cbQuickActions .cb-honor-pill'),
+              ('aurora_qr_handoff.js', 'cbQuickQrSlot'),
+              ('aurora_qr_handoff.js', '20261229_1'),
+              ('circleboard_v2.js', 'data-cb-category-label="true"'),
+              ('circleboard_v2.js', '.cb-circle-cat-label{font-size:.62rem'),
+          ]
+          fail = 0
+          for filename, needle in checks:
+              data = Path(filename).read_bytes()
+              if needle.encode('utf-8') not in data:
+                  print(f'::error file={filename}::缺少 {needle!r}')
+                  fail = 1
+          if fail:
+              raise SystemExit(1)
+          print('✅ 頂部 2 列 / 零邊緣浮動 / <dialog> 百寶箱 / 分類小標 靜態檢查通過')
+          PY
 
       - name: 抽取並驗證 index.html 內嵌 script 語法
         run: |
