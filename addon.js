@@ -1110,7 +1110,49 @@
 
   var CB_QUICK_ID = 'cbQuickActions';
 
-    function ensureQuickActionsStyle() {
+    function cbCleanDisplayName(raw, fallback) {
+      var s = String(raw || '').trim();
+      s = s.replace(/\s*\([^)]*\)\s*$/, '');
+      s = s.replace(/[\s、,。]+$/, '');
+      if (!s) { s = String(fallback || '').trim(); }
+      if (!s) { s = '圈友'; }
+      if (s.length > 16) { s = s.slice(0, 16) + '…'; }
+      return s;
+    }
+
+    function cbCurrentDisplayName() {
+      var cu = window.currentUser;
+      var raw = '';
+      if (cu && cu.user_metadata && cu.user_metadata.full_name) {
+        raw = cu.user_metadata.full_name;
+      } else if (cu && cu.email) {
+        raw = String(cu.email).split('@')[0];
+      }
+      return cbCleanDisplayName(raw, '');
+    }
+
+    function refreshUserBadge() {
+      var badge = document.getElementById('userBadge');
+      if (!badge) return;
+      badge.textContent = cbCurrentDisplayName() || 'Lv.1 圈友';
+    }
+
+    function refreshQuickProfile() {
+      var el = document.getElementById('cbQuickProfile');
+      if (!el) return;
+      var lv = 1;
+      var title = '台中新進探險家';
+      if (window.CBHub && typeof window.CBHub.level === 'function') {
+        try {
+          var level = window.CBHub.level();
+          if (level) { lv = level.lv || 1; title = level.title || title; }
+        } catch (e) { /* local hub may be unavailable */ }
+      }
+      var name = cbCurrentDisplayName();
+      el.textContent = (name ? name + ' ・ ' : '') + 'Lv.' + lv + ' ' + title;
+    }
+
+      function ensureQuickActionsStyle() {
       if (document.getElementById('cbQuickActionsStyle')) { return; }
       var s = document.createElement('style');
       s.id = 'cbQuickActionsStyle';
@@ -1133,6 +1175,13 @@
         '#cbQuickActions .cb-quick-btn:hover{background:rgba(168,85,247,.18);border-color:rgba(168,85,247,.55);}' +
         '#cbQuickActions .cb-quick-btn:focus-visible{outline:2px solid #a78bfa;outline-offset:2px;}' +
         '#cbQuickActions .cb-quick-note{margin:0;font-size:.68rem;line-height:1.5;color:#94a3b8;}' +
+        '#cbQuickActions .cb-quick-profile{display:flex;align-items:center;gap:8px;margin:2px 0 0;padding:8px 10px;border-radius:12px;background:rgba(148,163,184,.10);border:1px solid rgba(148,163,184,.18);font-size:.8rem;line-height:1.4;color:#cbd5e1;}' +
+        '#cbQuickActions .cb-quick-profile span:first-child{font-size:1rem;line-height:1;}' +
+        '#cbQuickActions .cb-quick-sensory:empty{display:none;}' +
+        '#cbQuickActions .cb-sensory-capsule{position:static!important;top:auto!important;left:auto!important;right:auto!important;bottom:auto!important;z-index:auto!important;display:flex!important;flex-direction:column!important;gap:2px!important;width:100%!important;max-width:none!important;margin:0 0 10px!important;padding:10px 12px!important;border-radius:14px!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;}' +
+        '#cbQuickActions .cb-sensory-main{white-space:normal!important;overflow:visible!important;text-overflow:clip!important;font-size:12px!important;line-height:1.45!important;}' +
+        '#cbQuickActions .cb-sensory-spot{font-size:11px!important;color:#94a3b8!important;}' +
+        '#cbPwaBanner{position:static!important;left:auto!important;right:auto!important;bottom:auto!important;width:100%!important;max-width:640px!important;margin:12px auto 0!important;z-index:auto!important;pointer-events:auto!important;}' +
         '#cbQuickActions .cb-quick-slot{min-width:0;}' +
         '#cbQuickActions .cb-quick-slot > *{min-width:0;}' +
         '#cbQuickActions #cbHonorRoot{display:block;}' +
@@ -1158,8 +1207,9 @@
       try {
         appendQuickChild(document.getElementById('cbHonorRoot'), 'cbQuickHonorSlot');
         appendQuickChild(document.getElementById('cbLivePill'), 'cbQuickLiveSlot');
-        appendQuickChild(document.getElementById('cbLivePanel'), 'cbQuickLiveSlot');
-        appendQuickChild(document.getElementById('cbHandoffFab'), 'cbQuickQrSlot');
+                appendQuickChild(document.getElementById('cbLivePanel'), 'cbQuickLiveSlot');
+                appendQuickChild(document.getElementById('cbHandoffFab'), 'cbQuickQrSlot');
+                appendQuickChild(document.getElementById('cbSensoryCapsule'), 'cbQuickSensorySlot');
       } catch (e) { /* ignore */ }
     }
 
@@ -1250,7 +1300,9 @@
             '<button type="button" class="cb-quick-close" aria-label="關閉">✕</button>' +
           '</div>' +
           '<div class="cb-quick-body">' +
-            '<div class="cb-quick-card">' +
+                      '<div id="cbQuickSensorySlot" class="cb-quick-sensory"></div>' +
+                      '<div class="cb-quick-profile"><span aria-hidden="true">👤</span><span id="cbQuickProfile">Lv.1 圈友</span></div>' +
+                      '<div class="cb-quick-card">' +
               '<div class="cb-quick-card-head"><span class="cb-quick-emoji">🎨</span><div><b>我的作品集</b><small>查看、編輯與分享你的作品集名片</small></div></div>' +
               '<button type="button" id="cbQuickPortfolio" class="cb-quick-btn">打開我的作品集 <span>↗</span></button>' +
             '</div>' +
@@ -1264,15 +1316,17 @@
                 '<div id="cbQuickQrSlot"></div>' +
                 '<button type="button" id="cbQuickQr" class="cb-quick-btn" style="flex:1 1 auto;">產生 / 匯入 QR <span>↗</span></button>' +
               '</div>' +
-              '<p class="cb-quick-note">QR 只使用本機資料；不上傳、不寫入 Supabase。</p>' +
+              '<p class="cb-quick-note">掃碼即可把名片與精選作品帶到另一台裝置</p>' +
             '</div>' +
             '<div class="cb-quick-card">' +
               '<div class="cb-quick-card-head"><span class="cb-quick-emoji">✨</span><div><b>個人名片</b><small>Google 或本地；資料只存在本機瀏覽器</small></div></div>' +
-              '<div id="cbQuickHonorSlot" class="cb-quick-slot"></div>' +
+                            '<button type="button" id="cbQuickHonor" class="cb-quick-btn">建立 / 打開個人名片 <span>↗</span></button>' +
+                            '<div id="cbQuickHonorSlot" class="cb-quick-slot"></div>' +
             '</div>' +
             '<div class="cb-quick-card">' +
-              '<div class="cb-quick-card-head"><span class="cb-quick-emoji">🎧</span><div><b>同頻聽歌氛圍</b><small>查看本機心跳 / 同頻夥伴</small></div></div>' +
-              '<div id="cbQuickLiveSlot" class="cb-quick-slot"></div>' +
+              '<div class="cb-quick-card-head"><span class="cb-quick-emoji">🎧</span><div><b>同頻聽歌氛圍</b><small>查看此刻線上同頻聽歌狀態</small></div></div>' +
+                            '<button type="button" id="cbQuickLive" class="cb-quick-btn">查看同頻狀態 <span>↗</span></button>' +
+                            '<div id="cbQuickLiveSlot" class="cb-quick-slot"></div>' +
             '</div>' +
             '<div class="cb-quick-card">' +
               '<div class="cb-quick-card-head"><span class="cb-quick-emoji">🚪</span><div><b>登出</b><small>登出本裝置</small></div></div>' +
@@ -1284,7 +1338,9 @@
       document.body.appendChild(d);
       d.addEventListener('click', function (e) { if (e.target === d) { closeQuickActions(); } });
       wireQuickActions();
-      setTimeout(moveQuickActionFloaters, 0);
+            refreshUserBadge();
+            refreshQuickProfile();
+            setTimeout(moveQuickActionFloaters, 0);
       window.addEventListener('load', moveQuickActionFloaters, { once: true });
       return d;
     }
@@ -1292,8 +1348,10 @@
     function openQuickActions() {
       var d = document.getElementById(CB_QUICK_ID);
       if (!d) { d = ensureQuickActions(); }
-      if (!d) { return; }
-      if (typeof d.showModal === 'function') {
+            if (!d) { return; }
+            refreshUserBadge();
+            refreshQuickProfile();
+            if (typeof d.showModal === 'function') {
         if (!d.open) {
           try { d.showModal(); }
           catch (e) { d.setAttribute('open', ''); d.style.display = 'flex'; }

@@ -1,4 +1,4 @@
-/* gis_presence.js — v20261229_1
+/* gis_presence.js — v20261229_2
  * 獨立水密隔艙：Google GIS 個人名片 + 零 DB 寫入的同頻共聽呼吸燈。
  * 鐵律：
  *   - 不呼叫 Supabase OAuth 登入 / signOut；不修改 Auth 流程。
@@ -460,7 +460,7 @@
         '<div class="cb-live-head">🎧 同頻共聽呼吸燈</div>' +
         '<div id="cbLiveStatus" class="cb-live-status">🎧 同頻聽歌氛圍 · 深夜聽歌中</div>' +
         '<div id="cbLiveList" class="cb-live-list"></div>' +
-        '<p id="cbLiveNote" class="cb-live-note">記憶體廣播 · 零 Supabase DB 寫入</p>' +
+        '<p id="cbLiveNote" class="cb-live-note">記憶體廣播 · 零資料庫寫入</p>' +
       '</div>';
     document.body.appendChild(root);
     ui.root = root;
@@ -839,7 +839,7 @@
         ? '🎧 同頻聽歌氛圍 · ' + count + ' 位夥伴'
         : '🎧 同頻聽歌氛圍 · 你已在線上';
     } else {
-      status = '🎧 同頻聽歌氛圍 · 本機心跳保底';
+      status = '🎧 同頻聽歌氛圍 · 尚未連線';
     }
     if (ui.liveText) { ui.liveText.textContent = status; }
     if (ui.liveStatus) { ui.liveStatus.textContent = status; }
@@ -858,14 +858,14 @@
         empty.className = 'cb-live-item';
         empty.textContent = realtime
           ? '🟢 目前尚無同頻夥伴 · 你已在線上'
-          : '🟢 本機心跳保底 · 未連線（不寫入 DB）';
+          : '🟢 尚未連線 · 僅此裝置顯示';
         ui.liveList.appendChild(empty);
       }
     }
     if (ui.liveNote) {
       ui.liveNote.textContent = realtime
-        ? '記憶體廣播 · 零 Supabase DB 寫入'
-        : '未連線 · 本機心跳保底（不寫入 DB）';
+        ? '記憶體廣播 · 零資料庫寫入'
+        : '尚未連線 · 僅此裝置顯示';
     }
   }
 

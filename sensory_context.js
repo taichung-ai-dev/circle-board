@@ -1,4 +1,4 @@
-/* sensory_context.js — v20261226_1
+/* sensory_context.js — v20261229_2
  * 12ms machine-haptic feedback + circadian/weekend context engine.
  * Independent IIFE, fail-soft, no Auth/OAuth changes, zero paid compute.
  */
@@ -142,13 +142,13 @@
         'html[data-circadian="night"]{--cb-ambient:rgba(16,185,129,.20);}',
         'html[data-weekend="1"]{--cb-weekend:rgba(251,191,36,.20);}',
         'body::before{content:"";position:fixed;left:0;right:0;top:0;height:45vh;pointer-events:none;z-index:0;background:radial-gradient(120% 80% at 50% -10%,var(--cb-ambient),transparent 70%),radial-gradient(100% 60% at 85% 0%,var(--cb-weekend),transparent 70%);opacity:.5;transition:background 1.2s ease;}',
-        '.cb-sensory-capsule{position:sticky;top:8px;z-index:35;display:inline-flex;flex-direction:column;gap:1px;max-width:min(92vw,460px);margin:8px auto 0;padding:7px 12px;border-radius:999px;background:rgba(15,23,42,.82);color:#e2e8f0;border:1px solid rgba(148,163,184,.28);box-shadow:0 10px 28px rgba(0,0,0,.28);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);font:600 11px/1.35 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;}',
+        '.cb-sensory-capsule{position:static;top:auto;left:auto;right:auto;bottom:auto;z-index:auto;display:flex;flex-direction:column;gap:1px;width:min(100%,460px);max-width:460px;margin:12px auto 0;padding:7px 12px;border-radius:999px;background:rgba(15,23,42,.82);color:#e2e8f0;border:1px solid rgba(148,163,184,.28);box-shadow:0 10px 28px rgba(0,0,0,.28);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);font:600 11px/1.35 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;}',
         'html[data-circadian="morning"] .cb-sensory-capsule{border-color:rgba(125,211,252,.45);}',
         'html[data-circadian="afternoon"] .cb-sensory-capsule{border-color:rgba(52,211,153,.40);}',
         'html[data-circadian="evening"] .cb-sensory-capsule{border-color:rgba(167,139,250,.45);}',
         'html[data-circadian="night"] .cb-sensory-capsule{border-color:rgba(16,185,129,.42);}',
         'html[data-weekend="1"] .cb-sensory-capsule{box-shadow:0 10px 28px rgba(0,0,0,.28),0 0 24px rgba(251,191,36,.18);}',
-        '.cb-sensory-main{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}',
+        '.cb-sensory-main{white-space:normal;overflow:visible;text-overflow:clip;}',
         '.cb-sensory-spot{font-size:10px;font-weight:500;color:#94a3b8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}',
         '@media (max-width:640px){.cb-sensory-capsule{max-width:calc(100vw - 24px);font-size:10.5px;padding:6px 10px;}}'
       ].join('\n');
