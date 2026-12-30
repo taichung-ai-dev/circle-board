@@ -1358,33 +1358,41 @@
     }
 
     function openQuickActions() {
-      var d = document.getElementById(CB_QUICK_ID);
-      if (!d) { d = ensureQuickActions(); }
-            if (!d) { return; }
-            refreshUserBadge();
-            refreshQuickProfile();
-            if (typeof d.showModal === 'function') {
-        if (!d.open) {
-          try { d.showModal(); }
-          catch (e) { d.setAttribute('open', ''); d.style.display = 'flex'; }
-        }
-      } else {
-        d.classList.add('cb-quick-fallback');
-        d.setAttribute('open', '');
-        d.style.display = 'flex';
-      }
-    }
+          var d = document.getElementById(CB_QUICK_ID);
+          if (!d) { d = ensureQuickActions(); }
+          if (!d) { return; }
+          refreshUserBadge();
+          refreshQuickProfile();
 
-    function closeQuickActions() {
-      var d = document.getElementById(CB_QUICK_ID);
-      if (!d) { return; }
-      if (typeof d.close === 'function' && d.open) {
-        try { d.close(); return; } catch (e) {}
-      }
-      d.removeAttribute('open');
-      d.classList.remove('cb-quick-fallback');
-      d.style.display = 'none';
-    }
+          // 每次開啟前先清掉舊 inline display / fallback
+          d.classList.remove('cb-quick-fallback');
+          d.style.display = '';
+
+          if (typeof d.showModal === 'function') {
+            if (d.open) {
+              // 若上次留下 open=true 但 display:none，這裡把它救回可視
+              d.style.display = 'flex';
+            } else {
+              try { d.showModal(); }
+              catch (e) { d.setAttribute('open', ''); d.style.display = 'flex'; }
+            }
+          } else {
+            d.classList.add('cb-quick-fallback');
+            d.setAttribute('open', '');
+            d.style.display = 'flex';
+          }
+        }
+
+        function closeQuickActions() {
+          var d = document.getElementById(CB_QUICK_ID);
+          if (!d) { return; }
+          if (typeof d.close === 'function' && d.open) {
+            try { d.close(); } catch (e) {}
+          }
+          d.removeAttribute('open');
+          d.classList.remove('cb-quick-fallback');
+          d.style.display = 'none';
+        }
 
     window.openQuickActions = openQuickActions;
     window.closeQuickActions = closeQuickActions;
