@@ -1160,12 +1160,14 @@
         '#cbQuickActions{position:fixed;inset:0;width:100%;max-width:none;height:100%;max-height:none;margin:0;padding:0;border:0;background:transparent;color:#e5e7eb;overflow:visible;display:none;z-index:2147483000;font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;}' +
         '#cbQuickActions[open]{display:flex;align-items:center;justify-content:center;}' +
         '#cbQuickActions::backdrop{background:rgba(2,4,8,.74)!important;-webkit-backdrop-filter:blur(6px)!important;backdrop-filter:blur(6px)!important;}' +
-        '#cbQuickActions .cb-quick-panel{width:min(440px,calc(100vw - 24px));max-height:calc(100dvh - 32px);min-height:0;overscroll-behavior:contain;touch-action:pan-y;display:flex;flex-direction:column;overflow:hidden;border-radius:24px;border:1px solid rgba(255,255,255,.16);background:linear-gradient(180deg,#111827,#080b12);box-shadow:0 30px 100px rgba(0,0,0,.72);}' +
+        '#cbQuickActions .cb-quick-panel{width:min(440px,calc(100vw - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px) - 24px));max-height:calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 32px);box-sizing:border-box;min-height:0;overscroll-behavior:contain;touch-action:pan-y;display:flex;flex-direction:column;overflow:hidden;border-radius:24px;border:1px solid rgba(255,255,255,.16);background:linear-gradient(180deg,#111827,#080b12);box-shadow:0 30px 100px rgba(0,0,0,.72);}' +
         '#cbQuickActions .cb-quick-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:18px 18px 12px;border-bottom:1px solid rgba(255,255,255,.10);}' +
         '#cbQuickActions .cb-quick-head b{display:block;font-size:1rem;line-height:1.35;color:#f8fafc;}' +
         '#cbQuickActions .cb-quick-head small{display:block;margin-top:4px;font-size:.72rem;line-height:1.5;color:#94a3b8;}' +
         '#cbQuickActions .cb-quick-close{width:34px;height:34px;flex:0 0 auto;border:1px solid rgba(255,255,255,.40);border-radius:50%;background:rgba(255,255,255,.20);color:#fff;cursor:pointer;font-size:15px;box-shadow:0 2px 10px rgba(0,0,0,.38);}' +
-        '#cbQuickActions .cb-quick-body{overflow-y:auto;min-height:0;overscroll-behavior:contain;touch-action:pan-y;padding:12px;display:flex;flex-direction:column;gap:10px;-webkit-overflow-scrolling:touch;}' +
+        '#cbQuickActions .cb-quick-body{flex:1 1 auto;overflow-y:auto;min-height:0;overscroll-behavior:contain;touch-action:pan-y;padding:12px;display:flex;flex-direction:column;gap:10px;-webkit-overflow-scrolling:touch;}' +
+        '#cbQuickActions .cb-quick-footer{flex:0 0 auto;display:block;width:100%;padding:12px;box-sizing:border-box;}' +
+        '#cbQuickActions .cb-quick-thumb-close{width:100%;min-height:3rem;padding:12px 16px;border:0;border-radius:14px;background:#f8fafc;color:#0f172a;font:inherit;font-size:1rem;font-weight:900;line-height:1.2;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.35);box-sizing:border-box;}' +
         '#cbQuickActions .cb-quick-card{border:1px solid rgba(255,255,255,.10);border-radius:16px;padding:12px;background:rgba(255,255,255,.035);}' +
         '#cbQuickActions .cb-quick-card-head{display:flex;align-items:center;gap:10px;margin-bottom:8px;}' +
         '#cbQuickActions .cb-quick-emoji{font-size:20px;line-height:1;flex:0 0 auto;}' +
@@ -1190,9 +1192,9 @@
         '#cbQuickActions #cbHandoffFab{position:static!important;left:auto!important;bottom:auto!important;width:44px!important;height:44px!important;margin:0;flex:0 0 auto;}' +
         '#cbQuickActions .cb-quick-fab-row{display:flex;align-items:center;gap:10px;}' +
         '#cbQuickActions .cb-quick-fab-label{font-size:.78rem;font-weight:800;color:#e5e7eb;line-height:1.35;}' +
-        '#cbQuickActions.cb-quick-fallback{position:fixed!important;inset:0!important;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;margin:0!important;background:rgba(2,4,8,.74)!important;backdrop-filter:blur(6px)!important;display:flex!important;align-items:center!important;justify-content:center!important;padding:16px!important;}' +
-        '#cbQuickActions.cb-quick-fallback .cb-quick-panel{max-height:calc(100dvh - 32px)!important;}' +
-        '@media (max-width:480px){#cbQuickActions .cb-quick-panel{width:calc(100vw - 16px);max-height:calc(100dvh - 16px);border-radius:20px;}#cbQuickActions .cb-quick-head{padding:16px 14px 10px;}#cbQuickActions .cb-quick-body{padding:10px;}}';
+        '#cbQuickActions.cb-quick-fallback{position:fixed!important;inset:0!important;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;margin:0!important;background:rgba(2,4,8,.74)!important;backdrop-filter:blur(6px)!important;display:flex!important;align-items:center!important;justify-content:center!important;padding:calc(env(safe-area-inset-top,0px) + 16px) calc(env(safe-area-inset-right,0px) + 16px) calc(env(safe-area-inset-bottom,0px) + 16px) calc(env(safe-area-inset-left,0px) + 16px)!important;}' +
+                '#cbQuickActions.cb-quick-fallback .cb-quick-panel{max-height:calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 32px)!important;}' +
+                '@media (max-width:480px){#cbQuickActions .cb-quick-panel{border-radius:20px;}#cbQuickActions .cb-quick-head{padding:16px 14px 10px;}#cbQuickActions .cb-quick-body{padding:10px;}}' +
       (document.head || document.documentElement).appendChild(s);
     }
 
@@ -1217,9 +1219,11 @@
       var d = document.getElementById(CB_QUICK_ID);
       if (!d) { return; }
       var close = d.querySelector('.cb-quick-close');
-      if (close) { close.onclick = function () { closeQuickActions(); }; }
+            if (close) { close.onclick = function () { closeQuickActions(); }; }
+            var thumbClose = d.querySelector('.cb-quick-thumb-close');
+            if (thumbClose) { thumbClose.onclick = function () { closeQuickActions(); }; }
 
-      var portfolio = document.getElementById('cbQuickPortfolio');
+            var portfolio = document.getElementById('cbQuickPortfolio');
       if (portfolio) {
         portfolio.onclick = function () {
           closeQuickActions();
@@ -1333,8 +1337,11 @@
               '<button type="button" id="cbQuickLogout" class="cb-quick-btn">登出 <span>↗</span></button>' +
             '</div>' +
             '<p class="cb-quick-note">全部功能 100% 可達；螢幕邊緣不再有固定浮動按鈕。</p>' +
-          '</div>' +
-        '</div>';
+                      '</div>' +
+                      '<div class="cb-quick-footer">' +
+                        '<button type="button" id="cbQuickThumbClose" class="cb-quick-thumb-close" aria-label="關閉百寶箱">✕ 關閉百寶箱</button>' +
+                      '</div>' +
+                    '</div>';
       document.body.appendChild(d);
       d.addEventListener('click', function (e) {
         var panel = d.querySelector('.cb-quick-panel');
