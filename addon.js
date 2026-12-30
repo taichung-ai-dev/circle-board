@@ -829,7 +829,8 @@
       quoteEl.classList.toggle('hidden', !text);
     }
     setSettingsStatus('addonQuoteStatus', text ? '✅ 已儲存到本機 localStorage' : '已清空本地金句', false);
-    showToast(text ? '✅ 創作者金句已儲存' : '已清空創作者金句');
+        document.dispatchEvent(new CustomEvent('cb:draft:cleared', { detail: { field: '#addonQuoteInput' } }));
+        showToast(text ? '✅ 創作者金句已儲存' : '已清空創作者金句');
   }
 
   async function saveCreatorAvatar(uid){

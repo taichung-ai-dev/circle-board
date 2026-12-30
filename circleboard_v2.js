@@ -674,8 +674,9 @@
     var r = await sb.from('forum_posts').insert(payload);
     if (btn) { btn.disabled = false; btn.textContent = '立即發布作品'; }
     if (r && r.error) { alert('發布失敗：' + r.error.message); return; }
-    closeModal();
-    if (typeof window.loadPosts === 'function') { window.loadPosts(); }
+         closeModal();
+         document.dispatchEvent(new CustomEvent('cb:draft:cleared', { detail: { field: '#cbAiDesc' } }));
+         if (typeof window.loadPosts === 'function') { window.loadPosts(); }
     alert('✨ 作品已發布到「AI 創作展示」！');
   }
 

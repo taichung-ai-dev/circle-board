@@ -316,6 +316,12 @@ jobs:
           print(f'posts_manifest.json 合法，{len(required_cities)} 個城市，共 {total} 篇文章')
           "
 
+      - name: invisible_boost.js 零版面變動 / 零 DB 寫入 / 載入與版號防呆
+        run: |
+          node --check invisible_boost.js
+          grep -q "invisible_boost.js?v=20261230_1" index.html
+          node scripts/verify_invisible_boost.js --static
+
   # =======================================================================
   # ② 每週 UTC 健康巡檢（schedule + workflow_dispatch）
   # =======================================================================

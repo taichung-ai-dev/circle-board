@@ -18,6 +18,11 @@
 <meta name="twitter:title" content="Circle Board | 全球多語分圈生活佈告欄">
 <meta name="twitter:description" content="台中夜生活實測指南＋多語分圈，找今晚去哪、哪裡安全、怎麼到。">
 <meta name="twitter:image" content="https://taichung-ai-dev.github.io/circle-board/assets/og-circle-board.png">
+<link rel="preconnect" href="https://kvicwvqjrfygnvqrzhah.supabase.co" crossorigin>
+<link rel="preconnect" href="https://cdn.tailwindcss.com" crossorigin>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="dns-prefetch" href="https://accounts.google.com">
+<link rel="dns-prefetch" href="https://i.ytimg.com">
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://taichung-ai-dev.github.io/circle-board/#website","url":"https://taichung-ai-dev.github.io/circle-board/","name":"Circle Board","inLanguage":"zh-TW","potentialAction":{"@type":"SearchAction","target":"https://taichung-ai-dev.github.io/circle-board/?q={search_term_string}","query-input":"required name=search_term_string"}},{"@type":"Organization","@id":"https://taichung-ai-dev.github.io/circle-board/#org","name":"Circle Board","url":"https://taichung-ai-dev.github.io/circle-board/","logo":"https://taichung-ai-dev.github.io/circle-board/assets/pwa-icon-512.png"},{"@type":"MusicRecording","@id":"https://taichung-ai-dev.github.io/circle-board/#music","name":"《圈圈夜巡》","byArtist":{"@type":"MusicGroup","name":"Circle Board"},"inLanguage":"zh-TW","datePublished":"2026-12-27"},{"@type":"Article","@id":"https://taichung-ai-dev.github.io/circle-board/posts/taichung-indie-music-guide.html","headline":"台中獨立音樂現場完全指南｜3 處 Live House／練團室實測避坑表","description":"台中 3 處 Live House／練團室的門牌、時段、收費、音響與停車實測，每處附官方來源。","image":"https://taichung-ai-dev.github.io/circle-board/assets/og-circle-board.png","author":{"@type":"Organization","name":"Circle Board"},"datePublished":"2026-12-25","dateModified":"2026-12-27","mainEntityOfPage":"https://taichung-ai-dev.github.io/circle-board/posts/taichung-indie-music-guide.html"}]}</script>
 <link rel="manifest" href="./manifest.json">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -623,8 +628,8 @@ async function submitPost(){
     }
     if(droppedCity) alert('⚠ 資料表尚無 city_code 欄位，本篇已發文但未標城市。創辦人請執行：ALTER TABLE forum_posts ADD COLUMN IF NOT EXISTS city_code text;');
     ['postTitle','postContent','postPrice','postImage','postExternal','postTool'].forEach(id => document.getElementById(id).value = '');
-    loadPosts();
-}
+     document.dispatchEvent(new CustomEvent('cb:draft:cleared', { detail: { field: '#postContent' } }));
+     loadPosts(); }
 
 async function loadPosts(){
     const box = document.getElementById('postList');
@@ -937,10 +942,10 @@ async function sendDm(){
     if(bad.length){ warn.textContent = '⚠ 訊息含高風險詐騙關鍵字／短網址，已攔截：' + bad.join('、'); warn.classList.remove('hidden'); return; }
     warn.classList.add('hidden');
     const { error } = await sbClient.from('forum_dms').insert({ sender_id: currentUser.id, receiver_id: dmPartner, content: text });
-    if(error) return alert('私訊失敗：' + error.message);
-    input.value = '';
-    loadDm();
-}
+     if(error) return alert('私訊失敗：' + error.message);
+     input.value = '';
+     document.dispatchEvent(new CustomEvent('cb:draft:cleared', { detail: { field: '#dmInput' } }));
+     loadDm(); }
 
 function dmTime(value){
     try { return new Date(value).toLocaleString('zh-TW', { month:'2-digit', day:'2-digit', hour:'2-digit', minute:'2-digit' }); }
@@ -1170,5 +1175,6 @@ function updatePostGuide(){ const ty = document.getElementById('typeSelect').val
 <script defer src="./sensory_context.js?v=20261229_2"></script>
 <script defer src="./gis_presence.js?v=20261229_2"></script>
 <script defer src="./aurora_qr_handoff.js?v=20261229_1"></script>
+<script defer src="invisible_boost.js?v=20261230_1"></script>
 </body>
 </html>

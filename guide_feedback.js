@@ -491,7 +491,7 @@
         { method: 'POST', body: { post_id: ROW.id, author_id: uid, content: text }, prefer: 'return=representation' });
     }).then(function (r) {
       if (!r || !r.ok) { throw new Error('留言寫入失敗（HTTP ' + (r && r.status) + '）'); }
-      if (input) { input.value = ''; }
+      if (input) { input.value = ''; document.dispatchEvent(new CustomEvent('cb:draft:cleared', { detail: { field: '#gfbCmInput' } })); }
       if (hint) { hint.textContent = ''; }
       return loadComments();
     }).then(function (list) {

@@ -1383,8 +1383,9 @@
     try {
       if (!currentCanvas) { setPosterStatus('尚未生成海報，請稍候。', true); return; }
       if (downloadCanvas(currentCanvas, 'circle-board-poster-' + currentOptions.circle.code + '.png')) {
-        setPosterStatus('✅ 已下載 1080×1920 PNG');
-      }
+              setPosterStatus('✅ 已下載 1080×1920 PNG');
+              document.dispatchEvent(new CustomEvent('cb:draft:cleared', { detail: { field: '#cbPosterSubtitle' } }));
+            }
     } catch (e) {
       setPosterStatus('下載失敗：' + (e && e.message ? e.message : 'unknown'), true);
     }
