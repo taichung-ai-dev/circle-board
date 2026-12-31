@@ -50,6 +50,44 @@ jobs:
             exit 1
           fi
 
+      - name: YouTube 去重 / MEDIA_SHARE 靜態防呆
+        run: |
+          fail=0
+          g() { if grep -qF "$2" "$1"; then echo "  ✅ $3"; else echo "::error::$3 — 在 $1 找不到「$2」"; fail=1; fi; }
+          ng() { if grep -qF "$2" "$1"; then echo "::error::$3 — $1 仍殘留「$2」"; fail=1; else echo "  ✅ $3"; fi; }
+
+          g circleboard_v2.js "function parseYouTubeId" "嚴格 YouTube 解析器"
+          g circleboard_v2.js "music.youtube.com" "music.youtube.com 支援"
+          g circleboard_v2.js "youtube-nocookie.com" "youtube-nocookie 支援"
+          g circleboard_v2.js "embed|shorts|live" "embed/shorts/live 支援"
+          g circleboard_v2.js "MEDIA_SHARE: {" "TIPS 含 MEDIA_SHARE"
+          g circleboard_v2.js "var RELAY_TYPES = ['QA', 'MARKET', 'AI_SHOWCASE', 'TOOL_TEST', 'MEETUP', 'MEDIA_SHARE'];" "relay 含 MEDIA_SHARE"
+          g circleboard_v2.js "var isMedia = (ty === 'AI_SHOWCASE' || ty === 'TOOL_TEST' || ty === 'MEDIA_SHARE')" "isMedia 含 MEDIA_SHARE"
+          g circleboard_v2.js "MEDIA_SHARE', label: '🎬 音樂與影片分享'" "發文膠囊含 MEDIA_SHARE"
+          g circleboard_v2.js ".card.cb-t-media" "MEDIA_SHARE 卡片樣式"
+          g circleboard_v2.js ".chip-media" "MEDIA_SHARE chip 樣式"
+          g index.html "function isYouTubeThumb" "isYouTubeThumb 存在"
+          g index.html "function cbParseYouTubeId" "cbParseYouTubeId 存在"
+          g index.html "value=\"MEDIA_SHARE\"" "typeSelect 含 MEDIA_SHARE"
+          g index.html "case 'MEDIA_SHARE'" "updatePostGuide 含 MEDIA_SHARE"
+          g index.html "MEDIA_SHARE:['chip-media','🎬 音樂與影片']" "typeChip 含 MEDIA_SHARE"
+          ng index.html "if (ytId) imageUrl = 'https://i.ytimg.com/vi/'" "P1 已移除 YouTube 自動縮圖"
+          ng circleboard_v2.js "if(id && !img.value.trim())" "P1 已移除 YouTube 自動縮圖"
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          v2 = Path('circleboard_v2.js').read_text(encoding='utf-8')
+          idx = Path('index.html').read_text(encoding='utf-8')
+          m = re.search(r'var X4 = \{[^}]*\}', v2, re.S)
+          assert m, 'X4 未找到'
+          assert 'MEDIA_SHARE' not in m.group(0), 'MEDIA_SHARE 不得進 X4'
+          assert 'function isYouTubeThumb' in idx
+          assert 'function cbParseYouTubeId' in idx
+          assert 'MEDIA_SHARE' in idx and 'MEDIA_SHARE' in v2
+          print('X4 未含 MEDIA_SHARE；parser / 分類 / P1 靜態檢查 OK')
+          PY
+          exit ${fail}
+
       - name: node --check ux_polish_badge.js
         run: |
           if [ ! -f ux_polish_badge.js ]; then
@@ -195,7 +233,7 @@ jobs:
               ('index.html', 'id="cbTopbarRow2"'),
               ('index.html', 'id="cbTopbarStyle"'),
               ('index.html', 'addon.js?v=20261230_3'),
-              ('index.html', 'circleboard_v2.js?v=20261229_2'),
+              ('index.html', 'circleboard_v2.js?v=20261231_1'),
               ('index.html', 'sensory_context.js?v=20261229_2'),
               ('index.html', 'gis_presence.js?v=20261229_2'),
               ('index.html', 'aurora_qr_handoff.js?v=20261229_1'),

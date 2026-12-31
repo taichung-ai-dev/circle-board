@@ -90,6 +90,7 @@
     .chip-market{background:#dcfce7;color:#166534;}
     .chip-ai{background:#f3e8ff;color:#6b21a8;}
     .chip-meetup{background:#fef3c7;color:#92400e;}
+    .chip-media{background:#e0f2fe;color:#075985;border:1px solid rgba(14,165,233,.35);}
     .chip-circle{background:#ecfdf5;color:#065f46;}
     .hidden{display:none !important;}
     .sel{border:1px solid #d1d5db;border-radius:8px;padding:8px 10px;background:#fff;font-size:.85rem;}
@@ -250,6 +251,7 @@
                 <option value="QA">❓ 同圈專業問答</option>
                 <option value="MARKET">🤝 同城純面交市集</option>
                 <option value="MEETUP">⚡ 同城拼單揪團</option>
+                <option value="MEDIA_SHARE">🎬 音樂與影片分享</option>
                 <option value="AI_SHOWCASE">🤖 AI 創作展示</option>
                 <option value="TOOL_TEST">🛠️ 獨立開發與工具互測</option>
             </select>
@@ -481,12 +483,41 @@ function cbFirstExternalUrl(text) {
   var m = s.match(/https?:\/\/(?:[^\/\s"'<>()[\]]*\/)?(?:suno\.com|udio\.com|youtube\.com|youtu\.be|github\.com|vercel\.app|netlify\.app|pages\.dev)\/[^\s"'<>()[\]]+/i);
   return m ? m[0].replace(/[),.;:!?]+$/, '') : '';
 }
-function cbYouTubeId(u) {
-  var s = String(u || '');
-  var m = s.match(/(?:youtu\.be\/|youtube(?:-nocookie)?\.com\/(?:watch\?v=|embed\/|shorts\/|live\/))([A-Za-z0-9_-]{11})/);
-  if (m) return m[1];
-  m = s.match(/^([A-Za-z0-9_-]{11})$/);
-  return m ? m[1] : '';
+function cbParseYouTubeId(u) {
+  var s = String(u || '').trim();
+  if (!s) return '';
+  if (/^[A-Za-z0-9_-]{11}$/.test(s)) return s;
+  var re = /(?:https?:\/\/)?(?:www\.|m\.|music\.)?(?:youtube(?:-nocookie)?\.com|youtu\.be)\/[^\s"'<>()[\]]+/gi;
+  var m;
+  while ((m = re.exec(s)) !== null) {
+    var raw = m[0].replace(/[),.;:!?]+$/, '');
+    var url;
+    try { url = new URL(raw.indexOf('://') >= 0 ? raw : 'https://' + raw); } catch (e) { continue; }
+    var host = url.hostname.toLowerCase();
+    if (host === 'm.youtube.com' || host === 'music.youtube.com' || host === 'www.youtube.com') host = 'youtube.com';
+    else if (host === 'm.youtube-nocookie.com' || host === 'music.youtube-nocookie.com' || host === 'www.youtube-nocookie.com') host = 'youtube-nocookie.com';
+    if (host === 'youtu.be') {
+      var id = url.pathname.split('/').filter(Boolean)[0] || '';
+      if (/^[A-Za-z0-9_-]{11}$/.test(id)) return id;
+      continue;
+    }
+    if (host === 'youtube.com' || host === 'youtube-nocookie.com') {
+      var vid = '';
+      if (url.pathname === '/watch') vid = url.searchParams.get('v') || '';
+      else {
+        var mm = url.pathname.match(/^\/(?:embed|shorts|live)\/([A-Za-z0-9_-]{11})(?:\/|$)/);
+        if (mm) vid = mm[1];
+      }
+      if (/^[A-Za-z0-9_-]{11}$/.test(vid)) return vid;
+    }
+  }
+  return '';
+}
+function cbYouTubeId(u) { return cbParseYouTubeId(u); }
+function isYouTubeThumb(url, vid) {
+  if (!url || !vid) return false;
+  var m = String(url).match(/^https?:\/\/(?:[a-z0-9-]+\.)?ytimg\.com\/vi\/([A-Za-z0-9_-]{11})\//i);
+  return !!m && m[1] === vid;
 }
 
     function cbHash32(s) {
@@ -590,9 +621,11 @@ async function submitPost(){
     var externalUrl = document.getElementById('postExternal').value.trim();
     if (!imageUrl) imageUrl = cbFirstImageUrl(content);
     if (!externalUrl) externalUrl = cbFirstExternalUrl(content);
-    if (!imageUrl && externalUrl) {
-      var ytId = cbYouTubeId(externalUrl);
-      if (ytId) imageUrl = 'https://i.ytimg.com/vi/' + ytId + '/hqdefault.jpg';
+    // YouTube 只產生播放器；不自動填 i.ytimg.com 縮圖（避免卡片 1/1 重複）。
+    // 非 YouTube 外部連結且內文沒有圖時，才可抓圖片 URL 作為封面。
+    if (!imageUrl && externalUrl && !cbYouTubeId(externalUrl)) {
+      var extThumb = cbFirstImageUrl(externalUrl);
+      if (extThumb) imageUrl = extThumb;
     }
     document.getElementById('postImage').value = imageUrl;
     document.getElementById('postExternal').value = externalUrl;
@@ -655,7 +688,7 @@ async function loadPosts(){
     if (typeof window.handleDeepLinkHighlight === 'function') { window.handleDeepLinkHighlight(); }
 }
 function typeChip(ty){
-    const map = { QA:['chip-qa','❓ 問答'], MARKET:['chip-market','🤝 面交市集'], AI_SHOWCASE:['chip-ai','🤖 AI 創作'], TOOL_TEST:['chip-tool','🛠️ 工具互測'], MEETUP:['chip-meetup','🎉 揪團'] };
+    const map = { QA:['chip-qa','❓ 問答'], MARKET:['chip-market','🤝 面交市集'], AI_SHOWCASE:['chip-ai','🤖 AI 創作'], TOOL_TEST:['chip-tool','🛠️ 工具互測'], MEETUP:['chip-meetup','🎉 揪團'], MEDIA_SHARE:['chip-media','🎬 音樂與影片'] };
     const m = map[ty] || map.QA;
     return `<span class="chip ${m[0]}">${m[1]}</span>`;
 }
@@ -675,9 +708,23 @@ function renderPost(p){
         if(p.external_url) extra.push(`<a href="${esc(p.external_url)}" target="_blank" rel="noopener" class="chip chip-ai">🔗 ${p.post_type === 'TOOL_TEST' ? '體驗連結' : '作品連結'}</a>`);
     }
     // 橫向多圖畫廊：優先 image_urls，向下相容 image_url
-    const gallery = Array.isArray(p.image_urls) && p.image_urls.length
+    const galleryAll = Array.isArray(p.image_urls) && p.image_urls.length
         ? p.image_urls.filter(Boolean)
         : (p.image_url ? [p.image_url] : []);
+    /* ★ P0 YouTube 去重：先解析內容/外部連結的第一支影片，再把與該 vid 相同的
+       i.ytimg.com 自動縮圖移出 gallery；創作者自上傳的其他圖保留並重編 1/N。
+       若沒有 YouTube 影片，ytVid 為空，全部圖片都保留（不得隱藏封面）。 */
+    let contentHtml = esc(p.content || '');
+    const contentYt = window.renderSafeYouTubeEmbed
+        ? window.renderSafeYouTubeEmbed(p.content || '')
+        : { html: contentHtml, hasVideo: false, vid: '' };
+    contentHtml = contentYt.html;
+    // 若內容無影片但 external_url 有 YouTube，補上（AI 作品展示用）
+    const extYt = (p.external_url && !contentYt.hasVideo)
+        ? (window.renderSafeYouTubeEmbed ? window.renderSafeYouTubeEmbed(p.external_url) : { html: '', hasVideo: false, vid: '' })
+        : { html: '', hasVideo: false, vid: '' };
+    const ytVid = contentYt.vid || extYt.vid;
+    const gallery = galleryAll.filter(u => !(ytVid && isYouTubeThumb(u, ytVid)));
     let galleryHtml = '';
     if(gallery.length){
         const slides = gallery.map((u, i) =>
@@ -688,20 +735,15 @@ function renderPost(p){
         galleryHtml = `<div class="gal-scroll" onclick="event.stopPropagation()">${slides}</div>`;
     }
     /* ★ C-1 四類型本體視覺分流：4px 類型色左側邊條 ＋ 極淡同色底襯（2026-12-09）
-       類別色票與 .chip-* 一致（藍／翡翠綠／紫／琥珀），讓 16 篇混排時一眼分流。 */
-    const tClass = { QA:'cb-t-qa', MARKET:'cb-t-market', AI_SHOWCASE:'cb-t-ai', TOOL_TEST:'cb-t-tool', MEETUP:'cb-t-meetup' }[p.post_type] || 'cb-t-qa';
+       類別色票與 .chip-* 一致（藍／翡翠綠／紫／琥珀／天藍），讓 16 篇混排時一眼分流。 */
+    const tClass = { QA:'cb-t-qa', MARKET:'cb-t-market', AI_SHOWCASE:'cb-t-ai', TOOL_TEST:'cb-t-tool', MEETUP:'cb-t-meetup', MEDIA_SHARE:'cb-t-media' }[p.post_type] || 'cb-t-qa';
     const upCount = Math.max(0, Number(p.upvotes) || 0);
     const downCount = Math.max(0, Number(p.downvote_flags) || 0);
 
-    // YouTube / Shorts 安全解析：內容 + external_url（僅第 1 支有效影片）
-    let contentHtml = esc(p.content || '');
-    const contentYt = window.renderSafeYouTubeEmbed ? window.renderSafeYouTubeEmbed(p.content || '') : { html: contentHtml, hasVideo: false };
-    contentHtml = contentYt.html;
     // 若內容無影片但 external_url 有 YouTube，補上（AI 作品展示用）
     let extUrlHtml = '';
-    if(p.external_url && !contentYt.hasVideo){
-      const extYt = window.renderSafeYouTubeEmbed ? window.renderSafeYouTubeEmbed(p.external_url) : { html: '', hasVideo: false };
-      if(extYt.hasVideo) extUrlHtml = '<div class="mt-2">' + extYt.html + '</div>';
+    if(p.external_url && !contentYt.hasVideo && extYt.hasVideo){
+      extUrlHtml = '<div class="mt-2">' + extYt.html + '</div>';
     }
 
     return `<div class="card ${tClass}" id="post-${esc(p.id)}">
@@ -1134,7 +1176,7 @@ function confirmCircle(){ const code = document.getElementById('guideCircleSelec
 
 function setView(view){ const postList = document.getElementById('postList'); if(view === 'all'){ postList.classList.remove('hidden'); document.getElementById('viewAllBtn').classList.add('hidden'); document.getElementById('viewMyBtn').classList.remove('hidden'); } else { postList.classList.add('hidden'); document.getElementById('viewAllBtn').classList.remove('hidden'); document.getElementById('viewMyBtn').classList.add('hidden'); } }
 
-function updatePostGuide(){ const ty = document.getElementById('typeSelect').value; const guide = document.getElementById('postGuideBox'); const cont = document.getElementById('guideContent'); const title = document.getElementById('guideTitle'); if(!ty){ guide.classList.add('hidden'); return; } guide.classList.remove('hidden'); title.textContent = '使用規則'; switch(ty){ case 'AI_SHOWCASE': cont.innerHTML = '請於下方<b>對應欄位</b>填寫（本區僅為說明，請勿在此輸入）：<br/><code>🧰 工具名稱</code> → 填下方「工具名稱」欄，例如 <b>Midjourney</b><br/><code>🔗 作品連結</code> → 填下方「Suno / GitHub 外部連結」欄，例如 <b>https://...</b><br/><code>✍️ 提示詞 Prompt</code> → 直接寫在「內容」欄，例如 <b>台中夜景、長曝光、霓虹反射</b><br/>⚠ 禁止張貼賣貨便、先匯款、投資詐騙關鍵字。'; break; case 'TOOL_TEST': cont.innerHTML = '填「工具/作品名稱」與「Suno / GitHub / 工具網址」（GitHub Pages／Vercel 可直接互測）；<br/>封面圖選填，貼上 YouTube 會自動帶入縮圖；貼上 Suno 完整歌曲連結（含 /song/ 編號）或分享短網址皆可自動抓取封面；<br/>⚠ 禁止張貼先匯款/外部釣魚連結。'; break;case 'MARKET': cont.innerHTML = '價格欄位請填寫正整數（新台幣），例如 <code>150</code>；<br/>⚠ 嚴禁張貼賣貨便/釣魚連結，檢測關鍵字包括：賣貨便假、先匯款、投資穩賺。'; break; case 'MEETUP': cont.innerHTML = '說明活動時間、地點與費用；<br/>請在內文寫「目前 1/4 人」即可自動生成成團進度條；<br/>⚠ 嚴禁提前匯款/匯訂金，禁止需支付報名費的未經審核活動。'; break; case 'QA': default: cont.innerHTML = '輸入您的專業疑問或經驗分享；<br/>⚠ 禁止張貼針對個人資料的公開或違規廣告。'; break; }
+function updatePostGuide(){ const ty = document.getElementById('typeSelect').value; const guide = document.getElementById('postGuideBox'); const cont = document.getElementById('guideContent'); const title = document.getElementById('guideTitle'); if(!ty){ guide.classList.add('hidden'); return; } guide.classList.remove('hidden'); title.textContent = '使用規則'; switch(ty){ case 'AI_SHOWCASE': cont.innerHTML = '請於下方<b>對應欄位</b>填寫（本區僅為說明，請勿在此輸入）：<br/><code>🧰 工具名稱</code> → 填下方「工具名稱」欄，例如 <b>Midjourney</b><br/><code>🔗 作品連結</code> → 填下方「Suno / GitHub 外部連結」欄，例如 <b>https://...</b><br/><code>✍️ 提示詞 Prompt</code> → 直接寫在「內容」欄，例如 <b>台中夜景、長曝光、霓虹反射</b><br/>貼上 YouTube 會自動產生乾淨播放器，不會自動填入縮圖；<br/>⚠ 禁止張貼賣貨便、先匯款、投資詐騙關鍵字。'; break; case 'TOOL_TEST': cont.innerHTML = '填「工具/作品名稱」與「Suno / GitHub / 工具網址」（GitHub Pages／Vercel 可直接互測）；<br/>封面圖選填，貼上 YouTube 會自動產生乾淨播放器，不會自動填入縮圖；貼上 Suno 完整歌曲連結（含 /song/ 編號）或分享短網址皆可自動抓取封面；<br/>⚠ 禁止張貼先匯款/外部釣魚連結。'; break; case 'MEDIA_SHARE': cont.innerHTML = '分享你想聽／看的 YouTube 音樂或影片：<br/>貼上 youtube.com、youtu.be、shorts、live 或 music.youtube.com 連結即可自動產生乾淨播放器；<br/>封面圖可填其他配圖，與播放器不會重複；<br/>⚠ 禁止張貼先匯款/外部釣魚連結。'; break; case 'MARKET': cont.innerHTML = '價格欄位請填寫正整數（新台幣），例如 <code>150</code>；<br/>⚠ 嚴禁張貼賣貨便/釣魚連結，檢測關鍵字包括：賣貨便假、先匯款、投資穩賺。'; break; case 'MEETUP': cont.innerHTML = '說明活動時間、地點與費用；<br/>請在內文寫「目前 1/4 人」即可自動生成成團進度條；<br/>⚠ 嚴禁提前匯款/匯訂金，禁止需支付報名費的未經審核活動。'; break; case 'QA': default: cont.innerHTML = '輸入您的專業疑問或經驗分享；<br/>⚠ 禁止張貼針對個人資料的公開或違規廣告。'; break; }
 }
 </script>
 <!-- ★ 2026-12-11 全部改為 defer：
@@ -1143,7 +1185,7 @@ function updatePostGuide(){ const ty = document.getElementById('typeSelect').val
      ③ 執行順序仍照文件順序，故外掛包裝 renderPost 的相對次序不變 -->
 <script defer src="./addon.js?v=20261230_3"></script>
 <script defer src="circles_config.js?v=20261215_2"></script>
-<script defer src="circleboard_v2.js?v=20261229_2"></script>
+<script defer src="circleboard_v2.js?v=20261231_1"></script>
 <script defer src="circleboard_interactions.js?v=20261224_4"></script>
 <script defer src="./imgbb_uploader.js?v=20261221_2"></script>
 <script defer src="soul_quiz.js?v=20261211_1"></script>

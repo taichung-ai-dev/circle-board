@@ -56,6 +56,7 @@
       + '.card.cb-t-market{background-image:linear-gradient(rgba(16,185,129,.04),rgba(16,185,129,.04)),linear-gradient(160deg,rgba(30,32,42,.92),rgba(18,19,26,.95)) !important;border-left:4px solid #10b981 !important;}'
       + '.card.cb-t-ai{background-image:linear-gradient(rgba(168,85,247,.04),rgba(168,85,247,.04)),linear-gradient(160deg,rgba(30,32,42,.92),rgba(18,19,26,.95)) !important;border-left:4px solid #a855f7 !important;}'
       + '.card.cb-t-meetup{background-image:linear-gradient(rgba(245,158,11,.04),rgba(245,158,11,.04)),linear-gradient(160deg,rgba(30,32,42,.92),rgba(18,19,26,.95)) !important;border-left:4px solid #f59e0b !important;}'
+      + '.card.cb-t-media{background-image:linear-gradient(rgba(14,165,233,.04),rgba(14,165,233,.04)),linear-gradient(160deg,rgba(30,32,42,.92),rgba(18,19,26,.95)) !important;border-left:4px solid #0ea5e9 !important;}'
       + '.bg-slate-50,.bg-slate-100,.bg-slate-200{background:rgba(255,255,255,.045) !important;}'
       + '.border,.border-slate-200,.border-slate-100{border-color:rgba(255,255,255,.12) !important;}'
       /* 文字 */
@@ -78,6 +79,7 @@
       + '.chip-market{background:rgba(16,185,129,.18) !important;color:#6ee7b7 !important;}'
       + '.chip-ai{background:rgba(168,85,247,.20) !important;color:#d8b4fe !important;}'
       + '.chip-meetup{background:rgba(245,158,11,.20) !important;color:#fcd34d !important;}'
+      + '.chip-media{background:rgba(14,165,233,.18) !important;color:#7dd3fc !important;}'
       + '.chip-circle{background:rgba(16,185,129,.16) !important;color:#6ee7b7 !important;}'
       /* 留言 / 警告 / 燈箱 / 私訊面板 */
       + '.comment{background:rgba(255,255,255,.04) !important;border-left:3px solid rgba(255,255,255,.16) !important;color:#cbd5e1 !important;}'
@@ -386,18 +388,49 @@
     });
   }
 
-  // YouTube URL 正則：支援 watch?v=, youtu.be/, shorts/, m.youtube.com/watch?v=
-    // 完整匹配：http(s)://... 開頭到查詢參數結尾，吃掉 ?si=... &feature=... 等殘留參數
-    var YT_REGEX = /(?:https?:\/\/)?(?:www\.)?(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/shorts\/|m\.youtube\.com\/watch\?v=)([a-zA-Z0-9_-]{11})(?:[?&][^\s]*)?/;
+  // 嚴格 URL 解析：支援 youtube.com/watch?v=, youtu.be/, shorts/, live/,
+  // embed/, m.youtube.com/, music.youtube.com/, youtube-nocookie.com/embed/
+  // 並驗證 11 位 [A-Za-z0-9_-]{11} video ID；回傳物件補上 vid。
+  var YT_CANDIDATE_RE = /(?:https?:\/\/)?(?:www\.|m\.|music\.)?(?:youtube(?:-nocookie)?\.com|youtu\.be)\/[^\s"'<>()\[\]]+/;
 
-  // 驗證 videoId 格式（11 位英數字、底線、連字號）
   function isValidVideoId(id) {
-    return /^[a-zA-Z0-9_-]{11}$/.test(id);
+    return /^[A-Za-z0-9_-]{11}$/.test(id);
+  }
+
+  function parseYouTubeId(raw) {
+    var s = String(raw || '').trim();
+    if (!s) return '';
+    if (/^[A-Za-z0-9_-]{11}$/.test(s)) return s;
+    var re = new RegExp(YT_CANDIDATE_RE.source, 'gi');
+    var m;
+    while ((m = re.exec(s)) !== null) {
+      var rawUrl = m[0].replace(/[),.;:!?]+$/, '');
+      var url;
+      try { url = new URL(rawUrl.indexOf('://') >= 0 ? rawUrl : 'https://' + rawUrl); } catch (e) { continue; }
+      var host = url.hostname.toLowerCase();
+      if (host === 'm.youtube.com' || host === 'music.youtube.com' || host === 'www.youtube.com') host = 'youtube.com';
+      else if (host === 'm.youtube-nocookie.com' || host === 'music.youtube-nocookie.com' || host === 'www.youtube-nocookie.com') host = 'youtube-nocookie.com';
+      if (host === 'youtu.be') {
+        var id = url.pathname.split('/').filter(Boolean)[0] || '';
+        if (isValidVideoId(id)) return id;
+        continue;
+      }
+      if (host === 'youtube.com' || host === 'youtube-nocookie.com') {
+        var vid = '';
+        if (url.pathname === '/watch') vid = url.searchParams.get('v') || '';
+        else {
+          var mm = url.pathname.match(/^\/(?:embed|shorts|live)\/([A-Za-z0-9_-]{11})(?:\/|$)/);
+          if (mm) vid = mm[1];
+        }
+        if (isValidVideoId(vid)) return vid;
+      }
+    }
+    return '';
   }
 
   // 判斷是否為 Shorts（直式 9:16）
   function isShorts(url) {
-    return /youtube\.com\/shorts\//.test(url);
+    return /\/shorts\//i.test(String(url || ''));
   }
 
   // 產生縮圖 URL（hqdefault.jpg 較穩定）
@@ -410,23 +443,24 @@
     return 'https://www.youtube-nocookie.com/embed/' + vid + '?autoplay=1&rel=0&modestbranding=1';
   }
 
-  // 核心：解析文字，回傳 { html: string, hasVideo: boolean }
+  // 核心：解析文字，回傳 { html, hasVideo, vid }
   // - 先完整 HTML 轉義
   // - 偵測第一個有效 YouTube URL
   // - 回傳已插入預覽卡片的 HTML 字串
   window.renderSafeYouTubeEmbed = function (rawText) {
-    if (!rawText || typeof rawText !== 'string') { return { html: '', hasVideo: false }; }
+    if (!rawText || typeof rawText !== 'string') {
+      return { html: '', hasVideo: false, vid: '' };
+    }
 
     // 1. 先完整 HTML 轉義（防 XSS）
     var escaped = safeEsc(rawText);
 
-    // 2. 在原始文字中尋找第一個有效 YouTube URL（用原始文字比對，避免轉義後 URL 變形）
-    var match = rawText.match(YT_REGEX);
-    if (!match || !isValidVideoId(match[1])) {
-      return { html: escaped, hasVideo: false };
+    // 2. 解析第一個有效 YouTube videoId（URL 嚴格解析 + 11 位驗證）
+    var vid = parseYouTubeId(rawText);
+    if (!vid) {
+      return { html: escaped, hasVideo: false, vid: '' };
     }
 
-    var vid = match[1];
     var isShort = isShorts(rawText);
     var thumbUrl = getThumbUrl(vid);
     var embedUrl = getEmbedUrl(vid);
@@ -442,14 +476,23 @@
       + '  <div class="yt-badge">' + (isShort ? 'Shorts' : 'YouTube') + '</div>'
       + '</div>';
 
-    // 4. 將預覽卡片插入文字中（替換第一個匹配的 URL 位置）
-    //    為了簡單且安全：在 escaped 字串中找到對應 URL 位置並替換
-    //    策略：直接在 escaped 字串中尋找第一個 youtube.com/... 或 youtu.be/... 模式並替換
-    //    注意：這裡的正則需匹配完整 URL（含 http(s)://、www.、查詢參數），與 YT_REGEX 保持一致
-    var urlRegexEscaped = /(?:https?:\/\/)?(?:www\.)?(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/shorts\/|m\.youtube\.com\/watch\?v=)[a-zA-Z0-9_-]{11}(?:[?&][^\s]*)?/;
-    var finalHtml = escaped.replace(urlRegexEscaped, previewHtml);
+    // 4. 只替換第一個與所選 vid 相同的 URL；其餘文字/影片保持原樣
+    var re = new RegExp(YT_CANDIDATE_RE.source, 'gi');
+    var replaced = false;
+    var finalHtml = escaped.replace(re, function (match) {
+      if (replaced) return match;
+      if (parseYouTubeId(match) === vid) {
+        replaced = true;
+        return previewHtml;
+      }
+      return match;
+    });
 
-    return { html: finalHtml, hasVideo: true };
+    if (!replaced) {
+      // 理論上不會發生；退回只轉義的文字，避免宣稱有播放器卻沒有卡片
+      return { html: escaped, hasVideo: false, vid: '' };
+    }
+    return { html: finalHtml, hasVideo: true, vid: vid };
   };
 
   // Click-to-Play 事件委派：點擊 .yt-preview 時動態替換為 iframe
@@ -2227,13 +2270,21 @@
       need: ['postTool', 'postExternal'],
       text: '請填「工具名稱」與「Suno / GitHub 外部連結」；'
         + '封面圖選填：點擊「🖼️ + 自訂封面圖」展開，留空可從內文自動抓圖；'
-        + '貼上 YouTube 且留空時自動帶入縮圖。'
+        + '貼上 YouTube 且留空時不會自動帶入縮圖（播放器與封面會在卡片中處理）。'
     },
     TOOL_TEST: {
       title: '🛠️ 獨立開發與工具互測',
       need: ['postTool', 'postExternal'],
       text: '請填「工具/作品名稱」與「Suno / GitHub / 工具網址」（GitHub Pages／Vercel 等可直接互測）；'
         + '封面圖選填：點擊「🖼️ + 自訂封面圖」展開；留空可從內文自動抓圖。'
+        + '貼上 YouTube 且留空時不會自動帶入縮圖（播放器與封面會在卡片中處理）。'
+    },
+    MEDIA_SHARE: {
+      title: '🎬 音樂與影片分享',
+      need: ['postExternal', 'postImage'],
+      text: '貼上 YouTube 音樂／影片連結（youtube.com、youtu.be、shorts、live、music.youtube.com）'
+        + '即可自動產生乾淨播放器；封面圖選填，且不會自動填入 YouTube 縮圖。'
+        + '⚠ 禁止張貼先匯款/外部釣魚連結。'
     },
     MEETUP: {
       title: '⚡ 同城拼單揪團',
@@ -2281,7 +2332,7 @@
         el.classList.toggle('hidden', !on);
         el.classList.remove('cb-dim');
       });
-      var isMedia = (ty === 'AI_SHOWCASE' || ty === 'TOOL_TEST');
+      var isMedia = (ty === 'AI_SHOWCASE' || ty === 'TOOL_TEST' || ty === 'MEDIA_SHARE');
       var img = q('postImage');
       var toggle = q('cbImageToggle');
       if (!toggle && img) {
@@ -2312,26 +2363,28 @@
   }
 
   function ytId(u){
-    try{
-      if(!u) return '';
+    try {
+      if (!u) return '';
+      if (typeof window.cbParseYouTubeId === 'function') return window.cbParseYouTubeId(u);
       var s = String(u);
       var m = s.match(/(?:youtu\.be\/|youtube(?:-nocookie)?\.com\/(?:watch\?v=|embed\/|shorts\/|live\/))([A-Za-z0-9_-]{11})/);
-      if(m) return m[1];
+      if (m) return m[1];
       m = s.match(/^([A-Za-z0-9_-]{11})$/);
       return m ? m[1] : '';
-    }catch(e){ return ''; }
+    } catch (e) { return ''; }
   }
 
-  /* 貼上 YouTube 且封面圖空白 → 自動帶入 hqdefault 縮圖 */
+  /* 貼上 YouTube → 不自動帶縮圖（只產生播放器）；非 YouTube 圖片 URL 才可自動抓圖 */
   function bindExternalThumb(){
     var ext = q('postExternal');
     var img = q('postImage');
-    if(!ext || !img || ext.__cbThumbBound) { return; }
+    if (!ext || !img || ext.__cbThumbBound) { return; }
     ext.__cbThumbBound = true;
-    ext.addEventListener('input', function(){
-      var id = ytId(ext.value);
-      if(id && !img.value.trim()){
-        img.value = 'https://i.ytimg.com/vi/' + id + '/hqdefault.jpg';
+    ext.addEventListener('input', function () {
+      if (ytId(ext.value)) { return; }
+      if (!img.value.trim() && typeof window.cbFirstImageUrl === 'function') {
+        var auto = window.cbFirstImageUrl(ext.value);
+        if (auto) img.value = auto;
       }
     });
   }
@@ -2429,10 +2482,11 @@
      ※ 只在出現新版參數 circle= 或 compose= 時啟動，完全不干擾既有 ?c= 行為，
        也完全不觸碰 OAuth。
      ========================================================================== */
-  var RELAY_TYPES = ['QA', 'MARKET', 'AI_SHOWCASE', 'TOOL_TEST', 'MEETUP'];
+  var RELAY_TYPES = ['QA', 'MARKET', 'AI_SHOWCASE', 'TOOL_TEST', 'MEETUP', 'MEDIA_SHARE'];
   var RELAY_LABEL = {
     QA: '❓ 同圈專業問答', MARKET: '🤝 同城純面交市集',
-    AI_SHOWCASE: '🎨 AI 創作展示', TOOL_TEST: '🛠️ 獨立開發與工具互測', MEETUP: '⚡ 同城拼單揪團'
+    AI_SHOWCASE: '🎨 AI 創作展示', TOOL_TEST: '🛠️ 獨立開發與工具互測', MEETUP: '⚡ 同城拼單揪團',
+    MEDIA_SHARE: '🎬 音樂與影片分享'
   };
   var RELAY_DONE = false;
 
@@ -2886,7 +2940,8 @@
     { code: 'MARKET', label: '🤝 同城純面交市集' },
     { code: 'AI_SHOWCASE', label: '🤖 AI 創作展示' },
     { code: 'TOOL_TEST', label: '🛠️ 獨立開發與工具互測' },
-    { code: 'MEETUP', label: '⚡ 同城拼單揪團' }
+    { code: 'MEETUP', label: '⚡ 同城拼單揪團' },
+    { code: 'MEDIA_SHARE', label: '🎬 音樂與影片分享' }
   ];
 
   function paintComposePills() {
@@ -3137,6 +3192,8 @@
 
   function boot() {
     install();
+    /* ★ P1：綁定外部連結貼上事件（YouTube 不自動填縮圖，非 YouTube 圖片 URL 才可） */
+    try { bindExternalThumb(); } catch (e) {}
     /* ★ 2026-12-11：外掛一就緒就主動解除 <head> 的防閃爍守門（不必等 1200ms 保底） */
     try { if (typeof window.__cbBootOff === 'function') { window.__cbBootOff(); } } catch (e) {}
     try { runRelay(); } catch (e) {}
