@@ -181,6 +181,8 @@ def assert_size(page, w: int, h: int, failures: list[str]) -> dict:
     check("portfolio body scrollable or fits", sb and sb["sh"] >= sb["ch"] - 1, sb and (sb["sh"], sb["ch"]))
     fixed_p = fully_visible_buttons(page, ".addon-folio-shell.cb-tactical-hud", ".addon-folio-shell.cb-tactical-hud", only_fixed=True)
     check("portfolio fixed buttons unobstructed", bool(fixed_p) and all(x["top"] for x in fixed_p), fixed_p)
+    body_p = fully_visible_buttons(page, ".addon-folio-shell.cb-tactical-hud", ".addon-folio-body", only_fixed=False, scroll=True)
+    check("portfolio content buttons unobstructed", bool(body_p) and all(x["top"] for x in body_p), body_p[-5:])
 
     lock_on = page.evaluate("window.__cbScrollLock.count") == 1
     check("portfolio scroll lock on", lock_on, page.evaluate("window.__cbScrollLock.count"))
