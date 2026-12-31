@@ -250,7 +250,13 @@ jobs:
               ('index.html', 'id="cbTopbarRow1"'),
               ('index.html', 'id="cbTopbarRow2"'),
               ('index.html', 'id="cbTopbarStyle"'),
-              ('index.html', 'addon.js?v=20261230_3'),
+              ('index.html', 'id="dmBackdrop"'),
+              ('index.html', 'class="dm-panel cb-tactical-hud hidden"'),
+              ('index.html', 'cbOpenDmHud'),
+              ('index.html', 'cbCloseDmHud'),
+              ('index.html', '.cb-tactical-hud'),
+              ('index.html', 'calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 24px)'),
+              ('index.html', 'addon.js?v=20261231_2'),
               ('index.html', 'circleboard_v2.js?v=20261231_1'),
               ('index.html', 'sensory_context.js?v=20261229_2'),
               ('index.html', 'gis_presence.js?v=20261229_2'),
@@ -269,8 +275,17 @@ jobs:
                             ('addon.js', 'cbQuickThumbClose'),
                             ('addon.js', 'min-height:3rem'),
                             ('addon.js', 'env(safe-area-inset-top,0px)'),
-                            ('addon.js', 'calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 32px)'),
+                            ('addon.js', 'calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 24px)'),
                             ('addon.js', 'cb-quick-footer'),
+                            ('addon.js', 'cbLockHud'),
+                            ('addon.js', 'cbUnlockHud'),
+                            ('addon.js', 'cbLockPortfolioHud'),
+                            ('addon.js', 'cbUnlockPortfolioHud'),
+                            ('addon.js', '.addon-folio-shell'),
+                            ('addon.js', '.addon-folio-body'),
+                            ('addon.js', '.addon-folio-foot'),
+                            ('addon.js', 'addonPortfolioHeaderClose'),
+                            ('addon.js', 'addonPortfolioFootClose'),
                             ('addon.js', 'e.clientX < rect.left'),
                                           ('addon.js', "classList.remove('cb-quick-fallback')"),
                                           ('addon.js', "d.style.display = ''"),
@@ -300,6 +315,8 @@ jobs:
                   fail = 1
           negatives = [
               ('index.html', 'full_name.slice(0,8)'),
+              ('index.html', 'max-height:380px'),
+              ('index.html', '.dm-panel.cb-tactical-hud{left:12px'),
               ('addon.js', 'QR 只使用本機資料；不上傳、不寫入 Supabase。'),
               ('addon.js', '查看本機心跳 / 同頻夥伴'),
               ('sensory_context.js', 'position:sticky'),
@@ -460,7 +477,7 @@ jobs:
           g index.html "setTimeout(off, 1200)" "1200ms 保底自動解鎖（防卡死）"
           g circleboard_v2.js "typeof window.__cbBootOff === 'function'" "外掛就緒提早解鎖"
           echo "---- (11) ★ defer：慢資源不得阻塞 parser（消滅 readyState 卡在 loading）----"
-          for js in "./addon.js?v=20261230_3" "./share_poster.js?v=20261224_15" "circleboard_v2.js?v=20261231_1" "circleboard_interactions.js?v=20261224_4" "soul_quiz.js?v=20261211_1" "local_profile_hub.js?v=20261214_4" "./pwa_install.js?v=20261224_1" "./ux_polish_badge.js?v=20261225_1" "./media_search_pro.js?v=20261225_1" "./sensory_context.js?v=20261229_2" "./gis_presence.js?v=20261229_2" "./aurora_qr_handoff.js?v=20261229_1" "./invisible_boost.js?v=20261230_1"; do
+          for js in "./addon.js?v=20261231_2" "./share_poster.js?v=20261224_15" "circleboard_v2.js?v=20261231_1" "circleboard_interactions.js?v=20261224_4" "soul_quiz.js?v=20261211_1" "local_profile_hub.js?v=20261214_4" "./pwa_install.js?v=20261224_1" "./ux_polish_badge.js?v=20261225_1" "./media_search_pro.js?v=20261225_1" "./sensory_context.js?v=20261229_2" "./gis_presence.js?v=20261229_2" "./aurora_qr_handoff.js?v=20261229_1" "./invisible_boost.js?v=20261230_1"; do
             g index.html "<script defer src=\"$js\"" "defer 載入 $js"
           done
           ng index.html '<script src="circleboard_v2.js' "舊同步載入已移除"
@@ -489,9 +506,40 @@ jobs:
           grep -q "invisible_boost.js?v=20261230_1" index.html
           node scripts/verify_invisible_boost.js --static
 
-  # ② sitemap.xml 自動對齊與同步
-  #    掃描 posts/ 全部 .html → 確保 100% 收錄 + 自動更新 <lastmod>
-  #    （lastmod 取該檔案最後一次 git commit 日期，語意正確且不會每日空轉）
+  # =====================================================================
+  # ② Tactical HUD 4-size E2E（百寶箱 / DM 收件匣 / 作品集）
+  #    390×844 / 430×932 / 360×800 / 1440×900 + 模擬安全區 top:59px bottom:34px
+  # =====================================================================
+  tactical-hud:
+    name: Tactical HUD 4-size E2E
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install Playwright Chromium
+        run: |
+          python3 -m pip install --upgrade pip
+          python3 -m pip install playwright
+          python3 -m playwright install --with-deps chromium
+
+      - name: Run Tactical HUD 4-size E2E
+        run: python3 scripts/verify_tactical_hud.py
+
+      - name: Upload HUD evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tactical-hud-evidence
+          path: tactical_hud_evidence.json
+
+  # =====================================================================
+  # ③ sitemap.xml 自動對齊與同步
   # =====================================================================
   sitemap:
     name: sitemap.xml 自動對齊

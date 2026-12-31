@@ -1,8 +1,10 @@
-// ===== addon.js v10 - Suno級3欄展覽館 + 四合一智慧播放器 + 零背景空轉 ----
+// ===== addon.js v11 - Tactical HUD 統一百寶箱 / DM 收件匣 / 作品集 ----
 (function(){
   'use strict';
 
-  /* Scroll-Lock Stack: addon/share 共用計數器，多彈窗疊開時只在最底層解除 */
+    var cbHudLocks = { quick: false, dm: false, portfolio: false };
+
+    /* Scroll-Lock Stack: addon/share 共用計數器，多彈窗疊開時只在最底層解除 */
   if (!window.__cbScrollLock || typeof window.__cbScrollLock.lock !== 'function'
       || typeof window.__cbScrollLock.unlock !== 'function'
       || typeof window.__cbScrollLock.count !== 'number') {
@@ -545,10 +547,18 @@
         + '.addon-folio-settings{cursor:pointer;border:1px solid rgba(255,255,255,.2);border-radius:999px;padding:9px 14px;'
         + 'font-size:.8rem;font-weight:800;color:#e5e7eb;background:rgba(255,255,255,.06);}'
         + '.addon-folio-settings:hover{background:rgba(255,255,255,.14);}'
-        + '#addonPortfolioModal{display:none;position:fixed;top:0;right:0;bottom:0;left:0;inset:0;width:100%;height:100vh;height:100dvh;z-index:99999;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y;}'
-        + '#addonPortfolioBtn{min-height:42px;padding:8px 14px;cursor:pointer;position:relative;z-index:10;touch-action:manipulation;-webkit-tap-highlight-color:transparent;display:inline-flex;align-items:center;gap:6px;flex:0 0 auto;}'
-        + '#addonPortfolioModal.flex{display:flex !important;flex-direction:column !important;justify-content:flex-start !important;align-items:stretch !important;padding-top:env(safe-area-inset-top,16px) !important;padding-bottom:env(safe-area-inset-bottom,24px) !important;box-sizing:border-box !important;}'
-        + '.addon-folio-topbar{position:sticky;top:0;z-index:20;padding-top:max(12px,env(safe-area-inset-top,12px));width:100%;flex:0 0 auto;}'
+        + '#addonPortfolioModal{display:none;position:fixed;top:0;right:0;bottom:0;left:0;inset:0;width:100%;height:100vh;height:100dvh;z-index:99999;overflow:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y;}'
+                + '#addonPortfolioBtn{min-height:42px;padding:8px 14px;cursor:pointer;position:relative;z-index:10;touch-action:manipulation;-webkit-tap-highlight-color:transparent;display:inline-flex;align-items:center;gap:6px;flex:0 0 auto;}'
+                + '#addonPortfolioModal.flex{display:flex !important;flex-direction:column !important;justify-content:center !important;align-items:center !important;padding:calc(env(safe-area-inset-top,16px) + 8px) calc(env(safe-area-inset-left,0px) + 8px) calc(env(safe-area-inset-bottom,24px) + 8px) calc(env(safe-area-inset-right,0px) + 8px) !important;box-sizing:border-box !important;}'
+                + '.addon-folio-shell.cb-tactical-hud{position:relative;display:flex;flex-direction:column;width:min(94vw,680px);height:min(86dvh,calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 24px));max-height:none;border-radius:22px;overflow:hidden;background:linear-gradient(180deg,#111827,#080b12);border:1px solid rgba(255,255,255,.16);box-shadow:0 30px 100px rgba(0,0,0,.72);}'
+                + '.addon-folio-topbar{position:relative;top:auto;left:auto;right:auto;z-index:5;background:linear-gradient(180deg,rgba(8,10,15,.98),rgba(8,10,15,.92));'
+                + '-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-bottom:1px solid rgba(255,255,255,.10);padding-top:max(12px,env(safe-area-inset-top,12px));width:100%;flex:0 0 auto;}'
+                + '.addon-folio-shell .addon-folio-inner{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:14px 22px;}'
+                + '.addon-folio-body{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;-webkit-overflow-scrolling:touch;padding:0 0 16px;}'
+                + '.addon-folio-body .addon-folio-inner{padding:0 22px;}'
+                + '.addon-folio-foot{flex:0 0 auto;display:flex;align-items:center;gap:10px;padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px));border-top:1px solid rgba(255,255,255,.10);background:linear-gradient(180deg,rgba(8,10,15,.98),rgba(8,10,15,.96));}'
+                + '.addon-folio-foot #addonCopyLinkBtn{flex:1 1 auto;min-height:44px;border:0;border-radius:14px;padding:12px 16px;font:inherit;font-size:.86rem;font-weight:900;color:#fff;background:linear-gradient(135deg,#a855f7,#ec4899);cursor:pointer;box-shadow:0 8px 22px rgba(168,85,247,.32);}'
+                + '.addon-folio-foot .cb-tactical-foot-close{flex:0 0 auto;min-width:44px;height:44px;border:1px solid rgba(255,255,255,.25);border-radius:14px;background:rgba(255,255,255,.10);color:#fff;cursor:pointer;font-size:1.1rem;line-height:1;display:grid;place-items:center;}'
         + '.addon-hero-info{flex:1 1 260px;min-width:0;}'
         + '.addon-hero-stats{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;}'
         + '.addon-hero-publish{cursor:pointer;border:0;border-radius:999px;padding:12px 20px;font-size:.9rem;font-weight:900;color:#0b0c10;background:linear-gradient(135deg,#ffffff,#e5e7eb);box-shadow:0 8px 22px rgba(0,0,0,.35);white-space:nowrap;}'
@@ -618,14 +628,17 @@
       modal.className = 'fixed inset-0 z-[99999] hidden overflow-y-auto';
       modal.style.background = 'radial-gradient(1200px 600px at 50% -10%,#141a26 0%,#0b0c10 55%,#050608 100%)';
       modal.innerHTML = `
-        <div class="addon-folio-topbar"><div class="addon-folio-inner">
-          <button id="addonCloseModalBtn" class="addon-folio-back" type="button">← 返回討論牆</button>
-          <div class="addon-folio-t">🎨 我的作品集名片<small>AI 藝術、音樂影音與網站作品展覽館</small></div>
-          <div class="ml-auto flex items-center gap-2">
-            <button id="addonSettingsToggle" class="addon-folio-settings hidden" type="button">⚙️ 名片設定</button>
-          </div>
-        </div></div>
-        <div class="addon-folio-inner pb-16">
+              <div class="addon-folio-shell cb-tactical-hud">
+              <div class="addon-folio-topbar"><div class="addon-folio-inner">
+                <button id="addonCloseModalBtn" class="addon-folio-back" type="button">← 返回討論牆</button>
+                <div class="addon-folio-t">🎨 我的作品集名片<small>AI 藝術、音樂影音與網站作品展覽館</small></div>
+                <div class="ml-auto flex items-center gap-2">
+                  <button id="addonPortfolioHeaderClose" class="cb-tactical-close" type="button" aria-label="關閉作品集">✕</button>
+                  <button id="addonSettingsToggle" class="addon-folio-settings hidden" type="button">⚙️ 名片設定</button>
+                </div>
+              </div></div>
+              <div class="addon-folio-body">
+              <div class="addon-folio-inner pb-16">
           <div class="addon-folio-hero">
             <div id="addonAuthorAvatarContainer"></div>
             <div class="addon-hero-info min-w-0">
@@ -649,10 +662,15 @@
             <div id="addonPortfolioGrid" class="grid grid-cols-1 gap-3 p-3 bg-[#0b0f19] rounded-2xl border border-white/10">
               <div class="p-6 text-center text-slate-400 col-span-full">⏳ 正在策展中...</div>
             </div>
-          </div>
-          <button id="addonCopyLinkBtn" class="btn btn-primary w-full py-3 font-medium shadow-lg">🔗 複製我的創作者展覽館網址分享</button>
-        </div>
-        <div id="addonMiniPlayer" class="fixed bottom-0 left-0 right-0 z-[100000] hidden p-3 bg-black/85 backdrop-blur border-t border-white/10"></div>
+                      </div>
+                                </div>
+                                </div>
+                                <div class="addon-folio-foot">
+                                  <button id="addonCopyLinkBtn" class="btn btn-primary" type="button">🔗 複製我的創作者展覽館網址分享</button>
+                                  <button id="addonPortfolioFootClose" class="cb-tactical-foot-close" type="button" aria-label="關閉作品集">✕</button>
+                                </div>
+                                </div>
+                                <div id="addonMiniPlayer" class="fixed bottom-0 left-0 right-0 z-[100000] hidden p-3 bg-black/85 backdrop-blur border-t border-white/10"></div>
         <div id="addonSettingsBackdrop" class="addon-settings-backdrop"></div>
         <aside id="addonSettingsDrawer" class="addon-settings-drawer" role="dialog" aria-modal="true" aria-labelledby="addonSettingsTitle">
           <div class="addon-settings-head">
@@ -705,8 +723,10 @@
       document.body.appendChild(modal);
 
       modal.addEventListener('click', function(e){
-        if(e.target.id === 'addonCloseModalBtn'){ window.closeCreatorPortfolio(); }
-      });
+              if(e.target === modal){ window.closeCreatorPortfolio(); return; }
+              if(e.target.id === 'addonCloseModalBtn'){ window.closeCreatorPortfolio(); }
+              if(e.target.id === 'addonPortfolioHeaderClose' || e.target.id === 'addonPortfolioFootClose'){ window.closeCreatorPortfolio(); }
+            });
 
       var settingsToggle = modal.querySelector('#addonSettingsToggle');
       if(settingsToggle && !settingsToggle.dataset.bound){
@@ -877,38 +897,34 @@
     var fab = document.getElementById('cbPosterFab');
     if (fab) fab.style.display = '';
   }
-  function cbOpenPortfolioUI() {
-    ensurePortfolioModal();
-    var modal = document.getElementById('addonPortfolioModal');
-    if (!modal) return;
-    modal.classList.remove('hidden');
-    modal.classList.add('flex', 'flex-col');
-    modal.scrollTop = 0;
-    if (!window.__cbScrollLock) return;
-    if (window.__cbScrollLock.count === 0 || !cbPortfolioModalOpen()) {
-      window.__cbScrollLock.lock();
+  function cbLockPortfolioHud() {
+      cbLockHud('portfolio');
       document.body.setAttribute('data-cb-portfolio-open', '1');
       cbHidePosterFab();
     }
-  }
-  function cbClosePortfolioUI() {
-    var modal = document.getElementById('addonPortfolioModal');
-    if (modal) {
-      modal.classList.add('hidden');
-      modal.classList.remove('flex');
-      modal.scrollTop = 0;
-    }
-    var posterOpen = false;
-    try {
-      posterOpen = !!document.getElementById('cbPosterModal')
-        && document.getElementById('cbPosterModal').classList.contains('show');
-    } catch (e) {}
-    if (!posterOpen) {
-      if (window.__cbScrollLock) window.__cbScrollLock.unlock();
+    function cbUnlockPortfolioHud() {
+      cbUnlockHud('portfolio');
       document.body.removeAttribute('data-cb-portfolio-open');
       cbShowPosterFab();
     }
-  }
+    function cbOpenPortfolioUI() {
+      ensurePortfolioModal();
+      var modal = document.getElementById('addonPortfolioModal');
+      if (!modal) return;
+      modal.classList.remove('hidden');
+      modal.classList.add('flex', 'flex-col');
+      modal.scrollTop = 0;
+      cbLockPortfolioHud();
+    }
+    function cbClosePortfolioUI() {
+      var modal = document.getElementById('addonPortfolioModal');
+      if (modal) {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+        modal.scrollTop = 0;
+      }
+      cbUnlockPortfolioHud();
+    }
 
   async function openCreatorPortfolio(uid){
     cbOpenPortfolioUI();
@@ -1161,7 +1177,11 @@
         '#cbQuickActions{position:fixed;inset:0;width:100%;max-width:none;height:100%;max-height:none;margin:0;padding:0;border:0;background:transparent;color:#e5e7eb;overflow:visible;display:none;z-index:2147483000;font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;}' +
         '#cbQuickActions[open]{display:flex;align-items:center;justify-content:center;}' +
         '#cbQuickActions::backdrop{background:rgba(2,4,8,.74)!important;-webkit-backdrop-filter:blur(6px)!important;backdrop-filter:blur(6px)!important;}' +
-        '#cbQuickActions .cb-quick-panel{width:min(440px,calc(100vw - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px) - 24px));max-height:calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 32px);box-sizing:border-box;min-height:0;overscroll-behavior:contain;touch-action:pan-y;display:flex;flex-direction:column;overflow:hidden;border-radius:24px;border:1px solid rgba(255,255,255,.16);background:linear-gradient(180deg,#111827,#080b12);box-shadow:0 30px 100px rgba(0,0,0,.72);}' +
+        '#cbQuickActions .cb-quick-panel{width:min(94vw,680px);height:min(86dvh,calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 24px));max-height:none;box-sizing:border-box;min-height:0;overscroll-behavior:contain;touch-action:pan-y;display:flex;flex-direction:column;overflow:hidden;border-radius:22px;border:1px solid rgba(255,255,255,.16);background:linear-gradient(180deg,#111827,#080b12);box-shadow:0 30px 100px rgba(0,0,0,.72);}' +
+        '#cbQuickActions .cb-quick-panel.cb-tactical-hud{width:min(94vw,680px);height:min(86dvh,calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 24px));max-height:none;border-radius:22px;}' +
+        '#cbQuickActions .cb-quick-panel.cb-tactical-hud .cb-quick-head{flex:0 0 auto;}' +
+        '#cbQuickActions .cb-quick-panel.cb-tactical-hud .cb-quick-body{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;}' +
+        '#cbQuickActions .cb-quick-panel.cb-tactical-hud .cb-quick-footer{flex:0 0 auto;}' +
         '#cbQuickActions .cb-quick-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:18px 18px 12px;border-bottom:1px solid rgba(255,255,255,.10);}' +
         '#cbQuickActions .cb-quick-head b{display:block;font-size:1rem;line-height:1.35;color:#f8fafc;}' +
         '#cbQuickActions .cb-quick-head small{display:block;margin-top:4px;font-size:.72rem;line-height:1.5;color:#94a3b8;}' +
@@ -1194,8 +1214,8 @@
         '#cbQuickActions .cb-quick-fab-row{display:flex;align-items:center;gap:10px;}' +
         '#cbQuickActions .cb-quick-fab-label{font-size:.78rem;font-weight:800;color:#e5e7eb;line-height:1.35;}' +
         '#cbQuickActions.cb-quick-fallback{position:fixed!important;inset:0!important;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;margin:0!important;background:rgba(2,4,8,.74)!important;backdrop-filter:blur(6px)!important;display:flex!important;align-items:center!important;justify-content:center!important;padding:calc(env(safe-area-inset-top,0px) + 16px) calc(env(safe-area-inset-right,0px) + 16px) calc(env(safe-area-inset-bottom,0px) + 16px) calc(env(safe-area-inset-left,0px) + 16px)!important;}' +
-                '#cbQuickActions.cb-quick-fallback .cb-quick-panel{max-height:calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 32px)!important;}' +
-                '@media (max-width:480px){#cbQuickActions .cb-quick-panel{border-radius:20px;}#cbQuickActions .cb-quick-head{padding:16px 14px 10px;}#cbQuickActions .cb-quick-body{padding:10px;}}' +
+                '#cbQuickActions.cb-quick-fallback .cb-quick-panel{height:min(86dvh,calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 24px))!important;max-height:none!important;border-radius:22px;}' +
+                                '@media (max-width:480px){#cbQuickActions .cb-quick-panel{border-radius:22px;}#cbQuickActions .cb-quick-head{padding:16px 14px 10px;}#cbQuickActions .cb-quick-body{padding:10px;}}' +
       (document.head || document.documentElement).appendChild(s);
     }
 
@@ -1299,7 +1319,7 @@
       d.id = CB_QUICK_ID;
       d.setAttribute('aria-labelledby', 'cbQuickTitle');
       d.innerHTML =
-        '<div class="cb-quick-panel" role="document">' +
+        '<div class="cb-quick-panel cb-tactical-hud" role="document">' +
           '<div class="cb-quick-head">' +
             '<div><b id="cbQuickTitle">🎨 我的名片與百寶箱</b><small>把作品集、私訊、登出與 QR/名片/聽歌收進這裡</small></div>' +
             '<button type="button" class="cb-quick-close" aria-label="關閉">✕</button>' +
@@ -1358,12 +1378,32 @@
       return d;
     }
 
+    function cbLockHud(name) {
+          if (!name || cbHudLocks[name]) { return; }
+          cbHudLocks[name] = true;
+          if (window.__cbScrollLock) { window.__cbScrollLock.lock(); }
+          else {
+            try { document.documentElement.style.overflow = 'hidden'; } catch (e) {}
+            try { document.body.style.overflow = 'hidden'; } catch (e) {}
+          }
+        }
+        function cbUnlockHud(name) {
+          if (!name || !cbHudLocks[name]) { return; }
+          cbHudLocks[name] = false;
+          if (window.__cbScrollLock) { window.__cbScrollLock.unlock(); return; }
+          if (!Object.keys(cbHudLocks).some(function (k) { return cbHudLocks[k]; })) {
+            try { document.documentElement.style.overflow = ''; } catch (e) {}
+            try { document.body.style.overflow = ''; } catch (e) {}
+          }
+        }
+
     function openQuickActions() {
           var d = document.getElementById(CB_QUICK_ID);
           if (!d) { d = ensureQuickActions(); }
           if (!d) { return; }
           refreshUserBadge();
           refreshQuickProfile();
+          cbLockHud('quick');
 
           // 每次開啟前先清掉舊 inline display / fallback
           d.classList.remove('cb-quick-fallback');
@@ -1385,6 +1425,7 @@
         }
 
         function closeQuickActions() {
+          cbUnlockHud('quick');
           var d = document.getElementById(CB_QUICK_ID);
           if (!d) { return; }
           if (typeof d.close === 'function' && d.open) {
@@ -1395,7 +1436,9 @@
           d.style.display = 'none';
         }
 
-    window.openQuickActions = openQuickActions;
+    window.cbLockHud = cbLockHud;
+        window.cbUnlockHud = cbUnlockHud;
+        window.openQuickActions = openQuickActions;
     window.closeQuickActions = closeQuickActions;
 
     function ensurePortfolioButton(){

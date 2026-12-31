@@ -26,3 +26,4 @@ test-results/
 tmp/
 .tmp/
 package-lock.json
+tactical_hud_evidence.json

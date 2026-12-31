@@ -50,6 +50,19 @@ jobs:
             exit 1
           fi
 
+      - name: node --check addon.js
+        run: |
+          if [ ! -f addon.js ]; then
+            echo "::error::addon.js 不存在"
+            exit 1
+          fi
+          if node --check addon.js; then
+            echo "✅ addon.js 語法通過"
+          else
+            echo "::error::addon.js 語法錯誤"
+            exit 1
+          fi
+
       - name: YouTube 去重 / MEDIA_SHARE 靜態防呆
         run: |
           fail=0
@@ -232,7 +245,13 @@ jobs:
               ('index.html', 'id="cbTopbarRow1"'),
               ('index.html', 'id="cbTopbarRow2"'),
               ('index.html', 'id="cbTopbarStyle"'),
-              ('index.html', 'addon.js?v=20261230_3'),
+              ('index.html', 'id="dmBackdrop"'),
+              ('index.html', 'class="dm-panel cb-tactical-hud hidden"'),
+              ('index.html', 'cbOpenDmHud'),
+              ('index.html', 'cbCloseDmHud'),
+              ('index.html', '.cb-tactical-hud'),
+              ('index.html', 'calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 24px)'),
+              ('index.html', 'addon.js?v=20261231_2'),
               ('index.html', 'circleboard_v2.js?v=20261231_1'),
               ('index.html', 'sensory_context.js?v=20261229_2'),
               ('index.html', 'gis_presence.js?v=20261229_2'),
@@ -251,8 +270,17 @@ jobs:
                             ('addon.js', 'cbQuickThumbClose'),
                             ('addon.js', 'min-height:3rem'),
                             ('addon.js', 'env(safe-area-inset-top,0px)'),
-                            ('addon.js', 'calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 32px)'),
+                            ('addon.js', 'calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 24px)'),
                             ('addon.js', 'cb-quick-footer'),
+                            ('addon.js', 'cbLockHud'),
+                            ('addon.js', 'cbUnlockHud'),
+                            ('addon.js', 'cbLockPortfolioHud'),
+                            ('addon.js', 'cbUnlockPortfolioHud'),
+                            ('addon.js', '.addon-folio-shell'),
+                            ('addon.js', '.addon-folio-body'),
+                            ('addon.js', '.addon-folio-foot'),
+                            ('addon.js', 'addonPortfolioHeaderClose'),
+                            ('addon.js', 'addonPortfolioFootClose'),
                             ('addon.js', 'e.clientX < rect.left'),
                                           ('addon.js', "classList.remove('cb-quick-fallback')"),
                                           ('addon.js', "d.style.display = ''"),
@@ -282,6 +310,8 @@ jobs:
                   fail = 1
           negatives = [
               ('index.html', 'full_name.slice(0,8)'),
+              ('index.html', 'max-height:380px'),
+              ('index.html', '.dm-panel.cb-tactical-hud{left:12px'),
               ('addon.js', 'QR 只使用本機資料；不上傳、不寫入 Supabase。'),
               ('addon.js', '查看本機心跳 / 同頻夥伴'),
               ('sensory_context.js', 'position:sticky'),

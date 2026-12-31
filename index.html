@@ -113,6 +113,30 @@
     @media (max-width:640px){
       .dm-panel{left:12px;right:12px;bottom:90px;transform:none;width:auto;max-height:min(520px,calc(100vh - 180px));}
     }
+    .cb-tactical-hud{position:relative;box-sizing:border-box;width:min(94vw,680px);height:min(86dvh,calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 24px));max-height:none;border-radius:22px;overflow:hidden;display:flex;flex-direction:column;color:#e5e7eb;}
+    .cb-tactical-hud > .cb-tactical-head{flex:0 0 auto;}
+    .cb-tactical-hud > .cb-tactical-body{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;}
+    .cb-tactical-hud > .cb-tactical-foot{flex:0 0 auto;}
+    .cb-tactical-close{width:36px;height:36px;border-radius:50%;border:1px solid rgba(255,255,255,.55);background:rgba(255,255,255,.22);color:#fff;font-size:18px;line-height:1;display:grid;place-items:center;cursor:pointer;flex:0 0 auto;}
+    .dm-panel.cb-tactical-hud{position:fixed;left:50%;top:50%;right:auto;bottom:auto;transform:translate(-50%,-50%);width:min(94vw,680px);height:min(86dvh,calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 24px));max-height:none;border-radius:22px;border:1px solid rgba(255,255,255,.16);background:linear-gradient(180deg,#111827,#080b12);color:#e5e7eb;box-shadow:0 30px 100px rgba(0,0,0,.72);z-index:2147483001;display:flex;flex-direction:column;overflow:hidden;}
+    #dmBackdrop{position:fixed;inset:0;z-index:2147483000;display:none;background:rgba(2,4,8,.76);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);}
+    #dmBackdrop.show{display:block;}
+    .dm-panel.cb-tactical-hud > .bg-sky-600{flex:0 0 auto;background:linear-gradient(135deg,#0ea5e9,#6366f1);color:#fff;padding:14px 16px;align-items:center;}
+    .dm-panel.cb-tactical-hud > .bg-sky-600 .cb-tactical-close{width:36px;height:36px;border-radius:50%;border:1px solid rgba(255,255,255,.55);background:rgba(255,255,255,.22);color:#fff;font-size:18px;line-height:1;display:grid;place-items:center;cursor:pointer;flex:0 0 auto;}
+    .dm-panel.cb-tactical-hud #dmMessages{flex:1 1 auto;min-height:0;max-height:none;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;padding:12px;-webkit-overflow-scrolling:touch;}
+    .dm-panel.cb-tactical-hud #dmWarn{flex:0 0 auto;margin:0 12px 8px;}
+    .dm-panel.cb-tactical-hud #dmComposer{flex:0 0 auto;padding:12px;gap:8px;}
+    .dm-panel.cb-tactical-hud #dmInput{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.16);color:#f8fafc;}
+    .dm-panel.cb-tactical-hud .dm-inbox-item{background:rgba(255,255,255,.055);border-color:rgba(255,255,255,.14);color:#e5e7eb;margin-bottom:8px;}
+    .dm-panel.cb-tactical-hud .dm-inbox-item:hover{background:rgba(168,85,247,.18);border-color:rgba(168,85,247,.55);}
+    .dm-panel.cb-tactical-hud .dm-inbox-name{color:#f8fafc;}
+    .dm-panel.cb-tactical-hud .dm-inbox-time{color:#94a3b8;}
+    .dm-panel.cb-tactical-hud .dm-inbox-preview{color:#cbd5e1;}
+    .dm-panel.cb-tactical-hud .dm-inbox-meta{color:#94a3b8;}
+    .dm-panel.cb-tactical-hud .dm-inbox-head{color:#e5e7eb;}
+    .dm-panel.cb-tactical-hud .dm-msg{font-size:.9rem;}
+    .dm-panel.cb-tactical-hud .dm-other{background:rgba(255,255,255,.07);color:#e5e7eb;}
+    .dm-panel.cb-tactical-hud .dm-mine{background:linear-gradient(135deg,#0ea5e9,#6366f1);color:#fff;}
     .dm-msg{padding:8px 12px;border-radius:12px;max-width:80%;font-size:.85rem;margin:4px 0;}
     .dm-mine{background:#0ea5e9;color:#fff;align-self:flex-end;}
     .dm-other{background:#f1f5f9;align-self:flex-start;}
@@ -294,18 +318,19 @@
     <div id="postList"></div>
 </main>
 
-<div id="dmPanel" class="dm-panel hidden">
+<div id="dmPanel" class="dm-panel cb-tactical-hud hidden" role="dialog" aria-modal="true" aria-labelledby="dmTitle">
     <div class="bg-sky-600 text-white px-4 py-3 flex justify-between items-center">
         <span class="font-bold" id="dmTitle">💌 私訊洽談</span>
-        <button class="text-white text-xl" onclick="closeDm()">&times;</button>
+        <button type="button" class="cb-tactical-close" onclick="closeDm()" aria-label="關閉私訊">&times;</button>
     </div>
-    <div id="dmMessages" class="flex-1 overflow-y-auto p-3 flex flex-col" style="max-height:380px;"></div>
+    <div id="dmMessages" class="flex-1 overflow-y-auto p-3 flex flex-col cb-tactical-body"></div>
     <div id="dmWarn" class="warn hidden mx-3 mb-2"></div>
     <div id="dmComposer" class="p-3 border-t flex gap-2">
         <input id="dmInput" class="flex-1 border rounded-lg px-3 py-2 text-sm" placeholder="輸入訊息...">
         <button class="btn btn-primary" onclick="sendDm()">送出</button>
     </div>
 </div>
+<div id="dmBackdrop" class="hidden" aria-hidden="true" onclick="closeDm()"></div>
 
 <script>
 
@@ -919,6 +944,7 @@ function openDm(partnerId, partnerName){
     const composer = document.getElementById('dmComposer');
     if (composer) composer.classList.remove('hidden');
     document.getElementById('dmPanel').classList.remove('hidden');
+    cbOpenDmHud();
     loadDm();
     if(dmChannel) sbClient.removeChannel(dmChannel);
     const [a,b] = [currentUser.id, partnerId].sort();
@@ -930,6 +956,32 @@ function closeDm(){
     dmInboxMode = false;
     dmPartner = null;
     if(dmChannel){ sbClient.removeChannel(dmChannel); dmChannel = null; }
+    cbCloseDmHud();
+}
+var cbDmHudLocked = false;
+function cbOpenDmHud(){
+    if(cbDmHudLocked) return;
+    var backdrop = document.getElementById('dmBackdrop');
+    if(backdrop){ backdrop.classList.remove('hidden'); backdrop.classList.add('show'); }
+    if(window.cbLockHud) window.cbLockHud('dm');
+    else if(window.__cbScrollLock) window.__cbScrollLock.lock();
+    else {
+      try { document.documentElement.style.overflow = 'hidden'; } catch(e) {}
+      try { document.body.style.overflow = 'hidden'; } catch(e) {}
+    }
+    cbDmHudLocked = true;
+}
+function cbCloseDmHud(){
+    if(!cbDmHudLocked) return;
+    cbDmHudLocked = false;
+    var backdrop = document.getElementById('dmBackdrop');
+    if(backdrop){ backdrop.classList.add('hidden'); backdrop.classList.remove('show'); }
+    if(window.cbUnlockHud) window.cbUnlockHud('dm');
+    else if(window.__cbScrollLock) window.__cbScrollLock.unlock();
+    else {
+      try { document.documentElement.style.overflow = ''; } catch(e) {}
+      try { document.body.style.overflow = ''; } catch(e) {}
+    }
 }
 function setupDmListener(){
     if(!currentUser) return;
@@ -1100,6 +1152,7 @@ async function openDmInbox(){
     if(composer) composer.classList.add('hidden');
     document.getElementById('dmTitle').textContent = '💌 我的私訊收件匣';
     document.getElementById('dmPanel').classList.remove('hidden');
+    cbOpenDmHud();
     await loadDmInbox();
 }
 
@@ -1183,7 +1236,7 @@ function updatePostGuide(){ const ty = document.getElementById('typeSelect').val
      ① 消滅「同步 script 卡住 parser」→ readyState 不再停在 loading、DOMContentLoaded 必定觸發
      ② 慢資源再也不會阻塞首屏繪製（防 FOUC 結構性根治）
      ③ 執行順序仍照文件順序，故外掛包裝 renderPost 的相對次序不變 -->
-<script defer src="./addon.js?v=20261230_3"></script>
+<script defer src="./addon.js?v=20261231_2"></script>
 <script defer src="circles_config.js?v=20261215_2"></script>
 <script defer src="circleboard_v2.js?v=20261231_1"></script>
 <script defer src="circleboard_interactions.js?v=20261224_4"></script>
