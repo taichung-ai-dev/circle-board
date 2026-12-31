@@ -235,6 +235,16 @@ jobs:
 
           exit ${fail}
 
+      - name: edge_resilience.js 零 DOM/CSS/DB/Auth + URL/lock/cache/retry 驗收
+        run: |
+          if [ ! -f edge_resilience.js ]; then
+            echo "::error::edge_resilience.js 不存在"
+            exit 1
+          fi
+          node --check edge_resilience.js
+          grep -q "edge_resilience.js?v=20261231_1" index.html
+          node scripts/verify_edge_resilience.js
+
       - name: 頂部瘦身 / 零邊緣浮動 / <dialog> 百寶箱 / 分類標題 靜態防呆
         run: |
           python3 - <<'PY'

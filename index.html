@@ -3,6 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<script src="./edge_resilience.js?v=20261231_1"></script>
 <title>Circle Board|全球多語分圈生活佈告欄</title>
 <meta name="theme-color" content="#090d16">
 <meta name="cb-google-client-id" content="324514659605-3o6nc86j56r9r3venen9dmts4uhauh0m.apps.googleusercontent.com">
@@ -630,6 +632,12 @@ function isYouTubeThumb(url, vid) {
 
 async function submitPost(){
     if(!currentUser) return alert('請先 Google 登入（Lv.1+）才能發文');
+    if (!window.EdgeResilience || typeof window.EdgeResilience.withInFlight !== 'function') return;
+    return window.EdgeResilience.withInFlight('cb:post:' + currentUser.id, function () {
+      return submitPostInner();
+    }, { cooldownMs: 1500 });
+}
+async function submitPostInner(){
     const btn = document.querySelector('#composeBox button[onclick="submitPost()"]');
     if(btn && btn.disabled) return; // 防連點鎖定
     const title = document.getElementById('postTitle').value.trim();
@@ -685,6 +693,7 @@ async function submitPost(){
       return alert('發文失敗（資料表可能尚未建立）：' + err1.message);
     }
     if(droppedCity) alert('⚠ 資料表尚無 city_code 欄位，本篇已發文但未標城市。創辦人請執行：ALTER TABLE forum_posts ADD COLUMN IF NOT EXISTS city_code text;');
+    window.EdgeResilience.invalidateRead('forum_posts');
     ['postTitle','postContent','postPrice','postImage','postExternal','postTool'].forEach(id => document.getElementById(id).value = '');
      document.dispatchEvent(new CustomEvent('cb:draft:cleared', { detail: { field: '#postContent' } }));
      loadPosts(); }
@@ -702,9 +711,13 @@ async function loadPosts(){
     const ty = document.getElementById('typeSelect').value;
     if(ty === 'MARKET') q = q.or('post_type.eq.MARKET,post_type.eq.MEETUP'); /* 向下相容：歷史 MEETUP 一併顯示 */
     else if(ty) q = q.eq('post_type', ty);
+    const cacheKey = 'cb:forum_posts:' + countryCode + '|' + region + '|' + dom + '|' + (currentCircle() || '') + '|' + ty;
     let res;
-    try { res = await q; }
-    catch(e){ box.innerHTML = '<div class="card text-slate-500">佈告欄資料表尚未建立，請先在 Supabase 建立 forum_posts / forum_comments / forum_dms / site_ads 四張表。</div>'; return; }
+    try {
+      res = window.EdgeResilience && typeof window.EdgeResilience.cachedRead === 'function'
+        ? await window.EdgeResilience.cachedRead(cacheKey, function () { return q; }, 60000)
+        : await q;
+    } catch(e){ box.innerHTML = '<div class="card text-slate-500">佈告欄資料表尚未建立，請先在 Supabase 建立 forum_posts / forum_comments / forum_dms / site_ads 四張表。</div>'; return; }
     let posts = res.data || [];
     if(res.error){ box.innerHTML = '<div class="card text-slate-500">暫時無法載入貼文：' + esc(res.error.message) + '</div>'; return; }
     if(!posts.length){ box.innerHTML = '<div class="card text-center text-slate-400 py-10">尚無貼文，成為第一位發文者吧！</div>'; return; }
@@ -893,7 +906,13 @@ async function toggleComments(postId){
     await loadComments(postId, box);
 }
 async function loadComments(postId, box){
-    const { data } = await sbClient.from('forum_comments').select('*').eq('post_id', postId).order('created_at', { ascending:true });
+    const cacheKey = 'cb:forum_comments:' + postId;
+    const result = window.EdgeResilience && typeof window.EdgeResilience.cachedRead === 'function'
+      ? await window.EdgeResilience.cachedRead(cacheKey, function () {
+          return sbClient.from('forum_comments').select('*').eq('post_id', postId).order('created_at', { ascending:true });
+        }, 60000)
+      : await sbClient.from('forum_comments').select('*').eq('post_id', postId).order('created_at', { ascending:true });
+    const data = result && result.data ? result.data : [];
     box.innerHTML = (data || []).map(c => {
         const yt = window.renderSafeYouTubeEmbed ? window.renderSafeYouTubeEmbed(c.content || '') : { html: esc(c.content || ''), hasVideo: false };
         return `<div class="comment" id="comment-item-${esc(c.id)}"><b>${esc(c.author_name || '圈友')}</b>：${yt.html}
@@ -919,6 +938,7 @@ async function postComment(postId){
         content: text
     });
     if(error) return alert('留言失敗：' + error.message);
+    if (window.EdgeResilience) window.EdgeResilience.invalidateRead('forum_comments');
     input.value = '';
     loadComments(postId, document.getElementById('cm-' + postId));
 }
@@ -1014,9 +1034,18 @@ function setupDmListener(){
 async function loadDm(){
     if(!currentUser || !dmPartner) return;
     localStorage.setItem('cb_dm_seen_' + currentUser.id + '_' + dmPartner, String(Date.now()));
-    const { data, error } = await sbClient.from('forum_dms').select('*')
-        .or(`and(sender_id.eq.${currentUser.id},receiver_id.eq.${dmPartner}),and(sender_id.eq.${dmPartner},receiver_id.eq.${currentUser.id})`)
-        .order('created_at', { ascending:true });
+    const cacheKey = 'cb:forum_dms:dm:' + currentUser.id + ':' + dmPartner;
+    const result = window.EdgeResilience && typeof window.EdgeResilience.cachedRead === 'function'
+      ? await window.EdgeResilience.cachedRead(cacheKey, function () {
+          return sbClient.from('forum_dms').select('*')
+            .or(`and(sender_id.eq.${currentUser.id},receiver_id.eq.${dmPartner}),and(sender_id.eq.${dmPartner},receiver_id.eq.${currentUser.id})`)
+            .order('created_at', { ascending:true });
+        }, 0)
+      : await sbClient.from('forum_dms').select('*')
+          .or(`and(sender_id.eq.${currentUser.id},receiver_id.eq.${dmPartner}),and(sender_id.eq.${dmPartner},receiver_id.eq.${currentUser.id})`)
+          .order('created_at', { ascending:true });
+    const data = result && result.data ? result.data : [];
+    const error = result && result.error ? result.error : null;
     const box = document.getElementById('dmMessages');
     if(error){
         box.innerHTML = '<div class="p-3 text-center text-red-600">載入對話失敗：' + esc(error.message) + '</div>';
@@ -1028,6 +1057,12 @@ async function loadDm(){
 }
 async function sendDm(){
     if(!currentUser || !dmPartner) return;
+    if (!window.EdgeResilience || typeof window.EdgeResilience.withInFlight !== 'function') return;
+    return window.EdgeResilience.withInFlight('cb:dm:' + currentUser.id + ':' + dmPartner, function () {
+      return sendDmInner();
+    }, { cooldownMs: 1500 });
+}
+async function sendDmInner(){
     const input = document.getElementById('dmInput');
     const text = input.value.trim();
     if(!text) return;
@@ -1037,6 +1072,7 @@ async function sendDm(){
     warn.classList.add('hidden');
     const { error } = await sbClient.from('forum_dms').insert({ sender_id: currentUser.id, receiver_id: dmPartner, content: text });
      if(error) return alert('私訊失敗：' + error.message);
+    if (window.EdgeResilience) window.EdgeResilience.invalidateRead('forum_dms');
      input.value = '';
      document.dispatchEvent(new CustomEvent('cb:draft:cleared', { detail: { field: '#dmInput' } }));
      loadDm(); }
@@ -1127,16 +1163,25 @@ async function loadDmInbox(){
     if(!currentUser) return alert('請先 Google 登入才能查看私訊');
     const box = document.getElementById('dmMessages');
     box.innerHTML = '<div class="p-4 text-center text-slate-500">載入私訊收件匣中...</div>';
-    const { data, error } = await sbClient.from('forum_dms')
-        .select('*')
-        .or('receiver_id.eq.' + currentUser.id + ',sender_id.eq.' + currentUser.id)
-        .order('created_at', { ascending:false })
-        .limit(100);
-    if(error){
-        box.innerHTML = '<div class="p-4 text-center text-red-600">私訊載入失敗：' + esc(error.message) + '</div>';
+    const cacheKey = 'cb:forum_dms:inbox:' + currentUser.id;
+    const result = window.EdgeResilience && typeof window.EdgeResilience.cachedRead === 'function'
+      ? await window.EdgeResilience.cachedRead(cacheKey, function () {
+          return sbClient.from('forum_dms')
+            .select('*')
+            .or('receiver_id.eq.' + currentUser.id + ',sender_id.eq.' + currentUser.id)
+            .order('created_at', { ascending:false })
+            .limit(100);
+        }, 0)
+      : await sbClient.from('forum_dms')
+          .select('*')
+          .or('receiver_id.eq.' + currentUser.id + ',sender_id.eq.' + currentUser.id)
+          .order('created_at', { ascending:false })
+          .limit(100);
+    if(result && result.error){
+        box.innerHTML = '<div class="p-4 text-center text-red-600">私訊載入失敗：' + esc(result.error.message) + '</div>';
         return;
     }
-    const rows = groupDmRows(data || [], currentUser.id);
+    const rows = groupDmRows(result && result.data ? result.data : [], currentUser.id);
     const names = await fetchDmPartnerNames(rows.map(function(r){ return r.partnerId; }));
     renderDmInbox(rows, names);
     updateDmUnreadDot(countDmUnread(rows));
@@ -1158,13 +1203,22 @@ async function openDmInbox(){
 
 async function refreshDmUnread(){
     if(!currentUser) return;
-    const { data, error } = await sbClient.from('forum_dms')
-        .select('*')
-        .or('receiver_id.eq.' + currentUser.id + ',sender_id.eq.' + currentUser.id)
-        .order('created_at', { ascending:false })
-        .limit(100);
-    if(error) return;
-    updateDmUnreadDot(countDmUnread(groupDmRows(data || [], currentUser.id)));
+    const cacheKey = 'cb:forum_dms:unread:' + currentUser.id;
+    const result = window.EdgeResilience && typeof window.EdgeResilience.cachedRead === 'function'
+      ? await window.EdgeResilience.cachedRead(cacheKey, function () {
+          return sbClient.from('forum_dms')
+            .select('*')
+            .or('receiver_id.eq.' + currentUser.id + ',sender_id.eq.' + currentUser.id)
+            .order('created_at', { ascending:false })
+            .limit(100);
+        }, 0)
+      : await sbClient.from('forum_dms')
+          .select('*')
+          .or('receiver_id.eq.' + currentUser.id + ',sender_id.eq.' + currentUser.id)
+          .order('created_at', { ascending:false })
+          .limit(100);
+    if(result && result.error) return;
+    updateDmUnreadDot(countDmUnread(groupDmRows(result && result.data ? result.data : [], currentUser.id)));
 }
 
 function init(){

@@ -2241,14 +2241,24 @@
     if (bad.length) { alert('⚠️ 留言含高風險關鍵字已攔截：' + bad.join('、') + '（第一階段純面交、零金流）'); return; }
     var sb = getSb();
     if (!sb) { alert('留言失敗：連線尚未就緒，請重新整理後再試。'); return; }
-    /* ★ 只送 forum_comments 真正存在的欄位：post_id / author_id / content
-       （author_name 不存在，送了會回 PGRST204） */
-    sb.from('forum_comments').insert({ post_id: postId, author_id: u.id, content: text })
-      .then(function (r) {
-        if (r && r.error) { alert('留言失敗：' + r.error.message); return; }
-        if (input) { input.value = ''; }
-        window.loadComments(postId, document.getElementById('cm-' + postId));
-      }, function (e) { alert('留言失敗：' + (e && e.message || e)); });
+    if (!window.EdgeResilience || typeof window.EdgeResilience.withInFlight !== 'function') {
+      alert('留言失敗：防抖外掛未就緒，請重新整理後再試。');
+      return;
+    }
+    /* ★ 1.5s in-flight lock：固定安裝函式不會被 1.5s 重裝覆蓋；同一貼文/同人/同文字只送一次。 */
+    return window.EdgeResilience.withInFlight(
+      'cb:comment:' + postId + ':' + u.id + ':' + text,
+      function () {
+        return sb.from('forum_comments').insert({ post_id: postId, author_id: u.id, content: text })
+          .then(function (r) {
+            if (r && r.error) { alert('留言失敗：' + r.error.message); return; }
+            if (window.EdgeResilience) window.EdgeResilience.invalidateRead('forum_comments');
+            if (input) { input.value = ''; }
+            window.loadComments(postId, document.getElementById('cm-' + postId));
+          }, function (e) { alert('留言失敗：' + (e && e.message || e)); });
+      },
+      { cooldownMs: 1500 }
+    );
   }
 
   function installPostComment() {
