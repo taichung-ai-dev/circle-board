@@ -245,6 +245,57 @@ jobs:
           grep -q "edge_resilience.js?v=20261231_1" index.html
           node scripts/verify_edge_resilience.js
 
+      - name: share_poster.js 主標題/副標即時繪製 regression guard
+        run: |
+          set -e
+          if [ ! -f share_poster.js ]; then
+            echo "::error::share_poster.js 不存在"
+            exit 1
+          fi
+          node --check share_poster.js
+          python3 - <<'PY'
+          from pathlib import Path
+          import sys
+
+          js = Path('share_poster.js').read_text(encoding='utf-8')
+          checks = [
+              ("var subtitleRaw = String(options.subtitle || '').trim();", '副標 raw 讀取'),
+              ("var subtitleTouched = !!options.subtitleTouched;", '副標 touched 旗標'),
+              ("var displayTitle = String(options.title || '').trim() || (creatorName ? creatorName + ' 的作品集' : '我的 Circle Board 作品集');", '主標題優先'),
+              ("currentOptions.title = document.getElementById('cbPosterTitle').value;", '主標題 listener 直讀'),
+              ("currentOptions.subtitle = document.getElementById('cbPosterSubtitle').value;", '副標 listener 直讀'),
+              ("if (id === 'cbPosterSubtitle') currentOptions.subtitleTouched = true;", '副標 touched 設真'),
+              ("var subText = subtitleTouched ? subtitleRaw : subtitle;", '副標繪製分支'),
+              ("var pSubLines = subText ? wrapLines(ctx, subText, 800) : [];", '副標空白安全繪製'),
+              ("subtitleTouched: false,", 'modal 初始未編輯'),
+          ]
+          for needle, label in checks:
+              if needle not in js:
+                  print(f'::error::share_poster.js 缺少 {label}: {needle!r}')
+                  sys.exit(1)
+
+          negatives = [
+              "var displayTitle = creatorName ? (creatorName + ' 的作品集') : title;",
+              "currentOptions.subtitle = document.getElementById('cbPosterSubtitle').value || '用一張海報，分享你的生活圈與創作';",
+          ]
+          for needle in negatives:
+              if needle in js:
+                  print(f'::error::share_poster.js 仍含舊邏輯: {needle!r}')
+                  sys.exit(1)
+
+          assert "var VERSION = '20270101_1';" in js, 'share_poster.js 版本號缺失'
+          htmls = [Path('index.html')] + sorted(Path('posts').glob('*.html'))
+          for p in htmls:
+              s = p.read_text(encoding='utf-8')
+              if 'share_poster.js?v=20261224_15' in s:
+                  print(f'::error::{p} 仍載舊版號')
+                  sys.exit(1)
+              if 'share_poster.js?v=20270101_1' not in s:
+                  print(f'::error::{p} 缺少新版號')
+                  sys.exit(1)
+          print(f'share_poster regression guard OK: {len(htmls)} pages, 0 old refs')
+          PY
+
       - name: 頂部瘦身 / 零邊緣浮動 / <dialog> 百寶箱 / 分類標題 靜態防呆
         run: |
           python3 - <<'PY'

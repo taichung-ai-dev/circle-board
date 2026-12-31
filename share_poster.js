@@ -9,7 +9,7 @@
 (function () {
   'use strict';
 
-  var VERSION = '20261224_15';
+  var VERSION = '20270101_1';
     var W = 1080;
     var H = 1920;
     var DEFAULT_CIRCLE = 'NIGHT_OWL';
@@ -729,7 +729,8 @@
 
       var circle = circleInfo(options.circle || options.circleCode);
       var title = String(options.title || '我的 Circle Board 作品集').trim() || '我的 Circle Board 作品集';
-      var subtitle = String(options.subtitle || '用一張海報，分享你的生活圈與創作').trim();
+      var subtitleRaw = String(options.subtitle || '').trim();
+      var subtitleTouched = !!options.subtitleTouched;
       var siteUrl = String(options.siteUrl || SITE_URL);
       var allWorks = Array.isArray(options.works) ? options.works : [];
       var selectedIndexes = Array.isArray(options.selectedWorkIndexes) ? options.selectedWorkIndexes.slice(0, 3) : [0, 1, 2];
@@ -737,6 +738,8 @@
       var totalWorks = allWorks.length;
       var creatorName = String(options.creatorName || '').trim();
       var isPortfolio = options.mode === 'portfolio' && allWorks.length > 0;
+      var subtitle = subtitleRaw || (isPortfolio ? '在同頻的生活圈裡，遇見懂你作品的人' : '用一張海報，分享你的生活圈與創作');
+      var subText = subtitleTouched ? subtitleRaw : subtitle;
       var palette = getCirclePalette(circle.code, getActiveCircleCodes().indexOf(circle.code), options.hueOffset);
 
       /* 該圈層專屬暗夜漸層 */
@@ -837,7 +840,7 @@
 
       /* 主標題 / 副標（作品集版會把作品卡放到中央） */
       if (isPortfolio) {
-        var displayTitle = creatorName ? (creatorName + ' 的作品集') : title;
+        var displayTitle = String(options.title || '').trim() || (creatorName ? creatorName + ' 的作品集' : '我的 Circle Board 作品集');
                 var titleSize = 60;
                 var pTitleLines = [];
                 for (var fs = 60; fs >= 48; fs -= 2) {
@@ -865,12 +868,9 @@
                 roundRect(ctx, 145, separatorY, 96, 6, 3);
                 ctx.fill();
 
-                var subText = isPortfolio
-                  ? (subtitle || '在同頻的生活圈裡，遇見懂你作品的人')
-                  : (subtitle || '用一張海報，分享你的生活圈與創作');
                 ctx.font = '400 32px "PingFang TC","Microsoft JhengHei",system-ui,sans-serif';
                 ctx.fillStyle = '#cbd5e1';
-                var pSubLines = wrapLines(ctx, subText, 800);
+                var pSubLines = subText ? wrapLines(ctx, subText, 800) : [];
                 var maxSubLines = pTitleLines.length >= 3 ? 1 : 2;
                 if (pSubLines.length > maxSubLines) {
                   pSubLines = pSubLines.slice(0, maxSubLines);
@@ -937,7 +937,7 @@
         /* 副標 */
         ctx.font = '400 33px "PingFang TC","Microsoft JhengHei",system-ui,sans-serif';
         ctx.fillStyle = '#cbd5e1';
-        var subLines = wrapLines(ctx, subtitle, 800);
+        var subLines = subText ? wrapLines(ctx, subText, 800) : [];
         if (subLines.length > 4) subLines = subLines.slice(0, 4);
         var sy = ty + titleLines.length * 88 + 34;
         subLines.forEach(function (line, idx) {
@@ -1200,8 +1200,9 @@
       el.addEventListener('input', function () {
         if (!currentOptions) return;
         currentOptions.circle = circleInfo(sel ? sel.value : currentOptions.circle.code);
-        currentOptions.title = document.getElementById('cbPosterTitle').value || '我的 Circle Board 作品集';
-        currentOptions.subtitle = document.getElementById('cbPosterSubtitle').value || '用一張海報，分享你的生活圈與創作';
+        currentOptions.title = document.getElementById('cbPosterTitle').value;
+        currentOptions.subtitle = document.getElementById('cbPosterSubtitle').value;
+        if (id === 'cbPosterSubtitle') currentOptions.subtitleTouched = true;
         currentShareUrl = buildShareUrl(currentOptions.circle.code);
         if (regenTimer) clearTimeout(regenTimer);
         regenTimer = setTimeout(regenPoster, 180);
@@ -1329,6 +1330,7 @@
         circle: ctx,
         title: String(opts.title || ctx.name || '我的 Circle Board 作品集').slice(0, 120),
         subtitle: String(opts.subtitle || '用一張海報，分享你的生活圈與創作').slice(0, 240),
+        subtitleTouched: false,
         siteUrl: SITE_URL,
         mode: opts.mode || '',
         creatorName: opts.creatorName || '',
