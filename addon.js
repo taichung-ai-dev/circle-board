@@ -723,10 +723,9 @@
       document.body.appendChild(modal);
 
       modal.addEventListener('click', function(e){
-              if(e.target === modal){ window.closeCreatorPortfolio(); return; }
-              if(e.target.id === 'addonCloseModalBtn'){ window.closeCreatorPortfolio(); }
-              if(e.target.id === 'addonPortfolioHeaderClose' || e.target.id === 'addonPortfolioFootClose'){ window.closeCreatorPortfolio(); }
-            });
+                    if(e.target.id === 'addonCloseModalBtn'){ window.closeCreatorPortfolio(); }
+                    if(e.target.id === 'addonPortfolioHeaderClose' || e.target.id === 'addonPortfolioFootClose'){ window.closeCreatorPortfolio(); }
+                  });
 
       var settingsToggle = modal.querySelector('#addonSettingsToggle');
       if(settingsToggle && !settingsToggle.dataset.bound){

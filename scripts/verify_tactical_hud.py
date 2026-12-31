@@ -185,9 +185,14 @@ def assert_size(page, w: int, h: int, failures: list[str]) -> dict:
     lock_on = page.evaluate("window.__cbScrollLock.count") == 1
     check("portfolio scroll lock on", lock_on, page.evaluate("window.__cbScrollLock.count"))
 
+    # 整頁作品集禁止「點背景即關閉」：先驗證背景點不關，再用 ✕ 收合
     page.mouse.click(3, 3)
     page.wait_for_timeout(250)
-    check("portfolio backdrop close", page.evaluate("document.querySelector('#addonPortfolioModal').classList.contains('hidden')"))
+    check("portfolio does NOT close on backdrop click",
+          page.evaluate("!document.querySelector('#addonPortfolioModal').classList.contains('hidden')"))
+    page.locator("#addonPortfolioHeaderClose").click(timeout=5000)
+    page.wait_for_timeout(250)
+    check("portfolio closes via ✕", page.evaluate("document.querySelector('#addonPortfolioModal').classList.contains('hidden')"))
     check("portfolio lock released", page.evaluate("window.__cbScrollLock.count") == 0)
 
     # ---------- DM 收件匣 ----------
