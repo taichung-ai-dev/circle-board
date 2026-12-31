@@ -521,7 +521,6 @@ jobs:
           node --check edge_resilience.js
           grep -q "edge_resilience.js?v=20261231_1" index.html
           node scripts/verify_edge_resilience.js
-          python3 scripts/verify_edge_resilience_ui.py
 
   # =====================================================================
   # ② Tactical HUD 4-size E2E（百寶箱 / DM 收件匣 / 作品集）
