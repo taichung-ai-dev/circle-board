@@ -1,4 +1,4 @@
-// ===== addon.js v11 - Tactical HUD 統一百寶箱 / DM 收件匣 / 作品集 ----
+// ===== addon.js v12 - Tactical HUD 統一百寶箱 / DM 收件匣 / 作品集 ----
 (function(){
   'use strict';
 
@@ -1187,6 +1187,8 @@
         '#cbQuickActions .cb-quick-close{width:34px;height:34px;flex:0 0 auto;border:1px solid rgba(255,255,255,.40);border-radius:50%;background:rgba(255,255,255,.20);color:#fff;cursor:pointer;font-size:15px;box-shadow:0 2px 10px rgba(0,0,0,.38);}' +
         '#cbQuickActions .cb-quick-body{flex:1 1 auto;overflow-y:auto;min-height:0;overscroll-behavior:contain;touch-action:pan-y;padding:12px;display:flex;flex-direction:column;gap:10px;-webkit-overflow-scrolling:touch;}' +
         '#cbQuickActions .cb-quick-footer{flex:0 0 auto;display:block;width:100%;padding:12px;box-sizing:border-box;}' +
+        '#cbQuickActions .cb-quick-body,.cb-quick-body,#dmMessages,.cb-tactical-hud [style*="overflow-y"],.cb-tactical-body{scrollbar-width:none;-ms-overflow-style:none;}' +
+        '#cbQuickActions .cb-quick-body::-webkit-scrollbar,.cb-quick-body::-webkit-scrollbar,#dmMessages::-webkit-scrollbar,.cb-tactical-hud [style*="overflow-y"]::-webkit-scrollbar,.cb-tactical-body::-webkit-scrollbar{display:none;width:0;height:0;}' +
         '#cbQuickActions .cb-quick-thumb-close{width:100%;min-height:3rem;padding:12px 16px;border:0;border-radius:14px;background:#f8fafc;color:#0f172a;font:inherit;font-size:1rem;font-weight:900;line-height:1.2;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.35);box-sizing:border-box;}' +
         '#cbQuickActions .cb-quick-card{border:1px solid rgba(255,255,255,.10);border-radius:16px;padding:12px;background:rgba(255,255,255,.035);}' +
         '#cbQuickActions .cb-quick-card-head{display:flex;align-items:center;gap:10px;margin-bottom:8px;}' +

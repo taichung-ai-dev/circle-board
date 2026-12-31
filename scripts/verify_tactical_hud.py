@@ -74,6 +74,40 @@ def rect(page, selector: str):
     )
 
 
+def scrollbar_state(page, selectors: list[str]):
+    return page.evaluate(
+        """(sels) => {
+          const out = {};
+          for (const sel of sels) {
+            const el = document.querySelector(sel);
+            if (!el) { out[sel] = null; continue; }
+            const cs = getComputedStyle(el);
+            out[sel] = {
+              scrollbarWidth: cs.scrollbarWidth,
+              msOverflowStyle: cs.msOverflowStyle,
+              overflowY: cs.overflowY,
+              touchAction: cs.touchAction,
+              overscrollBehavior: cs.overscrollBehavior,
+            };
+          }
+          out.__webkit = [];
+          for (const sheet of document.styleSheets) {
+            try {
+              for (const rule of sheet.cssRules) {
+                if (rule.selectorText && rule.selectorText.includes('::-webkit-scrollbar')
+                    && rule.style.display === 'none' && rule.style.width === '0px'
+                    && rule.style.height === '0px') {
+                  out.__webkit.push({selectorText: rule.selectorText, cssText: rule.style.cssText});
+                }
+              }
+            } catch (e) { /* cross-origin sheet */ }
+          }
+          return out;
+        }""",
+        selectors,
+    )
+
+
 def fully_visible_buttons(page, root_selector: str, area_selector: str,
                          only_fixed: bool = False, scroll: bool = False):
     """回傳在捲動區 / 固定列內完整可見且未被遮擋的 button。"""
@@ -144,6 +178,12 @@ def assert_size(page, w: int, h: int, failures: list[str]) -> dict:
     check("quick fixed buttons unobstructed", bool(fixed_q) and all(x["top"] for x in fixed_q), fixed_q)
     body_q = fully_visible_buttons(page, "#cbQuickActions .cb-quick-panel", "#cbQuickActions .cb-quick-body", only_fixed=False, scroll=True)
     check("quick content buttons unobstructed", bool(body_q) and all(x["top"] for x in body_q), body_q[-5:])
+    qsb = scrollbar_state(page, ["#cbQuickActions .cb-quick-body"])["#cbQuickActions .cb-quick-body"]
+    check("quick scrollbar hidden",
+          qsb is not None and qsb["scrollbarWidth"] == "none" and qsb["overflowY"] == "auto"
+          and qsb["touchAction"].find("pan-y") >= 0,
+          qsb)
+    check("quick scroll keeps wheel/touch", qsb is not None and qsb["overflowY"] == "auto" and qsb["touchAction"].find("pan-y") >= 0, qsb)
 
     lock_on = page.evaluate("window.__cbScrollLock.count") == 1
     check("quick scroll lock on", lock_on, page.evaluate("window.__cbScrollLock.count"))
@@ -222,6 +262,17 @@ def assert_size(page, w: int, h: int, failures: list[str]) -> dict:
           page.evaluate("Number(getComputedStyle(document.getElementById('dmBackdrop')).zIndex) < Number(getComputedStyle(document.querySelector('#dmPanel')).zIndex)"))
     check("DM scroll lock on", page.evaluate("window.__cbScrollLock.count") == 1, page.evaluate("window.__cbScrollLock.count"))
     check("DM body overflow hidden", page.evaluate("getComputedStyle(document.body).overflow") == "hidden")
+    dsb = scrollbar_state(page, ["#dmMessages", ".cb-tactical-body"])["#dmMessages"]
+    check("DM scrollbar hidden",
+          dsb is not None and dsb["scrollbarWidth"] == "none" and dsb["overflowY"] == "auto"
+          and dsb["touchAction"].find("pan-y") >= 0,
+          dsb)
+    check("DM scroll keeps wheel/touch", dsb is not None and dsb["overflowY"] == "auto" and dsb["touchAction"].find("pan-y") >= 0, dsb)
+    wb = scrollbar_state(page, [])["__webkit"]
+    check("webkit scrollbar hidden",
+          bool(wb) and any('.cb-tactical-body::-webkit-scrollbar' in r["selectorText"]
+                          for r in wb),
+          wb[-3:])
 
     page.mouse.click(3, 3)
     page.wait_for_timeout(250)
