@@ -270,7 +270,7 @@ jobs:
               ('addon.js', '.cb-tactical-body'),
               ('addon.js', 'scrollbar-width:none'),
               ('addon.js', '-ms-overflow-style:none'),
-              ('addon.js', '::-webkit-scrollbar{display:none;width:0;height:0}'),
+              ('addon.js', '::-webkit-scrollbar{display:none;width:0;height:0;}'),
               ('addon.js', '.cb-quick-body::-webkit-scrollbar'),
               ('addon.js', '#dmMessages::-webkit-scrollbar'),
               ('addon.js', '.cb-tactical-body::-webkit-scrollbar'),
