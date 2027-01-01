@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<script src="./edge_resilience.js?v=20261231_1"></script>
+<script src="./edge_resilience.js?v=20270101_1"></script>
 <title>Circle Board|全球多語分圈生活佈告欄</title>
 <meta name="theme-color" content="#090d16">
 <meta name="cb-google-client-id" content="324514659605-3o6nc86j56r9r3venen9dmts4uhauh0m.apps.googleusercontent.com">
@@ -457,7 +457,7 @@ function onDomainFilterChange(){
     }
     onFilterChange();
 }
-function onFilterChange(){ updateSummary(); loadPosts(); loadAds(); }
+function onFilterChange(){ updateSummary(); if (window.EdgeResilience && window.EdgeResilience.abortRead) window.EdgeResilience.abortRead('cb:forum_posts'); loadPosts(); loadAds(); }
 function currentCircle(){ return document.getElementById('circleSelect').value; }
 function updateSummary(){
     const c = currentCircle(), ty = document.getElementById('typeSelect').value, r = document.getElementById('regionSelect').value;
@@ -715,9 +715,15 @@ async function loadPosts(){
     let res;
     try {
       res = window.EdgeResilience && typeof window.EdgeResilience.cachedRead === 'function'
-        ? await window.EdgeResilience.cachedRead(cacheKey, function () { return q; }, 60000)
+        ? await window.EdgeResilience.cachedRead(cacheKey, function (signal) {
+            return q && typeof q.abortSignal === 'function' ? q.abortSignal(signal) : q;
+          }, 60000)
         : await q;
-    } catch(e){ box.innerHTML = '<div class="card text-slate-500">佈告欄資料表尚未建立，請先在 Supabase 建立 forum_posts / forum_comments / forum_dms / site_ads 四張表。</div>'; return; }
+    } catch(e){
+      if (e && e.name === 'AbortError') return;
+      box.innerHTML = '<div class="card text-slate-500">佈告欄資料表尚未建立，請先在 Supabase 建立 forum_posts / forum_comments / forum_dms / site_ads 四張表。</div>';
+      return;
+    }
     let posts = res.data || [];
     if(res.error){ box.innerHTML = '<div class="card text-slate-500">暫時無法載入貼文：' + esc(res.error.message) + '</div>'; return; }
     if(!posts.length){ box.innerHTML = '<div class="card text-center text-slate-400 py-10">尚無貼文，成為第一位發文者吧！</div>'; return; }
@@ -945,6 +951,9 @@ async function postComment(postId){
 
 async function loadAds(){
     const slot = document.getElementById('adSlot');
+    if (!slot) return;
+    var np = window.EdgeResilience && window.EdgeResilience.getNetworkProfile ? window.EdgeResilience.getNetworkProfile() : null;
+    if (np && np.lite) { slot.classList.add('hidden'); return; }
     const { data } = await sbClient.from('site_ads').select('*').eq('is_active', true).limit(3);
     if(!data || !data.length){ slot.classList.add('hidden'); return; }
     slot.innerHTML = data.map(a => `<div class="flex flex-wrap justify-between items-center gap-3">
@@ -1003,6 +1012,31 @@ function cbCloseDmHud(){
       try { document.body.style.overflow = ''; } catch(e) {}
     }
 }
+function startDMPoll() {
+    if (dmPollTimer || !currentUser || document.hidden) return;
+    dmPollTimer = setInterval(function () {
+        if (!currentUser || document.hidden) return;
+        if (dmInboxMode) loadDmInbox();
+        else if (dmPartner) loadDm();
+        else refreshDmUnread();
+    }, 5000);
+}
+function stopDMPoll() {
+    if (dmPollTimer) { clearInterval(dmPollTimer); dmPollTimer = null; }
+}
+if (!window.__cbDMPollBound) {
+    window.__cbDMPollBound = true;
+    document.addEventListener('visibilitychange', function () {
+        if (document.hidden) stopDMPoll();
+        else if (currentUser) {
+            if (dmInboxMode) loadDmInbox();
+            else if (dmPartner) loadDm();
+            else refreshDmUnread();
+            startDMPoll();
+        }
+    }, { passive: true });
+}
+
 function setupDmListener(){
     if(!currentUser) return;
     if(!dmGlobalChannel){
@@ -1022,13 +1056,7 @@ function setupDmListener(){
             .subscribe();
     }
     refreshDmUnread();
-    if (dmPollTimer) clearInterval(dmPollTimer);
-    dmPollTimer = setInterval(function(){
-        if (!currentUser || document.hidden) return;
-        if (dmInboxMode) loadDmInbox();
-        else if (dmPartner) loadDm();
-        else refreshDmUnread();
-    }, 5000);
+    startDMPoll();
 }
 
 async function loadDm(){

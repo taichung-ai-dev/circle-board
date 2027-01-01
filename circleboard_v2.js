@@ -1704,6 +1704,8 @@
   function fixedLoadAds() {
     var slot = document.getElementById('adSlot');
     if (!slot || !window.sbClient) { return; }
+    var np = window.EdgeResilience && window.EdgeResilience.getNetworkProfile ? window.EdgeResilience.getNetworkProfile() : null;
+    if (np && np.lite) { slot.classList.add('hidden'); return; }
     return window.sbClient.from('site_ads').select('*').eq('is_active', true).limit(3).then(function (r) {
       var data = r && r.data;
       if (!data || !data.length) { slot.classList.add('hidden'); return; }
