@@ -283,14 +283,27 @@ jobs:
                   print(f'::error::share_poster.js 仍含舊邏輯: {needle!r}')
                   sys.exit(1)
 
-          assert "var VERSION = '20270101_1';" in js, 'share_poster.js 版本號缺失'
+          assert "var VERSION = '20270102_1';" in js, 'share_poster.js 版本號缺失'
+          assert 'data-poster-inline' not in js, 'data-poster-inline 已從 share_poster.js 移除'
+          assert 'function addInlineToCard' not in js, 'addInlineToCard 已移除'
+          assert 'function scanGuideCards' not in js, 'scanGuideCards 已移除'
+          assert 'function onGlobalClick' not in js, 'onGlobalClick 已移除'
+          assert 'function onGlobalKeydown' not in js, 'onGlobalKeydown 已移除'
+          assert '#cbPosterFab' not in js, 'FAB 樣式/建立已移除'
+          assert 'function fitTitleLines' in js, '主標題自適應函式存在'
+          assert 'function fitUrlLines' in js, '網址換行函式存在'
+          assert 'max-height:min(52vh, 520px)' in js, '預覽圖 52vh 上限'
+          assert 'position:sticky;bottom:0' in js, '操作按鈕 sticky'
+          assert 'currentOptions.shareUrl' in js, '文章 shareUrl 支援'
+          assert 'function bindArticlePosterButton' in js, '文章內頁按鈕綁定存在'
+          assert 'cbPosterArticleBtn' in js, '文章內頁按鈕 ID 存在'
           htmls = [Path('index.html')] + sorted(Path('posts').glob('*.html'))
           for p in htmls:
               s = p.read_text(encoding='utf-8')
               if 'share_poster.js?v=20261224_15' in s:
                   print(f'::error::{p} 仍載舊版號')
                   sys.exit(1)
-              if 'share_poster.js?v=20270101_1' not in s:
+              if 'share_poster.js?v=20270102_1' not in s:
                   print(f'::error::{p} 缺少新版號')
                   sys.exit(1)
           print(f'share_poster regression guard OK: {len(htmls)} pages, 0 old refs')

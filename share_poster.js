@@ -9,19 +9,18 @@
 (function () {
   'use strict';
 
-  var VERSION = '20270101_1';
-    var W = 1080;
-    var H = 1920;
-    var DEFAULT_CIRCLE = 'NIGHT_OWL';
-    var SITE_URL = 'https://taichung-ai-dev.github.io/circle-board/';
-    var STYLE_ID = 'cbPosterStyle';
-    var modal = null;
-    var currentCanvas = null;
-    var currentOptions = null;
-    var currentShareUrl = '';
-    var regenTimer = null;
-    var guideScanTimer = null;
-    var quizScanTimer = null;
+  var VERSION = '20270102_1';
+      var W = 1080;
+      var H = 1920;
+      var DEFAULT_CIRCLE = 'NIGHT_OWL';
+      var SITE_URL = 'https://taichung-ai-dev.github.io/circle-board/';
+      var STYLE_ID = 'cbPosterStyle';
+      var modal = null;
+      var currentCanvas = null;
+      var currentOptions = null;
+      var currentShareUrl = '';
+      var regenTimer = null;
+      var quizScanTimer = null;
     var posterRafId = null;
         var IMAGE_LOAD_TIMEOUT = 4500;
     var QR_FRAME_SIZE = 156;
@@ -426,11 +425,48 @@
   }
 
   function trimToWidth(ctx, text, maxWidth) {
-    var t = String(text || '');
-    if (ctx.measureText(t).width <= maxWidth) return t;
-    while (t.length > 1 && ctx.measureText(t + '…').width > maxWidth) t = t.slice(0, -1);
-    return t + '…';
-  }
+      var t = String(text || '');
+      if (ctx.measureText(t).width <= maxWidth) return t;
+      while (t.length > 1 && ctx.measureText(t + '…').width > maxWidth) t = t.slice(0, -1);
+      return t + '…';
+    }
+
+    function fitTitleLines(ctx, text) {
+      var sizes = [72, 64, 56, 48, 44, 40, 36, 32];
+      for (var i = 0; i < sizes.length; i++) {
+        ctx.font = '900 ' + sizes[i] + 'px "PingFang TC","Microsoft JhengHei","Noto Sans TC",system-ui,sans-serif';
+        var lines = wrapLines(ctx, text, 800);
+        if (lines.length <= 4) return { lines: lines, size: sizes[i] };
+      }
+      ctx.font = '900 32px "PingFang TC","Microsoft JhengHei","Noto Sans TC",system-ui,sans-serif';
+      return { lines: wrapLines(ctx, text, 800), size: 32 };
+    }
+
+    function fitUrlLines(ctx, text, maxWidth, maxLines) {
+      var parts = String(text || '').split(/(?=[/?])/);
+      var lines = [], line = '';
+      parts.forEach(function (part) {
+        var test = line ? line + part : part;
+        if (ctx.measureText(test).width <= maxWidth) { line = test; return; }
+        if (line) { lines.push(line); line = ''; }
+        if (ctx.measureText(part).width <= maxWidth) { line = part; return; }
+        var chars = part.split('');
+        var chunk = '';
+        chars.forEach(function (ch) {
+          var t = chunk + ch;
+          if (chunk && ctx.measureText(t).width > maxWidth) { lines.push(chunk); chunk = ch; }
+          else chunk = t;
+        });
+        line = chunk;
+      });
+      if (line) lines.push(line);
+      if (lines.length > maxLines) {
+        var first = lines[0] || '';
+        var rest = lines.slice(1).join('');
+        lines = [first, trimToWidth(ctx, rest, maxWidth) + '…'];
+      }
+      return lines.length ? lines : [''];
+    }
 
   function workIcon(category) {
     var c = String(category || '').toLowerCase();
@@ -922,17 +958,14 @@
                 }
               } else {
         /* 主標題 */
-        ctx.font = '900 72px "PingFang TC","Microsoft JhengHei","Noto Sans TC",system-ui,sans-serif';
-        ctx.fillStyle = '#f8fafc';
-        var titleLines = wrapLines(ctx, title, 800);
-        if (titleLines.length > 3) {
-          titleLines = titleLines.slice(0, 3);
-          titleLines[2] = trimToWidth(ctx, titleLines[2], 800);
-        }
-        var ty = 540;
-        titleLines.forEach(function (line, idx) {
-          ctx.fillText(line, 145, ty + idx * 88);
-        });
+                var titleFit = fitTitleLines(ctx, title);
+                ctx.font = '900 ' + titleFit.size + 'px "PingFang TC","Microsoft JhengHei","Noto Sans TC",system-ui,sans-serif';
+                ctx.fillStyle = '#f8fafc';
+                var titleLines = titleFit.lines;
+                var ty = 540;
+                titleLines.forEach(function (line, idx) {
+                  ctx.fillText(line, 145, ty + idx * 88);
+                });
 
         /* 副標 */
         ctx.font = '400 33px "PingFang TC","Microsoft JhengHei",system-ui,sans-serif';
@@ -969,15 +1002,23 @@
             ctx.fillText('測你的同頻生活圈', 145, ctaSubY);
             ctx.fillStyle = palette.muted;
             ctx.font = '700 24px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace';
-            var urlY = ctaSubY + (isPortfolio ? 38 : 50);
-            ctx.fillText(siteUrl, 145, urlY);
-            var ctaSepY = urlY + 16;
-            ctx.fillStyle = 'rgba(255,255,255,.28)';
-            roundRect(ctx, 145, ctaSepY, 620, 2, 1);
-            ctx.fill();
+            var urlMaxWidth = 800 - 145 - 24;
+            var urlLines = fitUrlLines(ctx, siteUrl, urlMaxWidth, 2);
+            if (urlLines.length > 2) {
+            ctx.font = '700 20px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace';
+            urlLines = fitUrlLines(ctx, siteUrl, urlMaxWidth, 2);
+          }
+          var urlY = ctaSubY + (isPortfolio ? 38 : 50);
+          urlLines.forEach(function (line, idx) {
+            ctx.fillText(line, 145, urlY + idx * 30);
+          });
+          var ctaSepY = urlY + urlLines.length * 30 + 10;
+          ctx.fillStyle = 'rgba(255,255,255,.28)';
+          roundRect(ctx, 145, ctaSepY, 620, 2, 1);
+          ctx.fill();
 
-            var shareUrl = buildShareUrl(circle.code);
-            var qrX = 800;
+          var shareUrl = (currentOptions && currentOptions.shareUrl) || currentShareUrl || buildShareUrl(circle.code);
+          var qrX = 800;
             var qrY = ctaY + (isPortfolio ? 12 : Math.round((ctaH - QR_FRAME_SIZE) / 2));
             drawQrBlock(ctx, shareUrl, qrX, qrY, QR_FRAME_SIZE);
 
@@ -1065,12 +1106,7 @@
     var style = document.createElement('style');
     style.id = STYLE_ID;
     style.textContent =
-      '#cbPosterFab{position:fixed;right:22px;bottom:22px;z-index:150000;width:60px;height:60px;'
-      + 'border-radius:50%;border:1px solid rgba(168,85,247,.55);background:linear-gradient(145deg,rgba(168,85,247,.96),rgba(236,72,153,.92));'
-      + 'color:#fff;font-size:26px;cursor:pointer;box-shadow:0 12px 34px rgba(0,0,0,.45);transition:transform .15s,box-shadow .15s;}'
-      + '#cbPosterFab:hover{transform:translateY(-2px) scale(1.03);box-shadow:0 16px 40px rgba(168,85,247,.38);}'
-      + '#cbPosterFab:active{transform:scale(.96);}'
-      + '#cbPosterModal{position:fixed;inset:0;z-index:200000;display:none;align-items:center;justify-content:center;padding:18px;height:100dvh;box-sizing:border-box;overscroll-behavior:contain;touch-action:none;'
+      '#cbPosterModal{position:fixed;inset:0;z-index:200000;display:none;align-items:center;justify-content:center;padding:18px;height:100dvh;box-sizing:border-box;overscroll-behavior:contain;touch-action:none;'
             + 'background:rgba(3,5,9,.86);backdrop-filter:blur(10px);}'
             + '#cbPosterModal.show{display:flex;}'
             + '.cb-poster-card{width:min(1080px,100%);max-width:calc(100vw - 24px);max-height:calc(100dvh - 24px);overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;box-sizing:border-box;background:linear-gradient(160deg,#111827,#0b0f19);'
@@ -1086,10 +1122,14 @@
             + '.cb-poster-preview,.cb-poster-controls,.cb-poster-field,.cb-poster-works{min-width:0;max-width:100%;box-sizing:border-box;}'
             + '.cb-poster-field select{max-width:100%;min-width:0;}'
             + '.cb-poster-works label{min-width:0;max-width:100%;}'
-            + '.cb-poster-actions{min-width:0;}'
+            + '.cb-poster-actions{position:sticky;bottom:0;z-index:2;display:flex;flex-wrap:wrap;gap:8px;margin:4px -4px -4px;padding:10px 4px 2px;background:#0b0f19;box-shadow:0 -8px 20px rgba(0,0,0,.45);min-width:0;}'
       + '.cb-poster-preview{background:#05070c;border:1px solid rgba(255,255,255,.10);border-radius:18px;overflow:hidden;display:flex;align-items:center;justify-content:center;padding:10px;}'
-      + '.cb-poster-preview img{width:100%;height:auto;max-height:72vh;object-fit:contain;border-radius:12px;box-shadow:0 18px 40px rgba(0,0,0,.55);}'
-      + '.cb-poster-controls{display:flex;flex-direction:column;gap:12px;}'
+      + '.cb-poster-preview img{width:100%;height:auto;max-height:min(52vh, 520px);object-fit:contain;border-radius:12px;box-shadow:0 18px 40px rgba(0,0,0,.55);}'
+            + '.cb-article-poster-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;margin:14px 0 0;padding:11px 16px;border:0;border-radius:999px;'
+            + 'background:linear-gradient(135deg,#a855f7,#ec4899);color:#fff;font:900 .86rem/1 system-ui,sans-serif;cursor:pointer;box-shadow:0 10px 24px rgba(168,85,247,.28);}'
+            + '.cb-article-poster-btn:hover{filter:brightness(1.06);}'
+            + '@media (max-width:480px){.cb-article-poster-btn{width:100%;}}'
+            + '.cb-poster-controls{display:flex;flex-direction:column;gap:12px;}'
       + '.cb-poster-field{display:flex;flex-direction:column;gap:6px;font-size:.78rem;font-weight:800;color:#cbd5e1;}'
       + '.cb-poster-field select,.cb-poster-field input,.cb-poster-field textarea{width:100%;box-sizing:border-box;border:1px solid rgba(255,255,255,.16);'
       + 'background:rgba(255,255,255,.05);color:#f8fafc;border-radius:12px;padding:10px 12px;font:inherit;font-size:.85rem;outline:none;}'
@@ -1120,9 +1160,6 @@
       + '.cb-welcome-capsule button{border:0;border-radius:999px;padding:9px 12px;font-size:.78rem;font-weight:900;cursor:pointer;white-space:nowrap;}'
       + '#cbWelcomeFilter{background:#fff;color:#7e22ce;}'
       + '#cbWelcomeClose{background:rgba(255,255,255,.18);color:#fff;}'
-      + '.cb-poster-inline{flex:0 0 auto;width:34px;height:34px;border-radius:12px;display:inline-flex;align-items:center;justify-content:center;'
-      + 'background:rgba(168,85,247,.18);border:1px solid rgba(168,85,247,.45);font-size:.9rem;cursor:pointer;transition:.15s;}'
-      + '.cb-poster-inline:hover{background:rgba(168,85,247,.34);}'
       + '.cb-poster-portfolio-btn{border:1px solid rgba(168,85,247,.55);background:rgba(168,85,247,.18);color:#f3e8ff;'
       + 'border-radius:999px;padding:9px 14px;font-size:.8rem;font-weight:900;cursor:pointer;white-space:nowrap;}'
       + '.cb-poster-portfolio-btn:hover{background:rgba(168,85,247,.32);}'
@@ -1146,16 +1183,15 @@
             '<label class="cb-poster-field">色相微調<input id="cbPosterHue" type="range" min="-60" max="60" step="1" value="0" aria-label="色相微調" /></label>' +
             '<label class="cb-poster-field">主標題<input id="cbPosterTitle" type="text" maxlength="120" /></label>' + '<label class="cb-poster-field">副標金句<textarea id="cbPosterSubtitle" maxlength="240"></textarea></label>'
             + '<div class="cb-poster-field">✨ 挑選海報展示作品（最多勾選 3 件）<div id="cbPosterWorks" class="cb-poster-works"></div><span id="cbPosterWorkStatus" class="cb-poster-work-status"></span></div>'
-            + '<div class="cb-poster-actions">' +
-              '<button id="cbPosterDownload" type="button">⬇ 存圖發限動 / LINE</button>' +
-              '<button id="cbPosterShare" type="button">📤 分享</button>' +
-              '<button id="cbPosterCopy" type="button">🔗 複製展覽館邀請網址</button>' +
-            '</div>' +
-            '<p id="cbPosterStatus" class="cb-poster-status">準備生成...</p>' +
-            '<p id="cbPosterShareHint" style="margin:6px 0 0;font-size:.76rem;line-height:1.5;color:#94a3b8">發圖片請按【存圖發限動】；傳網址給朋友請按【複製邀請網址】，對方點開將直達你的作品集</p>' +
-          '</div>' +
-        '</div>' +
-      '</div>';
+            + '<p id="cbPosterStatus" class="cb-poster-status">準備生成...</p>' +
+                        '<p id="cbPosterShareHint" style="margin:6px 0 0;font-size:.76rem;line-height:1.5;color:#94a3b8">發圖片請按【存圖發限動】；傳網址給朋友請按【複製邀請網址】，對方點開將直達你的作品集</p>' +
+                        '<div class="cb-poster-actions">' +
+                          '<button id="cbPosterDownload" type="button">⬇ 存圖發限動 / LINE</button>' +
+                          '<button id="cbPosterShare" type="button">📤 分享</button>' +
+                          '<button id="cbPosterCopy" type="button">🔗 複製展覽館邀請網址</button>' +
+                        '</div>' +
+                        '</div>' +
+                      '</div>';
     document.body.appendChild(modal);
 
     modal.addEventListener('click', function (e) {
@@ -1241,8 +1277,8 @@
         setPosterStatus('此瀏覽器拒絕匯出 PNG（可能繪圖被污染），請改用其他瀏覽器。', true);
         return;
       }
-      currentShareUrl = buildShareUrl(currentOptions.circle.code);
-      setPosterStatus('已生成 1080×1920 PNG · ' + currentOptions.circle.emoji + ' ' + currentOptions.circle.name);
+      currentShareUrl = (currentOptions && currentOptions.shareUrl) || buildShareUrl(currentOptions.circle.code);
+            setPosterStatus('已生成 1080×1920 PNG · ' + currentOptions.circle.emoji + ' ' + currentOptions.circle.name);
     } catch (e) {
       console.warn('[share_poster] regenerate failed:', e);
       setPosterStatus('生成失敗：' + (e && e.message ? e.message : 'unknown'), true);
@@ -1332,15 +1368,7 @@
         subtitle: String(opts.subtitle || '用一張海報，分享你的生活圈與創作').slice(0, 240),
         subtitleTouched: false,
         siteUrl: SITE_URL,
-        mode: opts.mode || '',
-        creatorName: opts.creatorName || '',
-        hueOffset: Number(opts.hueOffset || 0),
-        works: mappedWorks,
-        selectedWorkIndexes: selectedIndexes
-      };
-      window.__lastPosterOptions = currentOptions;
-      currentShareUrl = buildShareUrl(currentOptions.circle.code);
-
+        mode: opts.mode || '',        creatorName: opts.creatorName || '',        hueOffset: Number(opts.hueOffset || 0),        shareUrl: opts.shareUrl || '',        works: mappedWorks,        selectedWorkIndexes: selectedIndexes        };        window.__lastPosterOptions = currentOptions;        currentShareUrl = opts.shareUrl || buildShareUrl(currentOptions.circle.code);
       var sel = document.getElementById('cbPosterCircle');
       if (sel) sel.value = currentOptions.circle.code;
       var titleEl = document.getElementById('cbPosterTitle');
@@ -1373,12 +1401,6 @@
   function closePosterModal() {
       if (modal) modal.classList.remove('show');
       if (window.__cbScrollLock) window.__cbScrollLock.unlock();
-      var pf = document.getElementById('addonPortfolioModal');
-      var pfOpen = pf && pf.classList.contains('flex') && !pf.classList.contains('hidden');
-      if (!pfOpen) {
-        var fab = document.getElementById('cbPosterFab');
-        if (fab) fab.style.display = '';
-      }
     }
 
   function downloadCurrent() {
@@ -1433,55 +1455,6 @@
   }
 
   /* ---------- UI 注入 ---------- */
-  function ensureFab() {
-    if (document.getElementById('cbPosterFab')) return;
-    try {
-      var b = document.createElement('button');
-      b.id = 'cbPosterFab';
-      b.type = 'button';
-      b.title = '📸 生成限動海報';
-      b.setAttribute('aria-label', '生成限動海報');
-      b.textContent = '📸';
-      b.addEventListener('click', function (e) {
-        e.preventDefault();
-        e.stopPropagation();
-        openPosterModal(pageContext());
-      });
-      document.body.appendChild(b);
-    } catch (e) {
-      console.warn('[share_poster] fab failed:', e);
-    }
-  }
-
-  function addInlineToCard(card) {
-    if (!card || card.getAttribute('data-poster-inline') === '1') return;
-    var span = document.createElement('span');
-    span.className = 'cb-poster-inline';
-    span.setAttribute('role', 'button');
-    span.tabIndex = 0;
-    span.setAttribute('data-poster-inline', '1');
-    span.title = '📸 生成限動海報';
-    span.textContent = '📸';
-    card.appendChild(span);
-    card.setAttribute('data-poster-inline', '1');
-  }
-
-  function scanGuideCards() {
-    try {
-      var root = document.getElementById('cbColumns') || document.body;
-      var cards = root.querySelectorAll('.cb-col-card');
-      for (var i = 0; i < cards.length; i++) addInlineToCard(cards[i]);
-    } catch (e) {}
-  }
-
-  function scheduleGuideScan() {
-    if (guideScanTimer) return;
-    guideScanTimer = setTimeout(function () {
-      guideScanTimer = null;
-      scanGuideCards();
-    }, 120);
-  }
-
   function ensurePortfolioButton() {
     try {
       var modalEl = document.getElementById('addonPortfolioModal');
@@ -1540,34 +1513,6 @@
     }, 160);
   }
 
-  function onGlobalClick(e) {
-    try {
-      var el = e.target && e.target.closest ? e.target.closest('[data-poster-inline]') : null;
-      if (!el) return;
-      e.preventDefault();
-      e.stopPropagation();
-      var card = el.closest ? el.closest('.cb-col-card') : null;
-      if (!card) return;
-      var titleEl = card.querySelector('b');
-      var descEl = card.querySelector('.cb-col-desc');
-      openPosterModal({
-        circle: defaultCircle(),
-        title: titleEl ? titleEl.textContent.trim() : 'Circle Board 指南',
-        subtitle: descEl ? descEl.textContent.trim().slice(0, 240) : '用 Circle Board 探索你的同頻生活圈'
-      });
-    } catch (err) {}
-  }
-
-  function onGlobalKeydown(e) {
-    try {
-      if (e.key !== 'Enter' && e.key !== ' ') return;
-      var el = e.target && e.target.closest ? e.target.closest('[data-poster-inline]') : null;
-      if (!el) return;
-      e.preventDefault();
-      el.click();
-    } catch (err) {}
-  }
-
   /* ---------- 歡迎膠囊 ---------- */
   function showWelcomeCapsule() {
     try {
@@ -1617,42 +1562,65 @@
     }
   }
 
-  /* ---------- 啟動 ---------- */
-  function boot() {
+  /* ---------- 文章內頁海報按鈕 ---------- */
+  function bindArticlePosterButton() {
     try {
-      ensureFab();
-      scanGuideCards();
-      ensurePortfolioButton();
-      ensureQuizButton();
-      showWelcomeCapsule();
-
-      if (window.MutationObserver) {
-        var mo = new MutationObserver(function (mutations) {
-          for (var i = 0; i < mutations.length; i++) {
-            var m = mutations[i];
-            if (m.type === 'childList') {
-              if (m.addedNodes && m.addedNodes.length) {
-                scheduleGuideScan();
-                if (document.getElementById('sqCard')) scheduleQuizScan();
-                if (document.getElementById('addonPortfolioModal')) ensurePortfolioButton();
-              }
-            }
-            if (m.type === 'attributes' && m.attributeName === 'class') {
-              if (m.target && m.target.id === 'addonPortfolioModal') ensurePortfolioButton();
-              if (m.target && m.target.id === 'sqCard') scheduleQuizScan();
-            }
-          }
+      var btn = document.getElementById('cbPosterArticleBtn');
+      if (!btn || btn.getAttribute('data-poster-article-bound') === '1') return;
+      btn.setAttribute('data-poster-article-bound', '1');
+      btn.addEventListener('click', function (e) {
+        e.preventDefault();
+        var params = new URLSearchParams(location.search);
+        var code = params.get('circle') || params.get('c') || DEFAULT_CIRCLE;
+        var info = circleInfo(code) || defaultCircle();
+        var h1 = document.querySelector('h1');
+        var meta = document.querySelector('meta[name="description"]') ||
+                  document.querySelector('meta[property="og:description"]');
+        openPosterModal({
+          circle: info.code,
+          title: h1 ? h1.textContent.trim() : (document.title || 'Circle Board 指南'),
+          subtitle: meta ? meta.content.trim() : '用一張海報，分享這篇在地好文',
+          shareUrl: location.href,
+          mode: ''
         });
-        mo.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
-      }
-
-      document.addEventListener('click', onGlobalClick);
-      document.addEventListener('keydown', onGlobalKeydown);
-      window.addEventListener('load', showWelcomeCapsule);
+      });
     } catch (e) {
-      console.warn('[share_poster] disabled:', e);
+      console.warn('[share_poster] article poster button failed:', e);
     }
   }
+
+  /* ---------- 啟動 ---------- */
+  function boot() {
+      try {
+        ensurePortfolioButton();
+        ensureQuizButton();
+        bindArticlePosterButton();
+        showWelcomeCapsule();
+
+        if (window.MutationObserver) {
+          var mo = new MutationObserver(function (mutations) {
+            for (var i = 0; i < mutations.length; i++) {
+              var m = mutations[i];
+              if (m.type === 'childList') {
+                if (m.addedNodes && m.addedNodes.length) {
+                  if (document.getElementById('sqCard')) scheduleQuizScan();
+                  if (document.getElementById('addonPortfolioModal')) ensurePortfolioButton();
+                }
+              }
+              if (m.type === 'attributes' && m.attributeName === 'class') {
+                if (m.target && m.target.id === 'addonPortfolioModal') ensurePortfolioButton();
+                if (m.target && m.target.id === 'sqCard') scheduleQuizScan();
+              }
+            }
+          });
+          mo.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
+        }
+
+        window.addEventListener('load', showWelcomeCapsule);
+      } catch (e) {
+        console.warn('[share_poster] disabled:', e);
+      }
+    }
 
   /* ---------- 公開 API ---------- */
   window.generateCirclePoster = function (options) {

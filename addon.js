@@ -889,13 +889,11 @@
     return !!modal && modal.classList.contains('flex') && !modal.classList.contains('hidden');
   }
   function cbHidePosterFab() {
-    var fab = document.getElementById('cbPosterFab');
-    if (fab) fab.style.display = 'none';
-  }
-  function cbShowPosterFab() {
-    var fab = document.getElementById('cbPosterFab');
-    if (fab) fab.style.display = '';
-  }
+      /* FAB 已移除；保留此名稱以維持舊呼叫安全 no-op。 */
+    }
+    function cbShowPosterFab() {
+      /* FAB 已移除；保留此名稱以維持舊呼叫安全 no-op。 */
+    }
   function cbLockPortfolioHud() {
       cbLockHud('portfolio');
       document.body.setAttribute('data-cb-portfolio-open', '1');
